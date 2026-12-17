@@ -188,3 +188,29 @@ what makes the shortlist arguable.
 
 Status of the steps: 1-4, 6-9 done. Left: syllabus extraction (5), version history (and
 its diffing), DOCX/PDF hand-off, and the DEMO_MODE recording pass.
+
+### Syllabus extraction (step 5, done)
+
+```python
+from app.ai.documents import read_path, read_document, ScannedPdfError
+from app.ai.pipelines import parse_syllabus, apply_corrections, validate_syllabus
+
+document = read_document(upload_bytes, filename)      # sniffed from the bytes
+result   = parse_syllabus(document)                    # AIResult -> Syllabus
+apply_corrections(syllabus, corrections, confirm=True) # clears needs_review
+```
+
+`Syllabus.needs_review` starts True and only the methodist's confirmation clears it:
+P1 must refuse to run gap analysis while it is True. `extraction_confidence` (0..1) is
+computed from the document's own signals, and `result.warnings` lists every hours
+mismatch, missing outcome and unreadable module for the review screen to show.
+
+`ScannedPdfError` means the PDF has no text layer — show the message, do not retry.
+
+Sample files: `data/demo/syllabus.sample.docx` (rebuild with
+`.venv/bin/python scripts/make_sample_docx.py`) and `syllabus.sample.pdf`.
+P5: the DOCX is the round-trip target for export, and LibreOffice is present in the
+container (`soffice --headless --convert-to pdf`).
+
+Status of the steps: 1-9 done. Left: version history support, the DOCX/PDF export
+hand-off, and the DEMO_MODE recording pass.

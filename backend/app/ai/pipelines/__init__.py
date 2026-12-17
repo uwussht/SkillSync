@@ -33,3 +33,9 @@ from app.ai.pipelines.teachers import (  # noqa: F401
     required_level_for,
     score_teacher,
 )
+from app.ai.pipelines.syllabus import (  # noqa: F401
+    apply_corrections,
+    extraction_confidence,
+    parse_syllabus,
+    validate_syllabus,
+)

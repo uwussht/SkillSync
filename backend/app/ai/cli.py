@@ -9,6 +9,7 @@ from __future__ import annotations
 import argparse
 import sys
 from datetime import date
+from pathlib import Path
 
 from app.ai.config import get_settings
 from app.ai.fixtures import (
@@ -23,6 +24,7 @@ from app.ai.pipelines import (
     analyze_employer_test,
     build_level_options,
     level_summary,
+    parse_syllabus,
     recommend_teachers,
     analyze_gaps,
     generate_practice_test,
@@ -36,6 +38,7 @@ from app.ai.schemas import Coverage, GapStatus, Lang, SuggestionStatus
 from app.ai.scoring import confidence_for_skill, projected_match_score
 
 SAMPLE_TODAY = date(2026, 6, 1)
+FIXTURES_DIR = Path(__file__).resolve().parents[3] / "data" / "demo"
 
 
 def cmd_doctor(_args) -> int:
@@ -278,6 +281,41 @@ def cmd_teachers(args) -> int:
     return 0
 
 
+def cmd_syllabus(args) -> int:
+    from app.ai.documents import ScannedPdfError, read_path
+
+    path = args.path or str(FIXTURES_DIR / "syllabus.sample.docx")
+    try:
+        document = read_path(path)
+    except ScannedPdfError as exc:
+        print(f"cannot read it: {exc}")
+        return 1
+
+    result = parse_syllabus(document, use_llm=not args.no_llm)
+    syllabus = result.data
+    print(f"{path}")
+    print(f"  format     : {document.source_format}, {len(document.blocks)} blocks")
+    print(f"  read by    : {result.meta.model}")
+    print(f"  specialty  : {syllabus.specialty}")
+    print(f"  region     : {syllabus.region}   year: {syllabus.year}")
+    print(f"  confidence : {syllabus.extraction_confidence}")
+    print(f"  needs review: {syllabus.needs_review}  "
+          "(the methodist corrects the extraction before any analysis)\n")
+    for module in syllabus.modules:
+        print(f"  {module.id} [{module.code}] {module.title}")
+        print(f"      {module.hours_total:g} h "
+              f"(theory {module.hours_theory:g} / practice {module.hours_practice:g})")
+        for topic in module.topics:
+            lock = " [locked]" if topic.locked else ""
+            print(f"       - {topic.title}  — {topic.hours:g} ч.{lock}")
+        for outcome in module.outcomes:
+            level = f" [{outcome.level.value}]" if outcome.level else ""
+            print(f"       * {outcome.text}{level}")
+    for warning in result.warnings:
+        print(f"  ! {warning.severity}/{warning.code}: {warning.message}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -309,6 +347,12 @@ def main(argv: list[str] | None = None) -> int:
     teachers.add_argument("--module", default=None, help="only this module id")
     teachers.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
     teachers.set_defaults(func=cmd_teachers)
+    syllabus = sub.add_parser("syllabus", help="extract a syllabus from a file")
+    syllabus.add_argument("path", nargs="?", default=None,
+                          help="DOCX or text PDF; defaults to the sample")
+    syllabus.add_argument("--no-llm", action="store_true",
+                          help="parser only, no AI assist")
+    syllabus.set_defaults(func=cmd_syllabus)
     args = parser.parse_args(argv)
     return args.func(args)
 
