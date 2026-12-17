@@ -9,6 +9,8 @@ from ..models import ImportBatch, Region, Skill, Vacancy, VacancySkill
 from .dedupe import mark_duplicates
 from .inclusivity import scan_text
 from .quotes import verify_quote
+from app.ai.normalize.skills import is_core_category
+
 from .skills import match_skill, skill_mentioned_in
 from .text import employer_key, normalize
 
@@ -65,7 +67,11 @@ def relevance(db: Session, row: dict, matched_skills: list[Skill],
         return False, (
             "В тексте вакансии не найдено навыков из профиля специальности."
         )
-    core = [s for s in matched_skills if s.category in ("automation", "electrical", "mechanical")]
+    # Which categories count as the specialty's own work is decided next to the
+    # dictionary that defines them, in app/ai/normalize/skills.py. This rule listed
+    # three category names of its own, and when the two vocabularies were merged
+    # none of them existed any more, so every real import became "irrelevant".
+    core = [s for s in matched_skills if is_core_category(s.category)]
     if not core:
         return False, (
             "Найдены только общие навыки, профильные требования отсутствуют."

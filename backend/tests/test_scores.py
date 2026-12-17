@@ -155,7 +155,7 @@ def test_projected_score_rises_when_a_change_is_accepted(analyzed, db):
 def test_excluded_skills_stay_visible_and_leave_the_denominator(analyzed, db):
     gap = db.query(SkillGap).filter(
         SkillGap.syllabus_id == analyzed.id,
-        SkillGap.skill_id == _skill(db, "technical_english").id,
+        SkillGap.skill_id == _skill(db, "english_technical").id,
     ).one()
     before = match_score(db, analyzed)
     gap.status = "not_for_specialty"
@@ -163,7 +163,7 @@ def test_excluded_skills_stay_visible_and_leave_the_denominator(analyzed, db):
     gap.status_overridden = True
     db.flush()
     after = match_score(db, analyzed)
-    assert "technical_english" in after.excluded_skills     # still visible
+    assert "english_technical" in after.excluded_skills     # still visible
     assert after.total == before.total - 1
     gap.status = "to_add"
     gap.status_overridden = False

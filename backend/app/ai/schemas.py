@@ -655,7 +655,8 @@ class InclusivityFlag(Base):
 
     quote: Quote
     category: Literal[
-        "age", "gender", "physical", "citizenship", "appearance", "other"
+        "age", "gender", "physical", "health", "citizenship", "appearance",
+        "disability", "marital", "driving", "other",
     ] = "other"
     explanation: str = ""
     reviewed: bool = False

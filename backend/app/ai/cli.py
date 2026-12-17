@@ -16,6 +16,7 @@ from app.ai.fixtures import (
     load_sample_courses,
     load_sample_employer_test,
     load_sample_requests,
+    sample_region,
     load_sample_mentor_reviews,
     load_sample_syllabus,
     load_sample_teachers,
@@ -66,7 +67,7 @@ def cmd_doctor(_args) -> int:
 
 
 def cmd_vacancies(_args) -> int:
-    result = analyze_vacancies(load_sample_vacancies())
+    result = analyze_vacancies(load_sample_vacancies(), region=sample_region())
     data = result.data
     rows = data["vacancies"]
     print(f"analyzed {len(rows)} vacancies "
@@ -94,7 +95,7 @@ def cmd_vacancies(_args) -> int:
 
 
 def cmd_skill(args) -> int:
-    rows = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    rows = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     breakdown = confidence_for_skill(args.key, rows, today=SAMPLE_TODAY)
     registry = get_registry()
     print(f"{registry.label(args.key, 'ru')}  [{args.key}]")
@@ -126,7 +127,7 @@ def cmd_skill(args) -> int:
 def cmd_gaps(args) -> int:
     lang = Lang(args.lang)
     syllabus = load_sample_syllabus()
-    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    vacancies = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
     gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
     suggestions = suggest_changes(syllabus, gaps, lang=lang)
@@ -230,7 +231,7 @@ def cmd_test(args) -> int:
 def cmd_levels(args) -> int:
     lang = Lang(args.lang)
     syllabus = load_sample_syllabus()
-    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    vacancies = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     plans = build_level_options(args.key, syllabus, vacancies, lang=lang)
     if not plans:
         print(f"no module found for {args.key}")
@@ -264,7 +265,7 @@ def cmd_levels(args) -> int:
 
 
 def cmd_flags(_args) -> int:
-    rows = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    rows = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     flagged = [(v, f) for v in rows for f in v.inclusivity_flags]
     print(f"{len(flagged)} requirement(s) flagged for human review "
           f"in {len({v.id for v, _ in flagged})} vacancies")
@@ -343,7 +344,7 @@ def cmd_syllabus(args) -> int:
 def cmd_history(args) -> int:
     lang = Lang(args.lang)
     syllabus = load_sample_syllabus()
-    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    vacancies = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
     gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
     suggestions = suggest_changes(syllabus, gaps, lang=lang)
@@ -452,10 +453,11 @@ def cmd_decide(args) -> int:
 
     lang = Lang(args.lang)
     syllabus = load_sample_syllabus()
-    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    vacancies = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     requests = analyze_requests(load_sample_requests()).data["requests"]
     reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
-    gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+    gaps = analyze_gaps(syllabus, vacancies, reviews,
+                        requests=requests, today=SAMPLE_TODAY)
     decisions = decide_all(gaps, vacancies, requests=requests,
                            courses=load_sample_courses(), lang=lang, today=SAMPLE_TODAY)
 
@@ -463,6 +465,7 @@ def cmd_decide(args) -> int:
     print(f"{syllabus.specialty} — {syllabus.region}")
     print(f"  into the syllabus : {counts['syllabus']}")
     print(f"  short course      : {counts['course']}")
+    print(f"  company training  : {counts['company_training']}")
     print(f"  watch list        : {counts['watch_list']}\n")
 
     for decision in decisions:
@@ -503,7 +506,7 @@ def cmd_course(args) -> int:
     from app.ai.scoring import confidence_for_skill, stability_for_skill
 
     lang = Lang(args.lang)
-    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    vacancies = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     split = split_skill(args.wording)
     requests = analyze_requests(load_sample_requests()).data["requests"]
     stability = stability_for_skill(split, vacancies, requests=requests,
