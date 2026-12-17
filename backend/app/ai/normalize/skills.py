@@ -175,3 +175,95 @@ def get_registry(path: str | None = None) -> SkillRegistry:
 
 def normalize_employer(name: str) -> str:
     return get_registry().normalize_employer(name)
+
+
+# --------------------------------------------------------------- loose matching
+
+_STOPWORD_DF = 3          # a token shared by this many skills carries no signal
+_MIN_TOKEN_LEN = 3
+_MIN_UNIQUE_TOKEN_LEN = 5
+
+
+def _tokens(value: str) -> set[str]:
+    return {t for t in _stem(value).split() if len(t) >= _MIN_TOKEN_LEN}
+
+
+class _LooseIndex:
+    """Distinctive tokens per skill, for matching free-form text like test tasks.
+
+    Alias containment works well on job ads, which list skills as phrases. A test task
+    is a sentence ("Контроллер ушёл в STOP, локализуйте неисправность ПЛК"), so the
+    phrase never appears whole. Here a skill is matched by how many of *its own*
+    distinctive tokens the text uses — distinctive meaning the token belongs to few
+    skills, which is measured from the dictionary rather than hand-listed.
+    """
+
+    def __init__(self, registry: "SkillRegistry") -> None:
+        per_skill: dict[str, set[str]] = {}
+        for key, skill in registry.skills.items():
+            tokens: set[str] = set()
+            for form in [key.replace("_", " "), *skill.label.values(), *skill.aliases]:
+                tokens |= _tokens(form)
+            per_skill[key] = tokens
+        document_frequency: dict[str, int] = {}
+        for tokens in per_skill.values():
+            for token in tokens:
+                document_frequency[token] = document_frequency.get(token, 0) + 1
+        self.distinctive = {
+            key: {t for t in tokens if document_frequency[t] < _STOPWORD_DF}
+            for key, tokens in per_skill.items()
+        }
+        self.unique = {
+            key: {t for t in tokens if document_frequency[t] == 1}
+            for key, tokens in per_skill.items()
+        }
+        # Tokens from a skill's own name carry more signal than tokens from its
+        # aliases: aliases hold vendor and product names ("Siemens", "TIA Portal")
+        # that say who made the equipment, not what the task is about.
+        self.label_tokens = {
+            key: set().union(
+                *(_tokens(f) for f in [key.replace("_", " "), *skill.label.values()])
+            )
+            for key, skill in registry.skills.items()
+        }
+
+
+def _loose_index(registry: "SkillRegistry") -> _LooseIndex:
+    if getattr(registry, "_loose", None) is None:
+        registry._loose = _LooseIndex(registry)
+    return registry._loose
+
+
+def best_match(text: str, registry: "SkillRegistry | None" = None) -> tuple[str | None, int]:
+    """Best skill for a free-form sentence, as (key, matched distinctive tokens).
+
+    Two or more distinctive tokens is a confident match. A single token counts only if
+    it is long enough to mean something on its own, and the caller is told the match
+    rests on one signal (score == 1) so it can be shown as needing review. Below that
+    the function returns None rather than guessing.
+    """
+    registry = registry or get_registry()
+    exact = registry.resolve(text)
+    if exact:
+        return exact, 99
+    index = _loose_index(registry)
+    probe = _tokens(text)
+    ranked: list[tuple[int, int, int, int, str]] = []
+    for key, tokens in index.distinctive.items():
+        hits = probe & tokens
+        if not hits:
+            continue
+        if len(hits) == 1 and len(next(iter(hits))) < _MIN_UNIQUE_TOKEN_LEN:
+            continue
+        label_hits = len(hits & index.label_tokens[key])
+        unique_hits = len(hits & index.unique[key])
+        # rank: most distinctive tokens, then how many came from the skill's own name,
+        # then tokens unique to this skill, then the weight of the evidence; the key
+        # breaks any remaining tie so the result is stable across runs.
+        ranked.append(
+            (len(hits), label_hits, unique_hits, sum(len(h) for h in hits), key)
+        )
+    if not ranked:
+        return None, 0
+    best = max(ranked, key=lambda row: row[:4] + (row[4],))
+    return best[4], best[0]

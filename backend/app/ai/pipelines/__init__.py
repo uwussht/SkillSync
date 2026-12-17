@@ -6,3 +6,11 @@ from app.ai.pipelines.gaps import (  # noqa: F401
     plan_compensations,
     suggest_changes,
 )
+from app.ai.pipelines.employer_tests import (  # noqa: F401
+    analyze_employer_test,
+    attach_test_evidence,
+    generate_practice_test,
+    readiness_with_suggestions,
+    set_task_coverage,
+    suggest_from_test,
+)

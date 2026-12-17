@@ -29,3 +29,11 @@ def load_sample_mentor_reviews(path: Path | None = None) -> list["MentorReview"]
     source = path or DEMO_DIR / "mentor_reviews.sample.json"
     payload = json.loads(source.read_text(encoding="utf-8"))
     return [MentorReview.model_validate(row) for row in payload["reviews"]]
+
+
+def load_sample_employer_test(path: Path | None = None) -> "EmployerTest":
+    from app.ai.schemas import EmployerTest
+
+    source = path or DEMO_DIR / "employer_test.sample.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    return EmployerTest.model_validate(payload["test"])

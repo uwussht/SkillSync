@@ -120,3 +120,24 @@ P3 — `Suggestion` already contains everything screen 5 needs: `title`, `before
 re-calling `projected_match_score` is the whole live-score interaction.
 
 Status of the steps: 1-6 done, 7-12 to go.
+
+### Employer tests (step 8, done)
+
+```python
+from app.ai.pipelines import (
+    analyze_employer_test, set_task_coverage, suggest_from_test,
+    readiness_with_suggestions, attach_test_evidence, generate_practice_test,
+)
+
+result = analyze_employer_test(test, syllabus, lang=Lang.RU)   # ok=False until permission is confirmed
+set_task_coverage(test, "t03", Coverage.COVERED, "закрыто практикой")  # methodist correction wins
+suggestions = suggest_from_test(test, syllabus)                 # PENDING, with task quotes as evidence
+readiness   = readiness_with_suggestions(test, suggestions)     # .score and .projected_score
+attach_test_evidence(gaps, test)                                # adds to "Why?", never to employer counts
+practice    = generate_practice_test(test)                      # new tasks, checked against copying
+```
+
+P1: `permission_confirmed` must come from an explicit methodist checkbox at upload; the
+pipeline refuses the test without it and returns a blocker warning to show.
+
+Status of the steps: 1-6 and 8 done; 7, 9-12 to go.

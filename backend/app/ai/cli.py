@@ -12,18 +12,23 @@ from datetime import date
 
 from app.ai.config import get_settings
 from app.ai.fixtures import (
+    load_sample_employer_test,
     load_sample_mentor_reviews,
     load_sample_syllabus,
     load_sample_vacancies,
 )
 from app.ai.normalize.skills import get_registry
 from app.ai.pipelines import (
+    analyze_employer_test,
     analyze_gaps,
+    generate_practice_test,
+    readiness_with_suggestions,
+    suggest_from_test,
     analyze_mentor_reviews,
     analyze_vacancies,
     suggest_changes,
 )
-from app.ai.schemas import GapStatus, Lang, SuggestionStatus
+from app.ai.schemas import Coverage, GapStatus, Lang, SuggestionStatus
 from app.ai.scoring import confidence_for_skill, projected_match_score
 
 SAMPLE_TODAY = date(2026, 6, 1)
@@ -145,6 +150,52 @@ def cmd_gaps(args) -> int:
     return 0
 
 
+def cmd_test(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    employer_test = load_sample_employer_test()
+
+    blocked = analyze_employer_test(employer_test, syllabus, lang=lang)
+    print(f"upload check: ok={blocked.ok}  -> {blocked.warnings[0].message}")
+
+    employer_test.permission_confirmed = True
+    result = analyze_employer_test(employer_test, syllabus, lang=lang)
+    readiness = result.data["readiness"]
+    print(f"\n{employer_test.company} — {employer_test.position}")
+    print(f"  {len(employer_test.tasks)} tasks, "
+          f"{sum(t.points or 0 for t in employer_test.tasks):g} points, "
+          f"passing score {employer_test.passing_score:g}")
+    print(f"  covered {result.data['counts']['covered']}, "
+          f"partly {result.data['counts']['partly_covered']}, "
+          f"not covered {result.data['counts']['not_covered']}")
+
+    for task in employer_test.tasks:
+        if task.coverage is Coverage.COVERED:
+            continue
+        print(f"   {task.number:>2}. [{task.coverage.value:<14}] "
+              f"{(task.skill or '—'):<34} {task.explanation[:70]}")
+
+    suggestions = suggest_from_test(employer_test, syllabus, lang=lang)
+    accepted = [s.model_copy(update={"status": SuggestionStatus.ACCEPTED})
+                for s in suggestions]
+    after = readiness_with_suggestions(employer_test, accepted)
+    print(f"\n  readiness now {readiness.score}%  ->  "
+          f"if all {len(suggestions)} suggestions accepted {after.projected_score}%")
+    print(f"  {readiness.note}")
+
+    print("\n  top suggestions from this test:")
+    for suggestion in suggestions[:2]:
+        print(f"    {suggestion.title}")
+        print(f"      {suggestion.rationale[:150]}")
+
+    practice = generate_practice_test(employer_test, lang=lang)
+    print(f"\n  practice test: {len(practice.data.tasks)} new tasks, "
+          f"none copied from the company")
+    for task in practice.data.tasks[:2]:
+        print(f"    {task.number}. [{task.level.value}] {task.text[:80]}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -161,6 +212,9 @@ def main(argv: list[str] | None = None) -> int:
     gaps.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
     gaps.add_argument("--show", type=int, default=2, help="how many suggestions to print")
     gaps.set_defaults(func=cmd_gaps)
+    employer = sub.add_parser("test", help="employer test coverage and readiness")
+    employer.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    employer.set_defaults(func=cmd_test)
     args = parser.parse_args(argv)
     return args.func(args)
 
