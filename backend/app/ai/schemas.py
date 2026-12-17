@@ -55,6 +55,46 @@ class SourceType(str, Enum):
     MENTOR_REVIEW = "mentor_review"
     EMPLOYER_TEST = "employer_test"
     SYLLABUS = "syllabus"
+    COMPANY_REQUEST = "company_request"
+
+
+class SkillKind(str, Enum):
+    """Is this a skill, or one company's tooling?
+
+    GENERAL covers vendor-neutral knowledge and public standards: PID control,
+    IEC 61131-3, Modbus. PRODUCT_SPECIFIC covers a named commercial product, and
+    VERSIONED one pinned to a release - "Siemens TIA Portal V18". The difference
+    decides where the skill belongs: a four-year syllabus can carry the first,
+    a short course carries the others.
+    """
+
+    GENERAL = "general"
+    PRODUCT_SPECIFIC = "product_specific"
+    VERSIONED = "versioned"
+
+
+class Route(str, Enum):
+    """Where a demanded skill should go. Decided in code, approved by people."""
+
+    SYLLABUS = "syllabus"      # stable enough for the programme itself
+    COURSE = "course"          # real demand, but it will change: a short course
+    WATCH_LIST = "watch_list"  # not enough demand yet; keep watching
+
+
+class StabilityLabel(str, Enum):
+    STABLE = "stable"
+    SHIFTING = "shifting"
+    VOLATILE = "volatile"
+
+
+class RequestStatus(str, Enum):
+    """A company's request as it moves towards joint approval."""
+
+    NEW = "new"
+    IN_REVIEW = "in_review"
+    ACCEPTED_BY_COLLEGE = "accepted_by_college"
+    APPROVED_BY_BOTH = "approved_by_both"
+    DECLINED = "declined"
 
 
 class SuggestionKind(str, Enum):
@@ -321,6 +361,153 @@ class TestReadiness(Base):
 # ------------------------------------------------------------------- gaps/changes
 
 
+class SkillSplit(Base):
+    """One demanded skill, split into the part that lasts and the part that moves.
+
+    "Siemens TIA Portal V18" splits into the stable core `plc_programming` - which
+    a syllabus can teach for years - and the changing specifics "TIA Portal V18",
+    which belong in a short course that can be rewritten when V19 lands.
+
+    The split is produced by code from the product dictionary, so the same wording
+    always splits the same way, and a methodist can correct it.
+    """
+
+    raw_text: str
+    stable_core: str                      # canonical skill key of the lasting part
+    stable_label: dict[str, str] = Field(default_factory=dict)
+    changing: str = ""                    # "TIA Portal V18", empty when nothing moves
+    kind: SkillKind = SkillKind.GENERAL
+    vendor: str | None = None
+    product: str | None = None
+    version: str | None = None
+    corrected_by_methodist: bool = False
+
+
+class CompanyRequest(Base):
+    """A company asking for a skill, alongside the vacancies and mentor reviews.
+
+    A request is one company's voice: on its own it never makes a skill in demand
+    (that still needs unique employers), but it is evidence, and it starts the
+    conversation that ends in joint approval.
+    """
+
+    id: str
+    company: str
+    company_key: str | None = None
+    contact: str | None = None
+    region: str | None = None
+    created_at: date | None = None
+    title: str = ""
+    text: str
+    lang: Lang | None = None
+    urgency: str | None = None            # the company's own words, never a score
+    status: RequestStatus = RequestStatus.NEW
+    is_sample: bool = False
+    skills: list[SkillMention] = Field(default_factory=list)
+    splits: list[SkillSplit] = Field(default_factory=list)
+    quotes: list[Quote] = Field(default_factory=list)
+
+
+class StabilityBreakdown(Base):
+    """How safe this skill is to write into a four-year programme (0-100).
+
+    Computed in code, never by the model, and shown with its parts so a methodist
+    can argue with it.
+    """
+
+    vendor_neutrality_points: float = 0   # max 40
+    demand_history_points: float = 0      # max 30
+    breadth_points: float = 0             # max 20
+    curriculum_fit_points: float = 0      # max 10
+    total: float = 0
+    label: StabilityLabel = StabilityLabel.VOLATILE
+    demand_span_days: int | None = None
+    unique_employers: int = 0
+    kind: SkillKind = SkillKind.GENERAL
+    reasons: list[str] = Field(default_factory=list)
+
+
+class RouteDecision(Base):
+    """Syllabus, course or watch list - and why, in words the methodist can read."""
+
+    route: Route
+    reason: str = ""
+    stability: StabilityBreakdown = Field(default_factory=StabilityBreakdown)
+    confidence: ConfidenceBreakdown = Field(default_factory=ConfidenceBreakdown)
+    also_syllabus_core: str | None = None  # stable core to add when the route is COURSE
+    corrected_by_methodist: bool = False
+
+
+class CourseSession(Base):
+    id: str
+    number: int
+    title: str
+    hours: float
+    theory_hours: float = 0
+    practice_hours: float = 0
+    outcome: str = ""
+    equipment: str = ""
+
+
+class CourseOutline(Base):
+    """A short course for the changing part of a skill.
+
+    Deliberately small: it exists because the content will be out of date within a
+    year or two, so it must be cheap to rewrite.
+    """
+
+    id: str
+    skill_key: str
+    title: str
+    subtitle: str = ""
+    lang: Lang = Lang.RU
+    level: Level = Level.MIDDLE
+    hours_total: float = 0
+    sessions: list[CourseSession] = Field(default_factory=list)
+    prerequisites: list[str] = Field(default_factory=list)
+    assessment: str = ""
+    practical_test: "PracticeTest | None" = None
+    rationale: str = ""
+    evidence: list[Evidence] = Field(default_factory=list)
+    review_after: str = ""                # when to check it is still current
+    warnings: list[Warning_] = Field(default_factory=list)
+
+
+class ExistingCourse(Base):
+    """A course the college (or a partner) already runs. Data, not AI output."""
+
+    id: str
+    title: str
+    provider: str = ""
+    url: str | None = None
+    hours: float = 0
+    level: Level | None = None
+    lang: Lang | None = None
+    skills: list[str] = Field(default_factory=list)
+    updated_at: date | None = None
+    is_sample: bool = False
+
+
+class CourseMatch(Base):
+    """An existing course measured against what the skill needs."""
+
+    course: ExistingCourse
+    score: float = 0
+    covers: list[str] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)
+    reason: str = ""
+    good_enough: bool = False             # reuse it rather than build a new one
+
+
+class CourseRecommendation(Base):
+    """Reuse what exists, or build the outline - with the comparison shown."""
+
+    skill_key: str
+    matches: list[CourseMatch] = Field(default_factory=list)
+    build_new: CourseOutline | None = None
+    recommendation: str = ""
+
+
 class SkillGap(Base):
     skill_key: str
     label: dict[str, str] = Field(default_factory=dict)
@@ -336,6 +523,12 @@ class SkillGap(Base):
     confidence: ConfidenceBreakdown = Field(default_factory=ConfidenceBreakdown)
     exclusion_reason: str | None = None   # required when status is not_for_specialty
     in_demand: bool = False               # >= 3 unique employers
+
+    # the new plan: what kind of skill this is, and where it should go
+    split: SkillSplit | None = None
+    stability: StabilityBreakdown = Field(default_factory=StabilityBreakdown)
+    route: RouteDecision | None = None
+    request_ids: list[str] = Field(default_factory=list)
 
 
 class Suggestion(Base):
@@ -550,6 +743,7 @@ class AIResult(Base):
     warnings: list[Warning_] = Field(default_factory=list)
 
 
+CourseOutline.model_rebuild()
 Vacancy.model_rebuild()
 Suggestion.model_rebuild()
 PracticeTask.model_rebuild()

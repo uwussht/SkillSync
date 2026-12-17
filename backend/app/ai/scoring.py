@@ -14,13 +14,21 @@ from datetime import date
 from app.ai.normalize.dedupe import counted, unique_employers
 from app.ai.normalize.skills import _stem, get_registry, normalize_text
 from app.ai.schemas import (
+    CompanyRequest,
     ConfidenceBreakdown,
     ConfidenceLabel,
     Coverage,
     GapStatus,
+    Lang,
     MatchScore,
     MentorReview,
+    Route,
+    RouteDecision,
     SkillGap,
+    SkillKind,
+    SkillSplit,
+    StabilityBreakdown,
+    StabilityLabel,
     SuggestionStatus,
     TestReadiness,
     TestTask,
@@ -240,3 +248,225 @@ def projected_test_readiness(tasks: list[TestTask], suggestions) -> TestReadines
     current = test_readiness(tasks)
     current.projected_score = test_readiness(tasks, overrides).score
     return current
+
+
+# --------------------------------------------------------------------------- #
+# Stability: is this safe to write into a four-year programme?
+# --------------------------------------------------------------------------- #
+# A syllabus change is expensive and slow; a short course is cheap and quick.
+# Stability decides which one a demanded skill deserves. Like every other number
+# here it is computed in Python and shown with its parts, so a methodist can
+# disagree with the reasoning rather than with a verdict.
+VENDOR_NEUTRALITY_MAX = 40.0
+DEMAND_HISTORY_MAX = 30.0
+BREADTH_MAX = 20.0
+CURRICULUM_FIT_MAX = 10.0
+
+HISTORY_FULL_DAYS = 365      # asked for over a year or more: it is not a fad
+HISTORY_ZERO_DAYS = 30       # first seen this month: no history at all
+BREADTH_FULL_AT = 5
+
+STABLE_FROM = 70.0
+SHIFTING_FROM = 40.0
+
+# What each kind of skill is worth on vendor neutrality.
+NEUTRALITY_POINTS = {
+    SkillKind.GENERAL: VENDOR_NEUTRALITY_MAX,
+    SkillKind.PRODUCT_SPECIFIC: VENDOR_NEUTRALITY_MAX / 2,
+    SkillKind.VERSIONED: 0.0,
+}
+
+
+def stability_label_for(total: float) -> StabilityLabel:
+    if total >= STABLE_FROM:
+        return StabilityLabel.STABLE
+    if total >= SHIFTING_FROM:
+        return StabilityLabel.SHIFTING
+    return StabilityLabel.VOLATILE
+
+
+def stability_for_skill(
+    split: SkillSplit,
+    vacancies: list[Vacancy],
+    *,
+    requests: list[CompanyRequest] | None = None,
+    today: date | None = None,
+    lang: Lang = Lang.RU,
+) -> StabilityBreakdown:
+    """How stable this demand is (0-100), with every part of the number shown."""
+    today = today or date.today()
+    requests = requests or []
+    key = split.stable_core
+
+    relevant = [
+        v for v in counted(vacancies)
+        if any(s.canonical == key for s in v.skills)
+    ]
+    employers = unique_employers(relevant)
+    reasons: list[str] = []
+
+    neutrality = NEUTRALITY_POINTS[split.kind]
+    reasons.append(STABILITY_REASONS[lang][split.kind].format(
+        product=split.changing or split.product or ""))
+
+    dates = sorted(v.posted_at for v in relevant if v.posted_at)
+    span = (dates[-1] - dates[0]).days if len(dates) >= 2 else 0
+    if span >= HISTORY_FULL_DAYS:
+        history = DEMAND_HISTORY_MAX
+    elif span <= HISTORY_ZERO_DAYS:
+        history = 0.0
+    else:
+        width = HISTORY_FULL_DAYS - HISTORY_ZERO_DAYS
+        history = DEMAND_HISTORY_MAX * (span - HISTORY_ZERO_DAYS) / width
+    reasons.append(STABILITY_REASONS[lang]["history"].format(days=span))
+
+    breadth = min(len(employers) / BREADTH_FULL_AT, 1.0) * BREADTH_MAX
+    reasons.append(STABILITY_REASONS[lang]["breadth"].format(n=len(employers)))
+
+    # A core the skill dictionary already knows is one the programme can teach;
+    # a key invented on the spot ("new:...") is not yet part of anyone's syllabus.
+    known = not key.startswith("new:")
+    fit = CURRICULUM_FIT_MAX if known else 0.0
+    if not known:
+        reasons.append(STABILITY_REASONS[lang]["unknown_core"])
+
+    total = round(neutrality + history + breadth + fit, 1)
+    return StabilityBreakdown(
+        vendor_neutrality_points=round(neutrality, 1),
+        demand_history_points=round(history, 1),
+        breadth_points=round(breadth, 1),
+        curriculum_fit_points=fit,
+        total=total,
+        label=stability_label_for(total),
+        demand_span_days=span,
+        unique_employers=len(employers),
+        kind=split.kind,
+        reasons=reasons,
+    )
+
+
+STABILITY_REASONS: dict = {
+    Lang.RU: {
+        SkillKind.GENERAL: "Навык не привязан к продукту одного поставщика.",
+        SkillKind.PRODUCT_SPECIFIC: "Привязан к продукту «{product}».",
+        SkillKind.VERSIONED: "Привязан к версии продукта «{product}» — она сменится.",
+        "history": "Спрос прослеживается {days} дн.",
+        "breadth": "Запрашивают работодателей: {n}.",
+        "unknown_core": "Базовый навык пока не описан в справочнике.",
+    },
+    Lang.KK: {
+        SkillKind.GENERAL: "Дағды бір жеткізушінің өніміне байланбаған.",
+        SkillKind.PRODUCT_SPECIFIC: "«{product}» өніміне байланған.",
+        SkillKind.VERSIONED: "«{product}» нұсқасына байланған — ол ауысады.",
+        "history": "Сұраныс {days} күн бойы байқалады.",
+        "breadth": "Сұрайтын жұмыс берушілер: {n}.",
+        "unknown_core": "Негізгі дағды анықтамалықта әзірге жоқ.",
+    },
+    Lang.EN: {
+        SkillKind.GENERAL: "Not tied to any one vendor's product.",
+        SkillKind.PRODUCT_SPECIFIC: "Tied to the product \u00ab{product}\u00bb.",
+        SkillKind.VERSIONED: "Tied to the release \u00ab{product}\u00bb, which will change.",
+        "history": "Demand has been visible for {days} days.",
+        "breadth": "Employers asking: {n}.",
+        "unknown_core": "The stable core is not in the skill dictionary yet.",
+    },
+}
+
+
+# --------------------------------------------------------------------------- #
+# The route: syllabus, course or watch list
+# --------------------------------------------------------------------------- #
+# Three outcomes, decided from two numbers that are already on screen:
+#
+#   demand (unique employers)   ->  is it worth teaching at all?
+#   stability                   ->  will it still be true in four years?
+#
+#   not in demand                       -> WATCH_LIST: keep counting, change nothing
+#   in demand and stable                -> SYLLABUS:   the programme itself
+#   in demand and shifting/volatile     -> COURSE:     a short course that can be
+#                                                      rewritten when the release moves,
+#                                                      plus the stable core in the
+#                                                      syllabus when it is missing
+ROUTE_REASONS: dict = {
+    Lang.RU: {
+        Route.WATCH_LIST: "Пока {n} работодателей из {need}. Наблюдаем, программу не меняем.",
+        Route.SYLLABUS: "Устойчивый навык ({stability} из 100) и спрос от {n} работодателей — можно вносить в программу.",
+        Route.COURSE: "Спрос есть ({n} работодателей), но навык привязан к «{product}» ({stability} из 100) — короткий курс, а не программа.",
+        "core": "Базовый навык «{core}» при этом стоит добавить в программу.",
+        "syllabus_young": "Навык не привязан к продукту, спрос от {n} работодателей — место в программе. Устойчивость пока {stability} из 100: спрос молодой, перепроверьте через семестр.",
+    },
+    Lang.KK: {
+        Route.WATCH_LIST: "Әзірге {need} жұмыс берушінің {n}-уі. Бақылаймыз, бағдарламаны өзгертпейміз.",
+        Route.SYLLABUS: "Тұрақты дағды (100-ден {stability}) және {n} жұмыс берушінің сұранысы — бағдарламаға енгізуге болады.",
+        Route.COURSE: "Сұраныс бар ({n} жұмыс беруші), бірақ дағды «{product}» өніміне байланған (100-ден {stability}) — қысқа курс.",
+        "core": "Негізгі «{core}» дағдысын бағдарламаға қосқан жөн.",
+        "syllabus_young": "Дағды өнімге байланбаған, {n} жұмыс беруші сұрайды — орны бағдарламада. Тұрақтылық әзірге 100-ден {stability}: сұраныс жас, бір семестрден кейін тексеріңіз.",
+    },
+    Lang.EN: {
+        Route.WATCH_LIST: "Only {n} of {need} employers so far. Keep watching; change nothing.",
+        Route.SYLLABUS: "Stable ({stability} of 100) and asked for by {n} employers - it can go into the programme.",
+        Route.COURSE: "Real demand ({n} employers), but tied to \u00ab{product}\u00bb ({stability} of 100) - a short course, not the programme.",
+        "core": "The stable core \u00ab{core}\u00bb is worth adding to the programme as well.",
+        "syllabus_young": "Not tied to a product and asked for by {n} employers, so it belongs in the programme. Stability is only {stability} of 100: the demand is young, re-check next term.",
+    },
+}
+
+
+def route_for(
+    split: SkillSplit,
+    stability: StabilityBreakdown,
+    confidence: ConfidenceBreakdown,
+    *,
+    core_covered: bool = False,
+    lang: Lang = Lang.RU,
+) -> RouteDecision:
+    """Where this skill should go. Code decides; the methodist approves or overrides."""
+    words = ROUTE_REASONS[lang]
+    employers = max(stability.unique_employers, confidence.unique_employers)
+
+    if employers < IN_DEMAND_MIN_EMPLOYERS:
+        return RouteDecision(
+            route=Route.WATCH_LIST,
+            reason=words[Route.WATCH_LIST].format(n=employers, need=IN_DEMAND_MIN_EMPLOYERS),
+            stability=stability,
+            confidence=confidence,
+        )
+
+    # Nothing is moving: there is no changing part to put in a course, so the only
+    # question left is whether to teach it, and demand has already answered that.
+    # A general skill can score below 70 simply for being young in the data; that is
+    # a reason to say so on screen, not a reason to invent a product course for it.
+    if not split.changing and split.kind is SkillKind.GENERAL:
+        reason = (
+            words[Route.SYLLABUS].format(stability=stability.total, n=employers)
+            if stability.label is StabilityLabel.STABLE
+            else words["syllabus_young"].format(stability=stability.total, n=employers)
+        )
+        return RouteDecision(
+            route=Route.SYLLABUS, reason=reason, stability=stability, confidence=confidence,
+        )
+
+    if stability.label is StabilityLabel.STABLE:
+        return RouteDecision(
+            route=Route.SYLLABUS,
+            reason=words[Route.SYLLABUS].format(stability=stability.total, n=employers),
+            stability=stability,
+            confidence=confidence,
+        )
+
+    reason = words[Route.COURSE].format(
+        n=employers,
+        product=split.changing or split.product or split.raw_text,
+        stability=stability.total,
+    )
+    core = None if core_covered else split.stable_core
+    if core:
+        label = split.stable_label.get(lang.value, split.stable_core)
+        reason = f"{reason} {words['core'].format(core=label)}"
+    return RouteDecision(
+        route=Route.COURSE,
+        reason=reason,
+        stability=stability,
+        confidence=confidence,
+        also_syllabus_core=core,
+    )

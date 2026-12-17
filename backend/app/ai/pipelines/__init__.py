@@ -56,3 +56,21 @@ from app.ai.pipelines.enrich import (  # noqa: F401
     wording_cache_key,
     wording_prompt,
 )
+
+from app.ai.pipelines.requests import (  # noqa: F401
+    analyze_request,
+    analyze_requests,
+    request_employers,
+)
+from app.ai.pipelines.courses import (  # noqa: F401
+    build_course,
+    build_practical_test,
+    match_courses,
+    recommend_course,
+)
+from app.ai.pipelines.routing import (  # noqa: F401
+    Decision,
+    decide,
+    decide_all,
+    summary,
+)

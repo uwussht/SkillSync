@@ -1,0 +1,66 @@
+{
+  "note": "SAMPLE DATA. Short courses the college and its partners already run. Used to answer 'do we need a new course, or does one exist?' before anything is built.",
+  "label": "sample data",
+  "courses": [
+    {
+      "id": "c01",
+      "title": "Программирование ПЛК в TIA Portal V15",
+      "provider": "Учебный центр колледжа",
+      "url": "https://example.edu/courses/tia-v15",
+      "hours": 24,
+      "level": "middle",
+      "lang": "ru",
+      "skills": ["plc_programming"],
+      "updated_at": "2023-09-01",
+      "is_sample": true
+    },
+    {
+      "id": "c02",
+      "title": "Основы SCADA: WinCC",
+      "provider": "Учебный центр колледжа",
+      "url": "https://example.edu/courses/scada-wincc",
+      "hours": 16,
+      "level": "beginner",
+      "lang": "ru",
+      "skills": ["scada", "hmi"],
+      "updated_at": "2025-02-10",
+      "is_sample": true
+    },
+    {
+      "id": "c03",
+      "title": "Диагностика и обслуживание контроллеров",
+      "provider": "ТОО «Атырау Инжиниринг»",
+      "url": "https://example.kz/plc-diag",
+      "hours": 32,
+      "level": "middle",
+      "lang": "ru",
+      "skills": ["plc_diagnostics", "plc_programming"],
+      "updated_at": "2026-01-20",
+      "is_sample": true
+    },
+    {
+      "id": "c04",
+      "title": "Өнеркәсіптік желілер: Modbus және Profibus",
+      "provider": "Учебный центр колледжа",
+      "url": "https://example.edu/courses/networks",
+      "hours": 20,
+      "level": "middle",
+      "lang": "kk",
+      "skills": ["industrial_networks"],
+      "updated_at": "2024-11-05",
+      "is_sample": true
+    },
+    {
+      "id": "c05",
+      "title": "Maintenance planning with IBM Maximo",
+      "provider": "Partner academy",
+      "url": "https://example.com/maximo-basics",
+      "hours": 12,
+      "level": "beginner",
+      "lang": "en",
+      "skills": ["maintenance_planning"],
+      "updated_at": "2025-06-15",
+      "is_sample": true
+    }
+  ]
+}

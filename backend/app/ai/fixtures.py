@@ -45,3 +45,19 @@ def load_sample_teachers(path: Path | None = None) -> list["Teacher"]:
     source = path or DEMO_DIR / "teachers.sample.json"
     payload = json.loads(source.read_text(encoding="utf-8"))
     return [Teacher.model_validate(row) for row in payload["teachers"]]
+
+
+def load_sample_requests(path: Path | None = None) -> list["CompanyRequest"]:
+    from app.ai.schemas import CompanyRequest
+
+    source = path or DEMO_DIR / "company_requests.sample.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    return [CompanyRequest.model_validate(row) for row in payload["requests"]]
+
+
+def load_sample_courses(path: Path | None = None) -> list["ExistingCourse"]:
+    from app.ai.schemas import ExistingCourse
+
+    source = path or DEMO_DIR / "courses.sample.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    return [ExistingCourse.model_validate(row) for row in payload["courses"]]

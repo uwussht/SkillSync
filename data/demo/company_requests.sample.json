@@ -1,0 +1,48 @@
+{
+  "note": "SAMPLE DATA. Fictional requests from real-sounding companies in the Atyrau region. Three shapes on purpose: a versioned product with wide demand, a general skill, and a request only one company has made.",
+  "label": "sample data",
+  "specialty": "Industrial Automation",
+  "region": "Атырау",
+  "generated_for_date": "2026-06-01",
+  "requests": [
+    {
+      "id": "r01",
+      "company": "ТОО «Тенгизшевройл»",
+      "contact": "Руководитель отдела АСУ ТП",
+      "region": "Атырау",
+      "created_at": "2026-05-18",
+      "title": "Выпускники не работают в TIA Portal V18",
+      "text": "Мы перешли на Siemens TIA Portal V18 во всех новых проектах. Выпускники приходят с общим пониманием программирования ПЛК, но не умеют работать в TIA Portal V18: не знают структуру проекта, не могут выполнить онлайн-диагностику и загрузку программы в контроллер. Просим рассмотреть короткий курс по TIA Portal V18 для студентов последнего курса.",
+      "lang": "ru",
+      "urgency": "нужно к осеннему набору",
+      "status": "new",
+      "is_sample": true
+    },
+    {
+      "id": "r02",
+      "company": "Атырауский НПЗ",
+      "contact": "Главный метролог",
+      "region": "Атырау",
+      "created_at": "2026-05-24",
+      "title": "Диагностика ПЛК на учебном стенде",
+      "text": "Основная просьба — больше практики по диагностике ПЛК. Студенты знают теорию, но на объекте теряются: не умеют читать диагностический буфер и локализовать неисправность модуля ввода-вывода. Навык нужен всем нашим подрядчикам, не только нам.",
+      "lang": "ru",
+      "urgency": "в течение учебного года",
+      "status": "new",
+      "is_sample": true
+    },
+    {
+      "id": "r03",
+      "company": "ТОО «Болашак Сервис»",
+      "contact": "Бас инженер",
+      "region": "Атырау",
+      "created_at": "2026-05-29",
+      "title": "Maximo жүйесімен жұмыс",
+      "text": "Біз жоспарлы жөндеуді IBM Maximo жүйесінде жүргіземіз. Түлектер жұмыс тапсырысын жасай алмайды. Осы жүйе бойынша қысқа оқыту қажет.",
+      "lang": "kk",
+      "urgency": "келесі жылы",
+      "status": "new",
+      "is_sample": true
+    }
+  ]
+}
