@@ -48,3 +48,11 @@ from app.ai.pipelines.versions import (  # noqa: F401
     restore_version,
     total_hours,
 )
+from app.ai.pipelines.enrich import (  # noqa: F401
+    enrich_suggestion,
+    enrich_suggestions,
+    invented_numbers,
+    is_usable,
+    wording_cache_key,
+    wording_prompt,
+)

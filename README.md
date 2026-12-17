@@ -21,6 +21,7 @@ Everything below runs with **no API key and no network**:
 .venv/bin/python -m app.ai.cli vacancies              # demand, duplicates, employers
 .venv/bin/python -m app.ai.cli skill plc_diagnostics  # confidence breakdown + quotes
 .venv/bin/python -m app.ai.cli gaps --lang en         # gaps, suggestions, match score
+.venv/bin/python -m app.ai.cli gaps --ai              # same, with AI wording (guards applied)
 .venv/bin/python -m app.ai.cli test                   # employer test, readiness
 .venv/bin/python -m app.ai.cli levels plc_diagnostics # three levels, lesson plans
 .venv/bin/python -m app.ai.cli teachers --module m3   # teacher shortlist
@@ -44,6 +45,7 @@ Then record real answers once, so the demo works offline at full strength:
 ```bash
 cd backend
 .venv/bin/python scripts/record_demo.py      # writes app/ai/cache/
+.venv/bin/python scripts/record_demo.py --only wording   # just the proposal wording
 .venv/bin/python -m app.ai.cli demo --check  # exits 0 when everything is recorded
 git add app/ai/cache && git commit -m "record AI answers for the demo"
 ```

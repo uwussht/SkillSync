@@ -264,3 +264,56 @@ recording with one model and demoing with another is a miss, not a wrong answer.
 
 A miss in DEMO_MODE falls back to the skill dictionary and raises an `llm_unavailable`
 warning — the UI must show it. The demo never presents the fallback as the AI's work.
+
+## Step 12 — AI suggestion wording (done)
+
+The model may now reword a proposal. It may not renumber one.
+
+Until this step the LLM only extracted (vacancies, syllabus) and every proposal's
+wording came from templates. The templates are correct but flat, and the review screen
+is the demo's main screen, so this is where the model earns its place.
+
+**What the model may touch:** the topic title, the outcome sentence, the rationale prose.
+**What it may never touch:** the skill, the module, the hours, the compensations, the
+evidence, the confidence and the status — all computed, all passed through unchanged
+(asserted at the end of every call).
+
+Three guards run on every generated text before it is used:
+
+1. **No invented numbers.** The allowed set is every number appearing in the fact block
+   the model was given, quotes included. So it may echo "S7-400" from a vacancy, but
+   turning 7 employers into 12, or into "most employers in the region", is discarded.
+2. **No protected attributes** (the same `protected_attributes_in` guard as elsewhere).
+3. **Non-empty, sane length** (120 / 300 / 600 characters).
+
+A text that fails any guard is dropped and the template wording stands, with an
+`ai_wording_rejected` info warning. If the model is unreachable, every proposal keeps
+its template wording and one `ai_wording_unavailable` warning says how many. **So the
+worst case of turning this on is the wording we already had.** Warnings are translated
+(kk/ru/en).
+
+### Ready to call
+
+```python
+from app.ai.pipelines import enrich_suggestions
+
+suggestions, warnings = enrich_suggestions(
+    suggestions,                       # from suggest_changes(...)
+    gaps,                              # from analyze_gaps(...)
+    lang=Lang.RU,
+    modules={m.id: m.title for m in syllabus.modules},
+)
+```
+
+- **P1 (backend):** call it after `suggest_changes` on the analyse endpoint, or behind a
+  `?ai_wording=1` query flag. It never raises and never blocks the pipeline; on failure
+  it returns the input list. Append its `warnings` to the response.
+- **P3 (review screen):** nothing changes in the shape of a `Suggestion`. The
+  `ai_wording_*` warnings are `severity: "info"` — show them in the "Why?" panel, not as
+  errors.
+- **P5:** `scripts/record_demo.py --only wording` records these answers, and
+  `python -m app.ai.cli demo` now counts them (35 answers: 25 vacancies + 2 syllabus +
+  8 wordings). They are optional for offline readiness in the sense that the templates
+  always work.
+
+See it: `python -m app.ai.cli gaps --ai --show 1`.

@@ -6,6 +6,7 @@ validated against the schema — nothing is synthesised here. Run it once, commi
 
     LLM_API_KEY=... .venv/bin/python scripts/record_demo.py
     LLM_API_KEY=... .venv/bin/python scripts/record_demo.py --only vacancies
+    LLM_API_KEY=... .venv/bin/python scripts/record_demo.py --only wording
 
 The script is idempotent: an answer already in the cache is skipped unless --force.
 """
@@ -21,7 +22,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=["vacancies", "syllabus"], default=None)
+    parser.add_argument("--only", choices=["vacancies", "syllabus", "wording"],
+                        default=None)
     parser.add_argument("--force", action="store_true",
                         help="re-record answers that are already cached")
     args = parser.parse_args()
@@ -82,6 +84,43 @@ def main() -> int:
             else:
                 recorded += 1
                 print(f"  ok      {name}")
+
+    if args.only in (None, "wording"):
+        from app.ai.demo import SAMPLE_TODAY
+        from app.ai.fixtures import (
+            load_sample_mentor_reviews, load_sample_syllabus, load_sample_vacancies,
+        )
+        from app.ai.pipelines.enrich import enrich_suggestion
+        from app.ai.pipelines.gaps import analyze_gaps, suggest_changes
+        from app.ai.pipelines.mentors import analyze_mentor_reviews
+        from app.ai.pipelines.vacancies import analyze_vacancies
+
+        syllabus = load_sample_syllabus()
+        vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+        gaps = analyze_gaps(syllabus, vacancies,
+                            analyze_mentor_reviews(load_sample_mentor_reviews()),
+                            today=SAMPLE_TODAY)
+        by_skill = {g.skill_key: g for g in gaps}
+        titles = {m.id: m.title for m in syllabus.modules}
+
+        for suggestion in suggest_changes(syllabus, gaps):
+            _, meta, warnings = enrich_suggestion(
+                suggestion,
+                by_skill.get(suggestion.skill_key or ""),
+                module_title=titles.get(suggestion.module_id, suggestion.module_id),
+            )
+            if meta.cache_key in cached_keys and not args.force:
+                skipped += 1
+                continue
+            if meta.error:
+                failed += 1
+                print(f"  FAILED  {suggestion.id}: {meta.error}")
+            else:
+                recorded += 1
+                rejected = len([w for w in warnings
+                                if w.code == "ai_wording_rejected"])
+                note = f"  ({rejected} field(s) rejected by the guards)" if rejected else ""
+                print(f"  ok      {suggestion.id}{note}")
 
     files, size = cache_size()
     print(f"\nrecorded {recorded}, skipped {skipped}, failed {failed}")

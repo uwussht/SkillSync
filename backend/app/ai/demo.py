@@ -1,13 +1,13 @@
 """DEMO_MODE: run the whole product with no network and nothing invented.
 
-Two pipelines call the LLM — vacancy extraction and syllabus parsing. Everything else
-(skill merging, quote checking, every score, gaps, suggestions, levels, lesson plans,
-teachers, employer tests, versions and diffs) is deterministic Python and works offline
-by construction.
+Three pipelines can call the LLM — vacancy extraction, syllabus parsing and the
+wording of change proposals. Everything else (skill merging, quote checking, every
+score, gaps, which changes to propose, levels, lesson plans, teachers, employer tests,
+versions and diffs) is deterministic Python and works offline by construction.
 
 So DEMO_MODE has exactly two jobs:
 
-  * replay recorded answers for those two pipelines, byte for byte, from `cache/`;
+  * replay recorded answers for those three pipelines, byte for byte, from `cache/`;
   * when an answer was never recorded, fall back to the skill dictionary and *say so*,
     rather than quietly showing a weaker result as if it were the AI's.
 
@@ -18,8 +18,13 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from datetime import date
+
 from app.ai.config import CACHE_DIR, get_settings
 from app.ai.llm import read_cache
+
+# The sample vacancies are dated against this day, so the demo reads the same offline.
+SAMPLE_TODAY = date(2026, 6, 1)
 
 # Pipelines that never call the model: no recording needed, no network possible.
 DETERMINISTIC = [
@@ -27,7 +32,7 @@ DETERMINISTIC = [
     "duplicate detection and unique-employer counting",
     "quote verification",
     "confidence, match and readiness scores",
-    "gap analysis and change suggestions",
+    "gap analysis and which changes to propose",
     "levels, lesson plans and adaptations",
     "employer-test coverage and practice tests",
     "teacher recommendations",
@@ -116,6 +121,43 @@ def _syllabus_tasks() -> list[TaskStatus]:
     return statuses
 
 
+def _wording_tasks() -> list[TaskStatus]:
+    """The AI wording of each proposed change. Optional: the templates work offline."""
+    from app.ai.fixtures import (
+        load_sample_mentor_reviews, load_sample_syllabus, load_sample_vacancies,
+    )
+    from app.ai.pipelines.enrich import wording_cache_key
+    from app.ai.pipelines.gaps import analyze_gaps, suggest_changes
+    from app.ai.pipelines.mentors import analyze_mentor_reviews
+    from app.ai.pipelines.vacancies import analyze_vacancies
+
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    gaps = analyze_gaps(syllabus, vacancies,
+                        analyze_mentor_reviews(load_sample_mentor_reviews()),
+                        today=SAMPLE_TODAY)
+    suggestions = suggest_changes(syllabus, gaps)
+    by_skill = {g.skill_key: g for g in gaps}
+    titles = {m.id: m.title for m in syllabus.modules}
+
+    statuses: list[TaskStatus] = []
+    for suggestion in suggestions:
+        key = wording_cache_key(
+            suggestion,
+            by_skill.get(suggestion.skill_key or ""),
+            module_title=titles.get(suggestion.module_id, suggestion.module_id),
+        )
+        statuses.append(
+            TaskStatus(
+                name=f"wording {suggestion.id} ({suggestion.kind.value})",
+                cache_key=key,
+                cached=read_cache(key) is not None,
+                detail="optional: the template wording works without the model",
+            )
+        )
+    return statuses
+
+
 def demo_status() -> DemoStatus:
     """Which recorded answers exist for the current model."""
     settings = get_settings()
@@ -123,7 +165,7 @@ def demo_status() -> DemoStatus:
         model=settings.llm_model,
         demo_mode=settings.demo_mode,
         api_key_set=bool(settings.llm_api_key),
-        tasks=_vacancy_tasks() + _syllabus_tasks(),
+        tasks=_vacancy_tasks() + _syllabus_tasks() + _wording_tasks(),
     )
 
 

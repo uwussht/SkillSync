@@ -129,6 +129,15 @@ def cmd_gaps(args) -> int:
     gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
     suggestions = suggest_changes(syllabus, gaps, lang=lang)
 
+    wording_warnings = []
+    if args.ai:
+        from app.ai.pipelines.enrich import enrich_suggestions
+
+        suggestions, wording_warnings = enrich_suggestions(
+            suggestions, gaps, lang=lang,
+            modules={m.id: m.title for m in syllabus.modules},
+        )
+
     print(f"{syllabus.specialty} — {syllabus.region}")
     print(f"{len(syllabus.modules)} modules, "
           f"{sum(m.hours_total for m in syllabus.modules):g} hours\n")
@@ -160,6 +169,13 @@ def cmd_gaps(args) -> int:
         for item in suggestion.evidence[:3]:
             who = item.quote.employer or item.quote.source_id
             print(f"    evidence    : {who}: «{item.quote.text.strip()}»")
+
+    if args.ai:
+        print("\n  AI wording:")
+        if not wording_warnings:
+            print("    every generated text passed the guards")
+        for warning in wording_warnings:
+            print(f"    ! {warning.code}: {warning.message}")
     return 0
 
 
@@ -382,10 +398,11 @@ def cmd_demo(args) -> int:
     print(f"  offline ready: {'yes' if status.ready else 'no'}\n")
 
     if status.missing:
-        print(f"  {len(status.missing)} answer(s) not recorded — these fall back to "
-              "the skill dictionary, which the UI labels:")
+        print(f"  {len(status.missing)} answer(s) not recorded — each falls back to a "
+              "deterministic result, which the UI labels:")
         for task in status.missing[: args.limit]:
-            print(f"    - {task.name}")
+            suffix = f"  ({task.detail})" if task.detail else ""
+            print(f"    - {task.name}{suffix}")
         if len(status.missing) > args.limit:
             print(f"    … and {len(status.missing) - args.limit} more")
         print("\n  record them with:")
@@ -415,6 +432,8 @@ def main(argv: list[str] | None = None) -> int:
     gaps = sub.add_parser("gaps", help="skill gaps and proposed changes")
     gaps.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
     gaps.add_argument("--show", type=int, default=2, help="how many suggestions to print")
+    gaps.add_argument("--ai", action="store_true",
+                      help="let the model reword the proposals (guards still apply)")
     gaps.set_defaults(func=cmd_gaps)
     employer = sub.add_parser("test", help="employer test coverage and readiness")
     employer.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
