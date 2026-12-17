@@ -238,6 +238,9 @@ table, readable next to the gap list.
 
 ## 10. Teachers
 
+> Excluded from the current design round — see `docs/DESIGN_BRIEF.md`.
+> The API below stays; only the design work is deferred.
+
 `GET|POST|PUT|DELETE /api/teachers`, `GET /recommend/{module_id}`,
 `POST /assign/{module_id}`, `DELETE /assign/{module_id}/{teacher_id}`
 
