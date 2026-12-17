@@ -50,6 +50,26 @@ SAMPLE_TODAY = date(2026, 6, 1)
 FIXTURES_DIR = Path(__file__).resolve().parents[3] / "data" / "demo"
 
 
+def _key_state(key: str | None) -> str:
+    """Say whether a key is there and whether it is usable, never what it is.
+
+    A key pasted from a browser can arrive with a newline or a zero-width
+    character attached. The provider then answers 401, or the HTTP library
+    refuses to build the header at all, and neither failure mentions the real
+    cause. Length and shape are enough to spot it without printing a secret.
+    """
+    if not key:
+        return "NOT SET"
+    bad = [c for c in key if ord(c) < 0x20 or ord(c) == 0x7F
+           or c in "\u00a0\u200b\u200c\u200d\ufeff"]
+    if bad:
+        return (f"set, {len(key)} characters - but it carries "
+                f"{len(bad)} invisible character(s); re-run scripts/set-key.ps1")
+    if key != key.strip():
+        return f"set, {len(key)} characters - but padded with spaces; re-run set-key"
+    return f"set, {len(key)} characters"
+
+
 def cmd_doctor(_args) -> int:
     s = get_settings()
     registry = get_registry()
@@ -57,7 +77,7 @@ def cmd_doctor(_args) -> int:
     print(f"  provider     : {s.llm_provider}")
     print(f"  base url     : {s.llm_base_url}")
     print(f"  model        : {s.llm_model}")
-    print(f"  api key      : {'set' if s.llm_api_key else 'NOT SET'}")
+    print(f"  api key      : {_key_state(s.llm_api_key)}")
     print(f"  DEMO_MODE    : {'on' if s.demo_mode else 'off'}")
     print(f"  AI_RECORD    : {'on' if s.ai_record else 'off'}")
     print(f"  live calls   : {'yes' if s.enabled else 'no (cache / dictionary fallback)'}")

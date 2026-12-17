@@ -47,7 +47,21 @@ Write-Host ''
 Write-Host 'Paste the key. It will not be shown.' -ForegroundColor Cyan
 $secure = Read-Host 'LLM_API_KEY' -AsSecureString
 $key = [System.Net.NetworkCredential]::new('', $secure).Password
+
+# A key pasted from a browser often carries a trailing newline, and sometimes a
+# zero-width character from the page. Either one makes the Authorization header
+# illegal - "Specified value has invalid Control characters" - and would be
+# written into .env as a broken line, so strip them before anything uses the key.
+$clean = ($key -replace '[\u0000-\u001F\u007F\u00A0\u200B-\u200D\uFEFF]', '').Trim()
+if ($clean -ne $key) {
+    Write-Host '    (stripped whitespace or an invisible character from the key)' -ForegroundColor Yellow
+    $key = $clean
+}
 if (-not $key) { throw 'No key given; nothing was changed.' }
+if ($key.Length -lt 20) {
+    throw "That key is only $($key.Length) characters, which is too short to be real - if you pasted with Ctrl+V and nothing appeared, use right-click to paste instead. Nothing was written."
+}
+Write-Host "    got a key of $($key.Length) characters" -ForegroundColor Green
 
 # Ask the provider what this key can actually use, before writing anything.
 Write-Host ''
@@ -71,7 +85,8 @@ catch {
         throw "The provider rejected the key ($status). Either the key is wrong, or it belongs to a different endpoint than $BaseUrl. Nothing was written."
     }
     Write-Host "    could not list models ($($_.Exception.Message))." -ForegroundColor Yellow
-    Write-Host "    carrying on - some endpoints do not offer /models." -ForegroundColor Yellow
+    Write-Host "    carrying on - but the key is UNVERIFIED: this did not reach the" -ForegroundColor Yellow
+    Write-Host "    provider, so nothing here says the key is good. The recorder will." -ForegroundColor Yellow
 }
 
 if (-not $Model) {
