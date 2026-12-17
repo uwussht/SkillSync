@@ -98,7 +98,16 @@
     "practice_results": "Practice test results (anonymous, average per skill)",
     "before": "Before changes",
     "after": "After changes",
-    "one_test_note": "One employer test does not make a skill in-demand"
+    "one_test_note": "One employer test does not make a skill in-demand",
+    "company": "Company",
+    "position": "Position",
+    "date": "Test date",
+    "passing_score": "Passing score",
+    "permission_note": "How the permission is evidenced (letter, contract)",
+    "choose_file": "Test file (DOCX, text-based PDF or TXT)",
+    "upload_hint": "Only upload tests the company has allowed the college to use.",
+    "uploaded": "Test uploaded",
+    "tasks_found": "Tasks found"
   },
   "teachers": {
     "recommend": "Recommend teachers",

@@ -1,5 +1,5 @@
 /** Screen 4 - Skill gaps, with an "Employer tests" tab. */
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 import { api, type EmployerTest, type Gap, type Level, type MatchScore } from "../api";
 import type { ScreenProps } from "../App";
@@ -166,6 +166,121 @@ function GapRow({
   );
 }
 
+/** Upload a company test. The methodist confirms the company's permission here. */
+function TestUploadForm({ onUploaded }: { onUploaded: () => void }) {
+  const { t, lang } = useI18n();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [permission, setPermission] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [done, setDone] = useState<string | null>(null);
+
+  const submit = async (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const file = fileRef.current?.files?.[0];
+    if (!file) return;
+    // currentTarget is null once the handler has awaited, so keep the form now.
+    const formEl = event.currentTarget;
+    const form = new FormData(formEl);
+    // Optional fields left blank must not be sent at all: an empty string is
+    // not a valid date or number and the API would answer 422.
+    for (const [key, value] of [...form.entries()]) {
+      if (typeof value === "string" && value.trim() === "") form.delete(key);
+    }
+    form.set("permission_confirmed", permission ? "true" : "false");
+    form.set("language", lang);
+    setBusy(true);
+    setError(null);
+    setDone(null);
+    try {
+      const res = await fetch("/api/employer-tests/upload/file", { method: "POST", body: form });
+      const body = await res.json();
+      if (!res.ok) throw new Error(body?.detail ?? `HTTP ${res.status}`);
+      setDone(`${t("tests.uploaded")} — ${t("tests.tasks_found")}: ${body.tasks?.length ?? 0}`);
+      formEl.reset();
+      setPermission(false);
+      onUploaded();
+    } catch (err) {
+      setError(err);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <Card title={t("tests.upload")}>
+      {error != null && <ErrorBox error={error} onRetry={() => setError(null)} />}
+      <form className="space-y-3" onSubmit={submit}>
+        <div className="grid gap-3 md:grid-cols-2">
+          <label className="block text-sm">
+            <span className="label">{t("tests.company")} *</span>
+            <input name="company" required className="input mt-1 w-full" />
+          </label>
+          <label className="block text-sm">
+            <span className="label">{t("tests.position")}</span>
+            <input name="position" className="input mt-1 w-full" />
+          </label>
+          <label className="block text-sm">
+            <span className="label">{t("tests.date")}</span>
+            <input name="date" type="date" className="input mt-1 w-full" />
+          </label>
+          <label className="block text-sm">
+            <span className="label">{t("tests.passing_score")}</span>
+            <input name="passing_score" type="number" step="0.1" min="0" className="input mt-1 w-full" />
+          </label>
+        </div>
+
+        <label className="block text-sm">
+          <span className="label">{t("tests.choose_file")} *</span>
+          <input
+            ref={fileRef}
+            name="file"
+            type="file"
+            required
+            accept=".docx,.pdf,.txt,.md"
+            aria-describedby="test-upload-hint"
+            className="mt-1 w-full text-sm"
+          />
+        </label>
+
+        <fieldset className="rounded-md border border-line p-3">
+          <legend className="label px-1">{t("tests.permission")}</legend>
+          <label className="flex items-start gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={permission}
+              onChange={(e) => setPermission(e.target.checked)}
+              className="mt-1"
+              aria-describedby="test-upload-hint"
+            />
+            <span>{t("tests.permission")}</span>
+          </label>
+          <p id="test-upload-hint" className="mt-2 text-xs text-ink-soft">
+            {t("tests.upload_hint")}
+          </p>
+          <label className="mt-2 block text-sm">
+            <span className="label">{t("tests.permission_note")}</span>
+            <input name="permission_note" className="input mt-1 w-full" />
+          </label>
+        </fieldset>
+
+        <div className="flex flex-wrap items-center gap-2">
+          <button type="submit" className="btn btn-primary" disabled={busy || !permission}>
+            {busy ? t("common.loading") : t("tests.upload")}
+          </button>
+          {!permission && (
+            <span className="text-xs text-ink-soft">{t("tests.permission_required")}</span>
+          )}
+        </div>
+
+        <p aria-live="polite" className="text-sm">
+          {done != null && <span className="text-good">✓ {done}</span>}
+        </p>
+      </form>
+    </Card>
+  );
+}
+
 function TestsTab({ syllabusId }: { syllabusId: number }) {
   const { t, lang } = useI18n();
   const [error, setError] = useState<unknown>(null);
@@ -183,6 +298,8 @@ function TestsTab({ syllabusId }: { syllabusId: number }) {
       <p className="rounded-md border border-brand bg-brand-light p-3 text-xs text-brand-dark">
         ⓘ {t("tests.readiness_disclaimer")}
       </p>
+
+      <TestUploadForm onUploaded={tests.reload} />
 
       <Async state={tests} onRetry={tests.reload} isEmpty={(d) => d.length === 0}>
         {(data) =>

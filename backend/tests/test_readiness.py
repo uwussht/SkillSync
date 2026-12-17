@@ -124,3 +124,25 @@ def test_task_splitting_reads_numbers_and_points():
     assert tasks[1]["points"] == 10.0
     assert "средства защиты" in tasks[1]["text"]
     assert tasks[2]["points"] is None
+
+
+def test_task_lines_may_carry_a_label_word():
+    """"Задание 1." / "Task 1:" / "Тапсырма 1." are as common as a bare "1.»."""
+    from app.services.employer_tests import split_tasks
+
+    ru = split_tasks("Задание 1. Настроить ПЛК. (5 баллов)\nЗадание 2. Диагностика. (10 баллов)")
+    assert [t["number"] for t in ru] == [1, 2]
+    assert [t["points"] for t in ru] == [5.0, 10.0]
+    assert ru[0]["text"] == "Настроить ПЛК."
+
+    assert len(split_tasks("Task 1: Configure the VFD (5 points)")) == 1
+    assert len(split_tasks("Тапсырма 1. ПЛК баптау (5 ұпай)")) == 1
+    assert len(split_tasks("1. Собрать схему (4 балла)")) == 1
+
+
+def test_a_continuation_line_starting_with_a_number_does_not_open_a_task():
+    from app.services.employer_tests import split_tasks
+
+    tasks = split_tasks("1. Собрать схему\n   и подать питание 220 В\n2. Проверить")
+    assert len(tasks) == 2
+    assert "220 В" in tasks[0]["text"]

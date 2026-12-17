@@ -34,7 +34,15 @@ def split_tasks(raw_text: str) -> list[dict]:
     """Rule-based task splitting: numbered lines, optional '(N баллов)'."""
     import re
 
-    pattern = re.compile(r"^\s*(\d{1,2})[.)]\s*(.+)$")
+    # A task line is a number plus punctuation, optionally behind a label word
+    # ("Задание 1.", "Тапсырма 2)", "Task 3:"). The punctuation stays required,
+    # so a continuation line that happens to start with a number ("220 В ...")
+    # does not open a new task.
+    labels = r"(?:задани\w*|задач\w*|вопрос\w*|тапсырма|сұрақ|сурак|task|question|item)"
+    pattern = re.compile(
+        rf"^\s*(?:{labels}\s*)?\N{{NUMBER SIGN}}?\s*(\d{{1,2}})\s*[.)\]:-]\s*(.+)$",
+        re.IGNORECASE,
+    )
     points_re = re.compile(r"\((\d+(?:[.,]\d+)?)\s*(?:балл\w*|points?|ұпай)\)", re.IGNORECASE)
     tasks: list[dict] = []
     current: dict | None = None
