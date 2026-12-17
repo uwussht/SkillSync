@@ -1,0 +1,161 @@
+{
+  "specialty": "industrial_automation",
+  "note": "Alias dictionary for merging skill wordings across kk/ru/en. Data, not code: extend per specialty.",
+  "skills": [
+    {
+      "key": "plc_diagnostics",
+      "category": "plc",
+      "label": {"kk": "ПЛК диагностикасы", "ru": "Диагностика ПЛК", "en": "PLC diagnostics"},
+      "aliases": [
+        "диагностика плк", "диагностика контроллеров", "поиск неисправностей плк",
+        "устранение неисправностей плк", "troubleshooting plc", "plc troubleshooting",
+        "plc fault finding", "диагностика программируемых логических контроллеров",
+        "плк диагностика", "контроллер диагностикасы", "ақаулықтарды жою плк",
+        "диагностика и устранение неисправностей плк", "plc diagnostics and troubleshooting"
+      ]
+    },
+    {
+      "key": "plc_programming",
+      "category": "plc",
+      "label": {"kk": "ПЛК бағдарламалау", "ru": "Программирование ПЛК", "en": "PLC programming"},
+      "aliases": [
+        "программирование плк", "плк бағдарламалау", "plc programming", "ladder logic",
+        "релейная логика", "ld fbd st", "iec 61131-3", "программирование контроллеров",
+        "siemens step 7", "tia portal", "codesys"
+      ]
+    },
+    {
+      "key": "scada",
+      "category": "scada",
+      "label": {"kk": "SCADA жүйелері", "ru": "SCADA-системы", "en": "SCADA systems"},
+      "aliases": [
+        "скада", "scada", "wincc", "ignition", "wonderware", "intouch",
+        "диспетчеризация", "асу тп верхний уровень", "hmi scada"
+      ]
+    },
+    {
+      "key": "hmi",
+      "category": "scada",
+      "label": {"kk": "HMI панельдері", "ru": "HMI-панели", "en": "HMI panels"},
+      "aliases": ["хми", "панель оператора", "operator panel", "hmi", "сенсорная панель"]
+    },
+    {
+      "key": "industrial_networks",
+      "category": "networks",
+      "label": {"kk": "Өнеркәсіптік желілер", "ru": "Промышленные сети", "en": "Industrial networks"},
+      "aliases": [
+        "modbus", "profibus", "profinet", "ethernet/ip", "hart", "fieldbus",
+        "промышленные протоколы", "өнеркәсіптік хаттамалар", "opc ua", "opc"
+      ]
+    },
+    {
+      "key": "instrumentation_calibration",
+      "category": "field",
+      "label": {"kk": "Аспаптарды калибрлеу", "ru": "Калибровка КИПиА", "en": "Instrumentation calibration"},
+      "aliases": [
+        "кипиа", "киП", "калибровка приборов", "поверка приборов", "калибрлеу",
+        "field instruments", "датчики давления температуры", "transmitter calibration"
+      ]
+    },
+    {
+      "key": "electrical_safety",
+      "category": "safety",
+      "label": {"kk": "Электр қауіпсіздігі", "ru": "Электробезопасность", "en": "Electrical safety"},
+      "aliases": [
+        "электробезопасность", "группа допуска", "электр қауіпсіздігі",
+        "lockout tagout", "loto", "наряд-допуск"
+      ]
+    },
+    {
+      "key": "hse_industrial_safety",
+      "category": "safety",
+      "label": {"kk": "Еңбек қауіпсіздігі", "ru": "Промышленная безопасность и охрана труда", "en": "HSE / industrial safety"},
+      "aliases": ["охрана труда", "hse", "промбезопасность", "техника безопасности", "еңбекті қорғау"]
+    },
+    {
+      "key": "vfd_drives",
+      "category": "drives",
+      "label": {"kk": "Жиілік түрлендіргіштер", "ru": "Частотные преобразователи", "en": "VFD / drives"},
+      "aliases": ["частотник", "чпр", "vfd", "variable frequency drive", "привод", "altivar", "sinamics"]
+    },
+    {
+      "key": "process_control_loops",
+      "category": "process",
+      "label": {"kk": "Реттеу контурлары", "ru": "Контуры регулирования (ПИД)", "en": "Process control loops (PID)"},
+      "aliases": ["пид", "pid", "регулирование", "настройка контуров", "loop tuning", "реттеу"]
+    },
+    {
+      "key": "dcs",
+      "category": "scada",
+      "label": {"kk": "Таратылған басқару жүйелері", "ru": "РСУ (DCS)", "en": "DCS"},
+      "aliases": ["dcs", "рсу", "honeywell experion", "yokogawa centum", "deltav"]
+    },
+    {
+      "key": "electrical_drawings",
+      "category": "documentation",
+      "label": {"kk": "Электр сұлбаларын оқу", "ru": "Чтение электрических схем", "en": "Reading electrical drawings"},
+      "aliases": ["чтение схем", "принципиальная схема", "p&id", "схема автоматизации", "eplan", "autocad electrical"]
+    },
+    {
+      "key": "maintenance_planning",
+      "category": "maintenance",
+      "label": {"kk": "Жоспарлы жөндеу", "ru": "Планово-предупредительный ремонт", "en": "Preventive maintenance"},
+      "aliases": ["ппр", "техническое обслуживание", "preventive maintenance", "cmms", "sap pm"]
+    },
+    {
+      "key": "commissioning",
+      "category": "field",
+      "label": {"kk": "Іске қосу-баптау жұмыстары", "ru": "Пусконаладочные работы", "en": "Commissioning"},
+      "aliases": ["пнр", "пусконаладка", "commissioning", "start-up", "іске қосу"]
+    },
+    {
+      "key": "technical_documentation",
+      "category": "documentation",
+      "label": {"kk": "Техникалық құжаттама", "ru": "Техническая документация", "en": "Technical documentation"},
+      "aliases": ["ведение документации", "отчетность", "акты", "protocols", "журнал работ"]
+    },
+    {
+      "key": "english_technical",
+      "category": "soft",
+      "label": {"kk": "Техникалық ағылшын тілі", "ru": "Технический английский", "en": "Technical English"},
+      "aliases": ["английский технический", "english intermediate", "техникалық ағылшын", "ағылшын тілі"]
+    },
+    {
+      "key": "teamwork_communication",
+      "category": "soft",
+      "label": {"kk": "Командада жұмыс", "ru": "Работа в команде", "en": "Teamwork and communication"},
+      "aliases": ["коммуникация", "работа в команде", "командада жұмыс істеу", "soft skills"]
+    },
+    {
+      "key": "sensors_actuators",
+      "category": "field",
+      "label": {"kk": "Датчиктер мен атқарушы механизмдер", "ru": "Датчики и исполнительные механизмы", "en": "Sensors and actuators"},
+      "aliases": ["датчики", "исполнительные механизмы", "клапаны", "valves", "actuators", "сенсорлар"]
+    },
+    {
+      "key": "ex_equipment",
+      "category": "safety",
+      "label": {"kk": "Жарылысқа қарсы жабдық", "ru": "Взрывозащищённое оборудование", "en": "Ex-rated equipment"},
+      "aliases": ["взрывозащита", "atex", "iecex", "ex-proof", "жарылыстан қорғау"]
+    },
+    {
+      "key": "data_logging_reporting",
+      "category": "process",
+      "label": {"kk": "Деректерді тіркеу", "ru": "Сбор и анализ данных", "en": "Data logging and reporting"},
+      "aliases": ["историзация", "тренды", "historian", "сбор данных", "отчеты по производству"]
+    }
+  ],
+  "employer_aliases": {
+    "тшо": "tengizchevroil",
+    "tengizchevroil": "tengizchevroil",
+    "тенгизшевройл": "tengizchevroil",
+    "ngsk": "ngsk_kpjv",
+    "нгск": "ngsk_kpjv",
+    "кпджв": "ngsk_kpjv",
+    "embamunaigas": "embamunaigas",
+    "эмбамунайгаз": "embamunaigas",
+    "атырауский нпз": "anpz",
+    "анпз": "anpz",
+    "atyrau refinery": "anpz"
+  }
+}
