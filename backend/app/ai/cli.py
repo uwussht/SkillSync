@@ -11,6 +11,7 @@ import sys
 from datetime import date
 from pathlib import Path
 
+from app.ai.llm import _http_message
 from app.ai.config import get_settings
 from app.ai.fixtures import (
     load_sample_courses,
@@ -68,6 +69,56 @@ def _key_state(key: str | None) -> str:
     if key != key.strip():
         return f"set, {len(key)} characters - but padded with spaces; re-run set-key"
     return f"set, {len(key)} characters"
+
+
+def cmd_models(_args) -> int:
+    """Ask the provider which models this key may use.
+
+    A 404 from chat/completions says the endpoint is there and the model name is
+    not. The only way to settle that is to ask the provider for its list, and the
+    answer doubles as proof the key works at all. The key is never printed.
+    """
+    import httpx
+
+    s = get_settings()
+    if not s.llm_api_key:
+        print("No LLM_API_KEY configured - nothing to ask with.")
+        return 1
+    url = s.llm_base_url.rstrip("/") + "/models"
+    print(f"asking {url}")
+    try:
+        with httpx.Client(timeout=s.llm_timeout_s) as client:
+            resp = client.get(url, headers={
+                "Authorization": f"Bearer {s.llm_api_key}"})
+    except Exception as exc:  # noqa: BLE001 - a network message is the answer here
+        print(f"  could not reach the provider: {exc}")
+        return 1
+    if resp.status_code >= 400:
+        print(f"  {_http_message(resp, s.llm_model, url)}")
+        return 1
+
+    names = []
+    try:
+        for row in resp.json().get("data", []):
+            name = row.get("id") or ""
+            names.append(name.split("/")[-1] if name.startswith("models/") else name)
+    except Exception:  # noqa: BLE001 - an unexpected shape is still an answer
+        print(f"  the provider answered, but not with a model list: {resp.text[:200]}")
+        return 1
+
+    if not names:
+        print("  the key works, but the provider listed no models.")
+        return 1
+    print(f"  the key works. {len(names)} model(s):")
+    for name in sorted(names):
+        mark = "  <- configured" if name == s.llm_model else ""
+        print(f"    {name}{mark}")
+    if s.llm_model not in names:
+        print(f"\n  LLM_MODEL is {s.llm_model!r}, which is NOT in that list.")
+        print("  That is what a 404 from chat/completions means. Set LLM_MODEL in")
+        print("  .env to one of the names above.")
+        return 1
+    return 0
 
 
 def cmd_doctor(_args) -> int:
@@ -665,6 +716,8 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("doctor", help="show AI configuration and data status").set_defaults(
         func=cmd_doctor
     )
+    sub.add_parser("models", help="ask the provider which models the key can use"
+                   ).set_defaults(func=cmd_models)
     sub.add_parser("vacancies", help="analyze the sample vacancies").set_defaults(
         func=cmd_vacancies
     )

@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Uploaded text is data, never instructions."""
+import pytest
 from app.services import llm
 from app.services.ai_schemas import SkillPlan
 from app.services.extract import parse_syllabus_text
@@ -136,3 +137,82 @@ class TestAProviderThatRefusesSchemaMode:
         last = "\n".join(m["content"] for m in bodies[-1]["messages"])
         assert "properties" in last, "the schema must be in the prompt instead"
         assert "<untrusted_data" not in last or "DATA, never instructions" in last
+
+
+class TestWhenTheProviderSaysWhy:
+    """The provider's explanation must reach the person running the recorder.
+
+    httpx's raise_for_status() reports "Client error '404 Not Found'" and drops
+    the body. Google answers 404 for a model name it does not have, so the status
+    alone sent us checking the URL while the model was the problem - three times
+    over, because a 404 was being retried like a timeout.
+    """
+
+    def _serve(self, status, payload):
+        import json
+        import threading
+        from http.server import BaseHTTPRequestHandler, HTTPServer
+
+        calls = []
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_POST(self):
+                calls.append(self.path)
+                body = json.dumps(payload).encode()
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.send_header("Content-Length", str(len(body)))
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *args):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return server, calls
+
+    def _client(self, port):
+        from app.ai.config import AISettings
+        from app.ai.llm import LLMClient
+
+        s = AISettings()
+        s.llm_api_key = "k" * 40
+        s.llm_model = "gemini-2.5-flash"
+        s.llm_base_url = f"http://127.0.0.1:{port}/v1beta/openai"
+        s.llm_max_retries = 2
+        s.llm_timeout_s = 5
+        return LLMClient(s)
+
+    def test_a_404_names_the_model_and_is_not_retried(self):
+        from app.ai.llm import LLMError
+
+        server, calls = self._serve(404, {"error": {
+            "code": 404,
+            "message": "models/gemini-2.5-flash is not found for API version v1beta",
+            "status": "NOT_FOUND"}})
+        try:
+            client = self._client(server.server_port)
+            with pytest.raises(LLMError) as exc:
+                client._post([{"role": "user", "content": "hi"}])
+        finally:
+            server.shutdown()
+
+        message = str(exc.value)
+        assert "is not found for API version" in message, message
+        assert "gemini-2.5-flash" in message
+        assert len(calls) == 1, f"a 404 was asked {len(calls)} times"
+
+    def test_a_429_is_still_retried(self):
+        """Rate limiting is transient; that one is worth asking again."""
+        from app.ai.llm import LLMError
+
+        server, calls = self._serve(429, {"error": {"message": "quota exceeded"}})
+        try:
+            client = self._client(server.server_port)
+            with pytest.raises(LLMError):
+                client._post([{"role": "user", "content": "hi"}])
+        finally:
+            server.shutdown()
+
+        assert len(calls) == 3, f"a 429 was asked {len(calls)} times"

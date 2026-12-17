@@ -10,6 +10,8 @@ Guarantees for every caller:
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 import json
 import re
 import secrets
@@ -131,8 +133,17 @@ class LLMClient:
             try:
                 with httpx.Client(timeout=s.llm_timeout_s) as client:
                     resp = client.post(url, json=body, headers=headers)
-                    resp.raise_for_status()
+                    if resp.status_code >= 400:
+                        raise LLMError(_http_message(resp, s.llm_model, url))
                     return resp.json()["choices"][0]["message"]["content"]
+            except LLMError as exc:
+                # A wrong model name, a wrong key or a wrong endpoint answers the
+                # same way however many times it is asked. Retrying one hid the
+                # provider's explanation behind two more minutes of waiting.
+                if not _worth_retrying(exc):
+                    raise
+                last = exc
+                time.sleep(0.6 * (attempt + 1))
             except Exception as exc:  # noqa: BLE001 - retried, then surfaced
                 last = exc
                 time.sleep(0.6 * (attempt + 1))
@@ -171,8 +182,9 @@ class LLMClient:
             "latency_ms": None,
         }
 
+        offline = s.demo_mode or planning_only()
         cached = read_cache(key)
-        if cached is not None and (s.demo_mode or not s.enabled):
+        if cached is not None and (offline or not s.enabled):
             meta["cache_hit"] = True
             try:
                 return schema.model_validate(cached), meta
@@ -180,9 +192,11 @@ class LLMClient:
                 meta["error"] = f"cached payload no longer matches schema: {exc.errors()[:1]}"
                 return None, meta
 
-        if not s.enabled:
+        if offline or not s.enabled:
             meta["error"] = (
-                "DEMO_MODE cache miss"
+                "planning only: no call made"
+                if offline and s.enabled
+                else "DEMO_MODE cache miss"
                 if s.demo_mode
                 else "no LLM_API_KEY configured and no cached response"
             )
@@ -221,6 +235,75 @@ class LLMClient:
         if s.ai_record:
             write_cache(key, parsed.model_dump(mode="json"))
         return parsed, meta
+
+
+RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+
+
+def _http_message(resp, model: str, url: str) -> str:
+    """The provider's own words, not just the status line.
+
+    httpx's raise_for_status() reports "Client error '404 Not Found'" and throws
+    the body away - and the body is where the provider says *why*. Google answers
+    404 for a model name it does not have, so the status alone sent us looking at
+    the URL when the model was the problem.
+    """
+    detail = ""
+    try:
+        payload = resp.json()
+        err = payload.get("error", payload)
+        detail = err.get("message") or err.get("status") or ""
+    except Exception:  # noqa: BLE001 - a non-JSON error page
+        detail = (resp.text or "").strip()[:300]
+    hint = ""
+    if resp.status_code == 404:
+        hint = (f" - the endpoint answered, so check the model name "
+                f"({model!r}) before the URL ({url})")
+    elif resp.status_code in (401, 403):
+        hint = " - the key was refused; it may belong to a different provider"
+    elif resp.status_code == 429:
+        hint = " - rate limited; re-running fetches only what is still missing"
+    return f"HTTP {resp.status_code}: {detail}{hint}"
+
+
+def _worth_retrying(exc: Exception) -> bool:
+    """Only a transient answer is worth asking again."""
+    text = str(exc)
+    if not text.startswith("HTTP "):
+        return True                       # a timeout or a dropped connection
+    try:
+        status = int(text[5:8])
+    except ValueError:
+        return True
+    return status in RETRYABLE_STATUS
+
+
+_planning_depth = 0
+
+
+def planning_only() -> bool:
+    """True while something is working out *which* calls it would make."""
+    return _planning_depth > 0
+
+
+@contextmanager
+def no_live_calls() -> Iterator[None]:
+    """Run a block that must not reach the model, key or no key.
+
+    `demo_status()` runs the pipelines to work out which answers a recording
+    still needs - and the vacancy pipeline calls the model for each advert. With
+    a key configured and DEMO_MODE off, asking that question made fifty live
+    calls before the recorder printed its first line: minutes of silence, and
+    quota spent on answers it then threw away. Inside this block a call falls
+    back to the cache, and to nothing if the cache is empty, which is exactly
+    what the planner wants to know.
+    """
+    global _planning_depth
+    _planning_depth += 1
+    try:
+        yield
+    finally:
+        _planning_depth -= 1
 
 
 _client: LLMClient | None = None

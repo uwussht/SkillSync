@@ -21,7 +21,7 @@ from pathlib import Path
 from datetime import date
 
 from app.ai.config import CACHE_DIR, get_settings
-from app.ai.llm import read_cache
+from app.ai.llm import no_live_calls, read_cache
 
 # The sample vacancies are dated against this day, so the demo reads the same offline.
 SAMPLE_TODAY = date(2026, 6, 1)
@@ -233,14 +233,23 @@ def _wording_tasks() -> list[TaskStatus]:
 
 
 def demo_status() -> DemoStatus:
-    """Which recorded answers exist for the current model."""
+    """Which recorded answers exist for the current model.
+
+    The task builders run the pipelines to learn each call's cache key, and the
+    vacancy pipeline calls the model once per advert. Asking what still needs
+    recording must not itself spend the key, so the whole plan is built with
+    live calls off: a cached answer is read, a missing one is simply missing,
+    which is the question being asked.
+    """
     settings = get_settings()
+    with no_live_calls():
+        tasks = (_vacancy_tasks() + _syllabus_tasks() + _wording_tasks()
+                 + _explain_tasks())
     return DemoStatus(
         model=settings.llm_model,
         demo_mode=settings.demo_mode,
         api_key_set=bool(settings.llm_api_key),
-        tasks=(_vacancy_tasks() + _syllabus_tasks() + _wording_tasks()
-               + _explain_tasks()),
+        tasks=tasks,
     )
 
 

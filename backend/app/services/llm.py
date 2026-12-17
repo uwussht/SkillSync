@@ -64,6 +64,22 @@ class SchemaModeRejected(RuntimeError):
     """The provider would not accept response_format: json_schema."""
 
 
+def _http_message(resp, model: str, url: str) -> str:
+    """The provider's own explanation, with a hint at what to check first."""
+    try:
+        payload = resp.json()
+        err = payload.get("error", payload)
+        detail = err.get("message") or err.get("status") or ""
+    except Exception:  # noqa: BLE001 - a non-JSON error page
+        detail = (resp.text or "").strip()[:300]
+    hint = ""
+    if resp.status_code == 404:
+        hint = f" - check the model name ({model!r}) before the URL ({url})"
+    elif resp.status_code in (401, 403):
+        hint = " - the key was refused; it may belong to a different provider"
+    return f"HTTP {resp.status_code}: {detail}{hint}"
+
+
 def _post_chat(messages: list[dict], *, json_schema: dict | None) -> str:
     url = settings.llm_base_url.rstrip("/") + "/chat/completions"
     headers = {"Content-Type": "application/json"}
@@ -89,7 +105,11 @@ def _post_chat(messages: list[dict], *, json_schema: dict | None) -> str:
         # to the demo answers while the key looked fine.
         if json_schema and r.status_code in (400, 422):
             raise SchemaModeRejected(r.text[:300])
-        r.raise_for_status()
+        if r.status_code >= 400:
+            # raise_for_status() keeps the status line and drops the body, which
+            # is the only part that says why. Google answers 404 for a model name
+            # it does not have, and that reads as a wrong URL until you see it.
+            raise RuntimeError(_http_message(r, settings.llm_model, url))
         data = r.json()
     return data["choices"][0]["message"]["content"]
 
