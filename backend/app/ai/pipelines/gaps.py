@@ -309,7 +309,7 @@ def plan_compensations(
     return compensations, warnings
 
 
-def _prerequisite_warnings(
+def prerequisite_warnings(
     skill_key: str, syllabus: Syllabus, target: Module, lang: Lang
 ) -> list[Warning_]:
     registry = get_registry()
@@ -376,7 +376,7 @@ def suggest_changes(
         )
         rationale = _rationale(gap, lang)
         compensations, warnings = plan_compensations(module, hours, lang)
-        warnings = warnings + _prerequisite_warnings(
+        warnings = warnings + prerequisite_warnings(
             gap.skill_key, syllabus, module, lang
         )
 

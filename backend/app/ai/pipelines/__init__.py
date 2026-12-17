@@ -14,3 +14,15 @@ from app.ai.pipelines.employer_tests import (  # noqa: F401
     set_task_coverage,
     suggest_from_test,
 )
+from app.ai.pipelines.levels import (  # noqa: F401
+    build_lesson_plan,
+    build_level_options,
+    detect_levels,
+    level_summary,
+    recommend_level,
+)
+from app.ai.pipelines.inclusivity import (  # noqa: F401
+    adaptations_for,
+    find_exclusionary_requirements,
+    protected_attributes_in,
+)

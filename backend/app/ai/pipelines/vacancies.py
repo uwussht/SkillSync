@@ -19,6 +19,7 @@ from pydantic import BaseModel, Field
 from app.ai.llm import get_client
 from app.ai.normalize.dedupe import dedupe_vacancies, unique_employers
 from app.ai.normalize.skills import _stem, get_registry
+from app.ai.pipelines.inclusivity import find_exclusionary_requirements
 from app.ai.schemas import (
     AIMeta,
     AIResult,
@@ -217,6 +218,17 @@ def extract_vacancy(vacancy: Vacancy) -> AIResult:
                     quote=verified[0], category=category, explanation=flag.explanation
                 )
             )
+
+    # The model may miss an exclusionary requirement, and offline there is no model at
+    # all, so the pattern detector always runs as well. Categories already flagged by
+    # the model are not duplicated.
+    flagged = {f.category for f in flags}
+    for found in find_exclusionary_requirements(
+        source, vacancy.id, employer=vacancy.employer
+    ):
+        if found.category not in flagged:
+            flags.append(found)
+            flagged.add(found.category)
 
     vacancy.skills = mentions
     vacancy.quotes = quotes

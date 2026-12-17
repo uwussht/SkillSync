@@ -37,7 +37,6 @@ from app.ai.schemas import (
     PracticeTask,
     PracticeTest,
     Quote,
-    RubricRow,
     SkillGap,
     SourceType,
     Suggestion,
@@ -46,6 +45,7 @@ from app.ai.schemas import (
     TestTask,
     Warning_,
 )
+from app.ai.content import LEVEL_NAME, rubric as rubric_rows
 from app.ai.scoring import projected_test_readiness, test_readiness
 from app.ai.verify.quotes import verify_quote
 
@@ -323,12 +323,6 @@ SUGGESTION_RATIONALE = {
     Lang.EN: "{n} test {tasks_word} ({points:g} of {total:g} points) need «{skill}», "
              "which the programme does not fully cover. {detail}",
 }
-LEVEL_NAME = {
-    Lang.RU: {Level.BEGINNER: "начальный", Level.MIDDLE: "средний",
-              Level.SENIOR: "продвинутый"},
-    Lang.KK: {Level.BEGINNER: "бастапқы", Level.MIDDLE: "орта", Level.SENIOR: "жоғары"},
-    Lang.EN: {Level.BEGINNER: "beginner", Level.MIDDLE: "middle", Level.SENIOR: "senior"},
-}
 
 
 def _tasks_word(count: int, lang: Lang) -> str:
@@ -434,26 +428,6 @@ PRACTICE_TEMPLATES = {
                  "would verify that it works.",
     },
 }
-RUBRIC = {
-    Lang.RU: [("Полнота ответа", "Названы все существенные элементы",
-               "Названы основные элементы", "Ответ фрагментарный"),
-              ("Обоснование", "Каждый шаг обоснован", "Обоснованы ключевые шаги",
-               "Обоснование отсутствует"),
-              ("Безопасность", "Учтены требования безопасности",
-               "Требования учтены частично", "Требования не учтены")],
-    Lang.KK: [("Толықтығы", "Барлық маңызды элементтер аталған",
-               "Негізгі элементтер аталған", "Жауап үзік-үзік"),
-              ("Негіздеме", "Әр қадам негізделген", "Негізгі қадамдар негізделген",
-               "Негіздеме жоқ"),
-              ("Қауіпсіздік", "Қауіпсіздік талаптары ескерілген",
-               "Ішінара ескерілген", "Ескерілмеген")],
-    Lang.EN: [("Completeness", "All essential elements named", "Main elements named",
-               "Fragmentary answer"),
-              ("Justification", "Every step justified", "Key steps justified",
-               "No justification"),
-              ("Safety", "Safety requirements observed", "Partly observed",
-               "Not observed")],
-}
 PRACTICE_DISCLAIMER = {
     Lang.RU: "Учебный тест составлен колледжем по тем же навыкам и уровням. "
              "Задания компании не копируются.",
@@ -519,10 +493,7 @@ def generate_practice_test(
                 skill_key=skill_key,
                 level=level,
                 points=1,
-                rubric=[
-                    RubricRow(criterion=c, excellent=e, good=g, needs_work=n)
-                    for c, e, g, n in RUBRIC[lang]
-                ],
+                rubric=rubric_rows(lang),
             )
         )
 

@@ -20,6 +20,8 @@ from app.ai.fixtures import (
 from app.ai.normalize.skills import get_registry
 from app.ai.pipelines import (
     analyze_employer_test,
+    build_level_options,
+    level_summary,
     analyze_gaps,
     generate_practice_test,
     readiness_with_suggestions,
@@ -196,6 +198,55 @@ def cmd_test(args) -> int:
     return 0
 
 
+def cmd_levels(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    plans = build_level_options(args.key, syllabus, vacancies, lang=lang)
+    if not plans:
+        print(f"no module found for {args.key}")
+        return 1
+    summary = level_summary(plans)
+    print(f"{get_registry().label(args.key, lang)}  [{args.key}]")
+    print(f"  AI recommends: {summary['recommended']}  "
+          f"(hours per level: {summary['hours']})")
+    print("  The methodist chooses; nothing is applied automatically.\n")
+
+    for plan in plans:
+        mark = "RECOMMENDED" if plan.recommended else "           "
+        elective = "  (elective / advanced)" if plan.is_elective else ""
+        print(f"  {mark}  {plan.level.value.upper()}{elective}")
+        print(f"    outcome    : {plan.outcome}")
+        print(f"    hours      : {plan.hours_theory:g} theory + "
+              f"{plan.hours_practice:g} practice")
+        for step in plan.steps:
+            print(f"      {step.order}. [{step.kind:<10}] {step.hours:>4g} h  {step.title}")
+        print(f"    assessment : {plan.assessment_task}")
+        print(f"    rubric     : {', '.join(r.criterion for r in plan.rubric)}")
+        if plan.prerequisites:
+            print(f"    needs first: {', '.join(plan.prerequisites)}")
+        for warning in plan.warnings:
+            print(f"    ! {warning.severity}/{warning.code}: {warning.message}")
+        if args.adaptations:
+            for adaptation in plan.adaptations:
+                print(f"    adapt [{adaptation.need:<8}] {adaptation.description}")
+        print()
+    return 0
+
+
+def cmd_flags(_args) -> int:
+    rows = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    flagged = [(v, f) for v in rows for f in v.inclusivity_flags]
+    print(f"{len(flagged)} requirement(s) flagged for human review "
+          f"in {len({v.id for v, _ in flagged})} vacancies")
+    print("  Flagged for a person to look at. No vacancy is rejected automatically.\n")
+    for vacancy, flag in flagged:
+        print(f"  {vacancy.id} {vacancy.employer} [{flag.category}]")
+        print(f"    «{flag.quote.text}»")
+        print(f"    {flag.explanation}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -215,6 +266,14 @@ def main(argv: list[str] | None = None) -> int:
     employer = sub.add_parser("test", help="employer test coverage and readiness")
     employer.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
     employer.set_defaults(func=cmd_test)
+    levels = sub.add_parser("levels", help="three level options for one skill")
+    levels.add_argument("key")
+    levels.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    levels.add_argument("--adaptations", action="store_true",
+                        help="also print the accessibility adaptations")
+    levels.set_defaults(func=cmd_levels)
+    flags = sub.add_parser("flags", help="vacancy requirements flagged for review")
+    flags.set_defaults(func=cmd_flags)
     args = parser.parse_args(argv)
     return args.func(args)
 

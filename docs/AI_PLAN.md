@@ -141,3 +141,27 @@ P1: `permission_confirmed` must come from an explicit methodist checkbox at uplo
 pipeline refuses the test without it and returns a blocker warning to show.
 
 Status of the steps: 1-6 and 8 done; 7, 9-12 to go.
+
+### Levels, lesson plans and inclusivity (steps 7 and 9-inclusivity, done)
+
+```python
+from app.ai.pipelines import (
+    build_level_options, level_summary, recommend_level,
+    adaptations_for, find_exclusionary_requirements, protected_attributes_in,
+)
+
+plans   = build_level_options("plc_diagnostics", syllabus, vacancies, lang=Lang.RU)
+summary = level_summary(plans)       # {"recommended": "middle", "hours": {...}}
+```
+
+Each `LessonPlan` has `outcome`, `steps[]` (theory / practice / assessment with hours),
+`hours_theory`, `hours_practice`, `assessment_task`, `rubric[]`, `prerequisites[]`,
+`adaptations[]` (four needs, same outcome) and `warnings[]`. Exactly one plan has
+`recommended=True`; senior always has `is_elective=True`.
+
+P4: show all three levels and let the methodist pick — the recommendation is a default,
+not a decision. `protected_attributes_in(text)` is the guard that recommendations never
+use gender, age, ethnicity or disability; it is asserted over generated text in the tests.
+
+Status of the steps: 1-9 done except syllabus extraction (5) and teachers (9-teachers);
+10-12 to go.
