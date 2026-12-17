@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 from app.ai.llm import get_client
 from app.ai.normalize.dedupe import dedupe_vacancies, unique_employers
-from app.ai.normalize.skills import _stem, get_registry
+from app.ai.normalize.skills import _stem, get_registry, normalize_text
 from app.ai.pipelines.inclusivity import find_exclusionary_requirements
 from app.ai.schemas import (
     AIMeta,
@@ -253,12 +253,31 @@ def extract_vacancy(vacancy: Vacancy) -> AIResult:
     )
 
 
-def analyze_vacancies(vacancies: Iterable[Vacancy]) -> AIResult:
-    """Extract every vacancy, then dedupe and count employers in code."""
+OUT_OF_REGION_REASON = {
+    Lang.RU: "Вакансия из другого региона ({region}), анализ ведётся по «{target}».",
+    Lang.KK: "Вакансия басқа өңірден ({region}), талдау «{target}» бойынша жүргізіледі.",
+    Lang.EN: "Advert from another region ({region}); the analysis covers \u00ab{target}\u00bb.",
+}
+
+
+def analyze_vacancies(
+    vacancies: Iterable[Vacancy],
+    *,
+    region: str | None = None,
+    lang: Lang = Lang.RU,
+) -> AIResult:
+    """Extract every vacancy, then dedupe and count employers in code.
+
+    `region` is the region being analysed. An advert from elsewhere is excluded with
+    a reason naming both regions, rather than counted as demand for this college's
+    graduates. It is a parameter and not a constant because the spec requires region
+    and specialty to be data; left out, every advert is judged on its text alone.
+    """
     rows = list(vacancies)
     dropped = 0
     warnings: list[Warning_] = []
     metas: list[AIMeta] = []
+    target = normalize_text(region or "")
     for vacancy in rows:
         result = extract_vacancy(vacancy)
         dropped += result.dropped_quotes
@@ -266,6 +285,12 @@ def analyze_vacancies(vacancies: Iterable[Vacancy]) -> AIResult:
         for warning in result.warnings:
             if warning.code not in {w.code for w in warnings}:
                 warnings.append(warning)
+        if target and vacancy.region and normalize_text(vacancy.region) != target:
+            vacancy.relevant = False
+            vacancy.relevance_reason = OUT_OF_REGION_REASON[lang].format(
+                region=vacancy.region, target=region
+            )
+            vacancy.excluded_reason = vacancy.relevance_reason
 
     rows = dedupe_vacancies(rows)
     employers = unique_employers(rows)

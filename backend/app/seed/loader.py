@@ -62,9 +62,18 @@ SPECIALTIES = [
 
 
 def _date(days_ago: int | None) -> dt.date | None:
+    """Resolve a relative sample date against the demo's own "as of" date.
+
+    Shared with the AI layer, which reads the same `days_ago` values from the same
+    file. If one side anchored to the real clock and the other to a fixed date, the
+    same advert would be a different age on the two screens and every score that
+    reads an age would differ. Change SAMPLE_TODAY to move the demo's date.
+    """
+    from app.ai.demo import SAMPLE_TODAY
+
     if days_ago is None:
         return None
-    return dt.date.today() - dt.timedelta(days=days_ago)
+    return SAMPLE_TODAY - dt.timedelta(days=days_ago)
 
 
 def seed_catalog(db: Session) -> None:
@@ -330,19 +339,15 @@ def seed_company_requests(db: Session) -> int:
     from ..services.text import employer_key
     from .sample_requests import SAMPLE_REQUESTS
 
-    today = dt.date.today()
     made = 0
     for item in SAMPLE_REQUESTS:
-        month = today.month - item["months_ago"]
-        year = today.year
-        while month <= 0:
-            month += 12
-            year -= 1
+        # The date is resolved in sample_requests.py, against the same reference the
+        # AI layer uses, so a request is the same age on both screens.
         text = "\n".join(item["lines"])
         row = CompanyRequest(
             company=item["company"], company_key=employer_key(item["company"]),
             position=item["position"], region=item["region"],
-            date=dt.date(year, month, min(today.day, 28)),
+            date=item["date"],
             text=text, language=item["language"],
             future_need=item["future_need"], relevant=True, is_sample=True,
         )

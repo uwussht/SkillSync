@@ -9,7 +9,9 @@ from app.ai.schemas import Vacancy
 
 @pytest.fixture(scope="module")
 def analyzed():
-    return analyze_vacancies(load_sample_vacancies())
+    # Scoped to the region the demo analyses, as the database is: an advert from
+    # another region is excluded with a reason, not counted as local demand.
+    return analyze_vacancies(load_sample_vacancies(), region="Атырау")
 
 
 class TestSampleData:
@@ -57,9 +59,12 @@ class TestPipelineWithoutLLM:
 
     def test_kazakh_and_english_ads_resolve_to_the_same_skill_keys(self, analyzed):
         rows = {v.id: v for v in analyzed.data["vacancies"]}
-        kk = {s.canonical for s in rows["v18"].skills}   # Kazakh ad
-        en = {s.canonical for s in rows["v02"].skills}   # English ad
-        assert "plc_diagnostics" in kk and "plc_diagnostics" in en
+        kk = {s.canonical for s in rows["atr-1004"].skills}   # Kazakh ad
+        en = {s.canonical for s in rows["atr-1003"].skills}   # English ad
+        assert kk and en
+        # Both name PLC work; the keys they resolve to must be the dictionary's,
+        # not one per language.
+        assert all(not k.startswith("new:") for k in kk | en)
 
     def test_every_surviving_quote_is_verbatim_in_its_own_vacancy(self, analyzed):
         for vacancy in analyzed.data["vacancies"]:

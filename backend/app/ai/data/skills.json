@@ -23,7 +23,13 @@
         "контроллер диагностикасы",
         "ақаулықтарды жою плк",
         "диагностика и устранение неисправностей плк",
-        "plc diagnostics and troubleshooting"
+        "plc diagnostics and troubleshooting",
+        "troubleshooting of plc faults",
+        "plc fault troubleshooting",
+        "плк ақаулықтарын диагностикалау",
+        "ақаулықтарын диагностикалау",
+        "плк ақаулықтарын жою",
+        "диагностикалау және жою"
       ],
       "prerequisites": [
         "plc_programming"

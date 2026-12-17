@@ -123,3 +123,38 @@ def test_a_repost_with_a_line_added_is_still_the_same_advert(db):
                      employer_key=employer_key("ТОО «Гамма»"),
                      raw_text=body + " Опыт работы от двух лет.")
     assert duplicate_reason(repost, first)
+
+
+def test_both_sides_read_one_sample_set(seeded, db):
+    """The database and the AI layer load the same adverts from the same file.
+
+    They used to hold parallel sample sets - 25 adverts each, different employers,
+    different ids - so the two screens showed the same rules over different
+    evidence. Comparing ids is the point: if the two ever diverge again, this fails.
+    """
+    from app.ai.fixtures import load_sample_vacancies, sample_region
+    from app.ai.pipelines.vacancies import analyze_vacancies
+
+    stored = db.query(Vacancy).all()
+    analyzed = analyze_vacancies(load_sample_vacancies(), region=sample_region())
+    rows = analyzed.data["vacancies"]
+
+    assert {v.external_id for v in stored} == {v.id for v in rows}
+    assert len(stored) == len(rows)
+
+    # And the same verdicts, not merely the same adverts.
+    assert ({v.external_id for v in stored if v.duplicate_of_id}
+            == set(analyzed.data["duplicates"]))
+    assert ({v.external_id for v in stored if not v.relevant}
+            == set(analyzed.data["irrelevant"]))
+    assert (sum(1 for v in stored if v.counts_towards_demand)
+            == analyzed.data["counted"])
+
+
+def test_both_sides_date_an_advert_the_same(seeded, db):
+    """One reference date, or every score that reads an age would differ."""
+    from app.ai.fixtures import load_sample_vacancies
+
+    stored = {v.external_id: v.date_posted for v in db.query(Vacancy).all()}
+    for vacancy in load_sample_vacancies():
+        assert stored[vacancy.id] == vacancy.posted_at, vacancy.id

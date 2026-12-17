@@ -70,8 +70,10 @@ class TestExclusionaryRequirements:
         assert "Проверьте" in flags[0].explanation
 
     def test_detection_works_with_no_llm_available(self):
-        rows = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+        rows = analyze_vacancies(load_sample_vacancies(),
+                                 region="Атырау").data["vacancies"]
         assert sum(len(v.inclusivity_flags) for v in rows) >= 4
+        assert sum(1 for v in rows if v.inclusivity_flags) >= 3
 
 
 class TestProtectedAttributesGuard:

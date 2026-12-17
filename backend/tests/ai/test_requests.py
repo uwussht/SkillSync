@@ -52,7 +52,9 @@ class TestReadingARequest:
 class TestEvidenceNotDemand:
     def test_requests_name_the_companies_that_asked(self):
         requests = analyze_requests(load_sample_requests()).data["requests"]
-        assert request_employers(requests, "plc_programming") == {"ТОО «Тенгизшевройл»"}
+        assert request_employers(requests, "plc_programming") == {
+            "ТОО «Каспий Инжиниринг»", "ТОО «Темир Автоматика»",
+        }
 
     def test_a_request_does_not_raise_the_unique_employer_count(self):
         """One company writing in is one voice, not demand across the region."""
@@ -70,20 +72,24 @@ class TestEvidenceNotDemand:
 
 
 class TestTheSampleRequests:
-    def test_all_three_are_read_with_quotes(self):
+    def test_every_request_is_read_with_at_least_one_quote(self):
         result = analyze_requests(load_sample_requests())
-        assert len(result.data["requests"]) == 3
-        assert result.data["quotes_verified"] == 3
+        requests = result.data["requests"]
+        assert len(requests) == 8
+        assert result.data["quotes_verified"] >= len(requests)
+        assert all(r.quotes for r in requests)
 
     def test_they_start_as_new_and_are_labelled_samples(self):
         for r in load_sample_requests():
             assert r.status is RequestStatus.NEW and r.is_sample
 
-    def test_the_kazakh_request_is_read_too(self):
+    def test_the_kazakh_requests_are_read_too(self):
         requests = analyze_requests(load_sample_requests()).data["requests"]
-        kk = next(r for r in requests if r.lang is Lang.KK)
-        assert [s.canonical for s in kk.skills] == ["maintenance_planning"]
-        assert kk.quotes and kk.quotes[0].lang is Lang.KK
+        kk = [r for r in requests if r.lang is Lang.KK]
+        assert len(kk) == 2
+        found = {s.canonical for r in kk for s in r.skills}
+        assert found == {"scada", "maintenance_planning"}
+        assert all(r.quotes and r.quotes[0].lang is Lang.KK for r in kk)
 
     def test_the_product_asks_are_reported(self):
         result = analyze_requests(load_sample_requests())

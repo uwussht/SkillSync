@@ -102,7 +102,9 @@ _PATTERNS: list[tuple[str, str, str]] = [
                 r"\bmarital\s+status\b)", "marital"),
     ("driving", r"(?:личн[а-я]*\s+(?:авто|автомобил[ья])|собственн[а-я]*\s+авто|"
                 r"\bown\s+car\b)", "driving"),
-    ("health", r"(?:медицинск[а-я]*\s+противопоказани[йя]\s+нет|"
+    # Both word orders: "медицинских противопоказаний нет" and "отсутствие
+    # медицинских противопоказаний" say the same thing.
+    ("health", r"(?:медицинск[а-я]*\s+противопоказани[а-я]*|"
                r"полностью\s+здоров[а-я]*|\bno\s+health\s+restrictions\b)",
      "health"),
 ]

@@ -84,8 +84,8 @@ class TestEvidenceChain:
 
     def test_evidence_spans_the_three_languages_of_the_sources(self, world):
         texts = " ".join(e.quote.text for e in gap_for(world[3], "plc_diagnostics").evidence)
-        assert "PLC troubleshooting" in texts          # English ad
-        assert "ПЛК диагностикасы" in texts            # Kazakh ad
+        assert "troubleshooting of PLC faults" in texts        # English ad
+        assert "ақаулықтарын диагностикалау" in texts          # Kazakh ad
 
     def test_a_skill_nobody_asked_for_produces_no_gap(self, world):
         assert all(g.skill_key != "ex_equipment" or g.unique_employers > 0
