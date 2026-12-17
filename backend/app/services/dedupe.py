@@ -1,47 +1,60 @@
-"""Duplicate detection for vacancies.
+"""Duplicate detection for vacancies - the database side of one set of rules.
 
 Duplicates are kept in the database and shown as 'excluded', never deleted:
 the methodist must be able to see what was dropped and why.
+
+Which adverts are the same advert is decided by `app/ai/normalize/dedupe.py`, the
+same function the CLI and the AI pipelines use, so an advert excluded on one
+screen is excluded on the other. This module turns database rows into the plain
+`Posting` that function takes, walks the stored pool, and words the reason for
+the methodist.
 """
 from __future__ import annotations
 
 from sqlalchemy.orm import Session
 
+from app.ai.normalize.dedupe import (
+    BODY_SIMILARITY,
+    TITLE_SIMILARITY,
+    DuplicateMatch,
+    Posting,
+    duplicate_match,
+)
+
 from ..models import Vacancy
-from .text import employer_key, normalize, tokens
 
-TITLE_SIMILARITY = 0.8
-BODY_SIMILARITY = 0.85
+__all__ = ["BODY_SIMILARITY", "TITLE_SIMILARITY", "duplicate_reason", "mark_duplicates"]
+
+# What the methodist reads. The rules are shared; the wording is this screen's.
+REASONS = {
+    "same_external_id": "same source id ({external_id})",
+    "same_url": "same source URL",
+    "same_title": "same employer and near-identical posting ({pct}% text match) as #{id}",
+    "near_identical_body":
+        "same employer and near-identical posting ({pct}% text match) as #{id}",
+}
 
 
-def _jaccard(a: set[str], b: set[str]) -> float:
-    if not a or not b:
-        return 0.0
-    return len(a & b) / len(a | b)
+def _posting(v: Vacancy) -> Posting:
+    return Posting(
+        employer=v.employer or "",
+        title=v.title or "",
+        body=v.raw_text or "",
+        external_id=v.external_id,
+        source_url=v.source_url,
+    )
+
+
+def _word(match: DuplicateMatch, new: Vacancy, other: Vacancy) -> str:
+    return REASONS[match.code].format(
+        external_id=new.external_id, pct=match.match_pct, id=other.id
+    )
 
 
 def duplicate_reason(new: Vacancy, other: Vacancy) -> str | None:
     """Why `new` is a duplicate of `other`, or None."""
-    if new.external_id and new.external_id == other.external_id:
-        return f"same source id ({new.external_id})"
-    if new.source_url and new.source_url == other.source_url:
-        return "same source URL"
-
-    same_employer = employer_key(new.employer) == employer_key(other.employer)
-    if not same_employer:
-        return None
-
-    t_sim = _jaccard(tokens(new.title), tokens(other.title))
-    if normalize(new.title) == normalize(other.title):
-        t_sim = 1.0
-    if t_sim < TITLE_SIMILARITY:
-        return None
-
-    b_sim = _jaccard(tokens(new.raw_text), tokens(other.raw_text))
-    if b_sim >= BODY_SIMILARITY or (t_sim >= 0.99 and b_sim >= 0.5):
-        pct = int(round(max(b_sim, t_sim) * 100))
-        return f"same employer and near-identical posting ({pct}% text match) as #{other.id}"
-    return None
+    match = duplicate_match(_posting(new), _posting(other))
+    return _word(match, new, other) if match else None
 
 
 def mark_duplicates(db: Session, vacancies: list[Vacancy]) -> int:

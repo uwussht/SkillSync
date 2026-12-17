@@ -79,3 +79,47 @@ def test_new_import_is_deduped_against_stored_rows(seeded, db):
     result = ingest(db, [row], source="json")
     assert result["duplicates_excluded"] == 1
     assert db.query(Vacancy).filter(Vacancy.duplicate_of_id.isnot(None)).count() == before + 1
+
+
+def test_the_database_and_the_ai_layer_exclude_the_same_adverts(seeded, db):
+    """Both sides ask app/ai/normalize/dedupe.duplicate_match, so both must agree.
+
+    Every stored advert is put back through the shared rules as the plain Posting
+    they take. Whatever the database excluded, the shared checker must also call a
+    duplicate of the same original - otherwise the methodist would see a different
+    demand count depending on which screen they opened.
+    """
+    from app.ai.normalize.dedupe import duplicate_match
+    from app.services.dedupe import _posting
+
+    rows = db.query(Vacancy).order_by(Vacancy.id).all()
+    by_id = {v.id: v for v in rows}
+    duplicates = [v for v in rows if v.duplicate_of_id]
+    assert duplicates, "the sample data is meant to contain duplicates"
+
+    for v in duplicates:
+        original = by_id[v.duplicate_of_id]
+        assert duplicate_match(_posting(v), _posting(original)), (v.id, original.id)
+
+    # And nothing the database kept is a duplicate of an earlier kept advert.
+    kept = [v for v in rows if not v.duplicate_of_id]
+    for index, v in enumerate(kept):
+        for other in kept[:index]:
+            assert duplicate_match(_posting(v), _posting(other)) is None, (v.id, other.id)
+
+
+def test_a_repost_with_a_line_added_is_still_the_same_advert(db):
+    """The rule the first database-side draft got wrong.
+
+    Token overlap punishes appended text, so a repost with one extra requirement
+    looked like a new advert. The shared checker also accepts the case where the
+    shorter body stands almost whole inside the longer one.
+    """
+    body = ("Требования: диагностика и устранение неисправностей ПЛК Siemens S7, "
+            "чтение принципиальных схем, настройка контуров регулирования.")
+    first = Vacancy(title="Инженер КИПиА", employer="ТОО «Гамма»",
+                    employer_key=employer_key("ТОО «Гамма»"), raw_text=body)
+    repost = Vacancy(title="Инженер КИПиА", employer="ТОО «Гамма»",
+                     employer_key=employer_key("ТОО «Гамма»"),
+                     raw_text=body + " Опыт работы от двух лет.")
+    assert duplicate_reason(repost, first)
