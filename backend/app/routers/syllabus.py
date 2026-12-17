@@ -25,6 +25,23 @@ def get_syllabus(syllabus_id: int, db: Session) -> Syllabus:
     return s
 
 
+def _by_name(db: Session, model, name: str):
+    """Find a catalog row by any of its names or its code.
+
+    The region and the specialty are rows, not constants: the configured
+    default is only a name we look up here, so a deployment can change it
+    in .env without touching the code.
+    """
+    wanted = (name or "").strip().casefold()
+    if not wanted:
+        return None
+    for row in db.query(model).all():
+        candidates = (row.code, row.name_en, row.name_ru, row.name_kk)
+        if any((c or "").strip().casefold() == wanted for c in candidates):
+            return row
+    return None
+
+
 @router.get("")
 def list_syllabi(db: Session = Depends(get_db)) -> list[dict]:
     return [syllabus_dict(s, with_modules=False)
@@ -73,6 +90,20 @@ async def upload(
     stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
     stored_path = stored / f"{stamp}_{(file.filename or 'syllabus')[:80]}"
     stored_path.write_bytes(data)
+
+    # An upload that names no region or specialty falls back to the configured
+    # defaults, so the syllabus is never left without the context the analysis
+    # needs. Anything the methodist picks wins, and so does the confirm step.
+    if region_id is not None and db.get(Region, region_id) is None:
+        raise HTTPException(400, "unknown region")
+    if specialty_id is not None and db.get(Specialty, specialty_id) is None:
+        raise HTTPException(400, "unknown specialty")
+    if region_id is None:
+        default_region = _by_name(db, Region, settings.default_region)
+        region_id = default_region.id if default_region else None
+    if specialty_id is None:
+        default_specialty = _by_name(db, Specialty, settings.default_specialty)
+        specialty_id = default_specialty.id if default_specialty else None
 
     extracted = parse_syllabus_text(result.text)
     syl = Syllabus(
@@ -132,11 +163,13 @@ def confirm(syllabus_id: int, body: SyllabusConfirm, db: Session = Depends(get_d
                         locked=m.locked)
         db.add(module)
         db.flush()
-        for ti, t in enumerate(m.topics):
-            db.add(Topic(module_id=module.id, title=t.title, hours=t.hours,
+        # A row the methodist cleared or added and left blank is dropped here,
+        # so an empty topic or outcome never reaches the analysis.
+        for ti, t in enumerate(x for x in m.topics if (x.title or "").strip()):
+            db.add(Topic(module_id=module.id, title=t.title.strip(), hours=t.hours,
                          position=ti, locked=t.locked, skill_key=t.skill_key))
-        for oi, o in enumerate(m.outcomes):
-            db.add(LearningOutcome(module_id=module.id, text=o.text, level=o.level,
+        for oi, o in enumerate(x for x in m.outcomes if (x.text or "").strip()):
+            db.add(LearningOutcome(module_id=module.id, text=o.text.strip(), level=o.level,
                                    position=oi, locked=o.locked))
     syl.extraction_confirmed = True
     db.commit()

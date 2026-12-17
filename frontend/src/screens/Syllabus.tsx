@@ -13,9 +13,33 @@ interface UploadResponse {
   note: string;
 }
 
+interface CatalogRow {
+  id: number;
+  code: string;
+  name_en: string;
+  name_ru: string;
+  name_kk: string;
+}
+
+/** Keys for outcome rows the methodist adds before the syllabus is saved. */
+let oiCounter = 0;
+function oiSeed(): number {
+  oiCounter += 1;
+  return oiCounter;
+}
+
+/** Region and specialty are data rows, so their names follow the interface language. */
+function rowName(row: CatalogRow, lang: string): string {
+  if (lang === "kk") return row.name_kk;
+  if (lang === "en") return row.name_en;
+  return row.name_ru;
+}
+
 export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenProps) {
   const { t, lang } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
+  const [regionId, setRegionId] = useState("");
+  const [specialtyId, setSpecialtyId] = useState("");
   const [draft, setDraft] = useState<Syllabus | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -24,6 +48,8 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
     () => (syllabusId ? api.get<Syllabus>(`/syllabi/${syllabusId}`) : Promise.resolve(null)),
     [syllabusId],
   );
+  const regions = useAsync<CatalogRow[]>(() => api.get<CatalogRow[]>("/regions"), []);
+  const specialties = useAsync<CatalogRow[]>(() => api.get<CatalogRow[]>("/specialties"), []);
   const preview = useAsync<{ text: string } | null>(
     () => (syllabusId ? api.get(`/syllabi/${syllabusId}/preview`) : Promise.resolve(null)),
     [syllabusId],
@@ -38,6 +64,10 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
       const form = new FormData();
       form.append("file", file);
       form.append("language", lang);
+      // Left empty, the backend falls back to the configured default region
+      // and specialty - neither is hardcoded anywhere.
+      if (regionId) form.append("region_id", regionId);
+      if (specialtyId) form.append("specialty_id", specialtyId);
       const res = await fetch("/api/syllabi/upload", { method: "POST", body: form });
       if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
       const body: UploadResponse = await res.json();
@@ -96,7 +126,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
       <Card title={t("nav.syllabus")}>
         <div className="flex flex-wrap items-end gap-3">
           <label className="text-sm">
-            <span className="label">DOCX / PDF</span>
+            <span className="label">{t("common.file")} — DOCX / PDF</span>
             <input
               ref={fileRef}
               type="file"
@@ -105,27 +135,56 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
               aria-describedby="upload-hint"
             />
           </label>
+          <label className="text-sm">
+            <span className="label">{t("common.region")}</span>
+            <select
+              className="input mt-1"
+              value={regionId}
+              onChange={(e) => setRegionId(e.target.value)}
+            >
+              <option value="">{t("common.default", "—")}</option>
+              {(regions.data ?? []).map((r) => (
+                <option key={r.id} value={r.id}>
+                  {rowName(r, lang)}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="label">{t("common.specialty")}</span>
+            <select
+              className="input mt-1"
+              value={specialtyId}
+              onChange={(e) => setSpecialtyId(e.target.value)}
+            >
+              <option value="">{t("common.default", "—")}</option>
+              {(specialties.data ?? []).map((sp) => (
+                <option key={sp.id} value={sp.id}>
+                  {rowName(sp, lang)}
+                </option>
+              ))}
+            </select>
+          </label>
           <button type="button" className="btn btn-primary" onClick={upload} disabled={busy}>
-            ⭱ {t("common.save", "Upload")}
+            ⭱ {busy ? t("common.loading") : t("common.upload")}
           </button>
         </div>
         <p id="upload-hint" className="mt-2 text-xs text-ink-soft">
-          ⓘ Текст из файла используется только как данные. Отсканированный PDF без текстового
-          слоя не принимается.
+          ⓘ {t("common.upload_hint")}
         </p>
       </Card>
 
       {draft && (
         <Card
           title={`${t("common.edit", "Correct the extraction")} — ${draft.source_filename ?? ""}`}
-          action={<Badge tone="warn">{t("tests.permission_required", "needs confirmation")}</Badge>}
+          action={<Badge tone="warn">⚠ {t("syllabus.needs_confirmation")}</Badge>}
         >
           <div className="space-y-3">
             {draft.modules.map((m, i) => (
               <fieldset key={i} className="rounded-md border border-line p-3">
                 <legend className="label px-1">{m.code ?? `#${i + 1}`}</legend>
                 <label className="block text-sm">
-                  <span className="label">{t("nav.syllabus")}</span>
+                  <span className="label">{t("syllabus.module")}</span>
                   <input
                     className="input mt-1"
                     value={m.title}
@@ -154,13 +213,14 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                     />
                   </label>
                 </div>
-                <ul className="mt-2 space-y-1 text-sm">
+                <p className="label mt-3">{t("syllabus.topic")}</p>
+                <ul className="mt-1 space-y-1 text-sm">
                   {m.topics.map((topic, ti) => (
                     <li key={ti} className="flex gap-2">
                       <input
                         className="input"
                         value={topic.title}
-                        aria-label={`${t("nav.syllabus")} ${ti + 1}`}
+                        aria-label={`${t("syllabus.topic")} ${ti + 1}`}
                         onChange={(e) =>
                           patchModule(i, {
                             topics: m.topics.map((x, k) =>
@@ -186,6 +246,53 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                     </li>
                   ))}
                 </ul>
+
+                <p className="label mt-3">{t("syllabus.outcome")}</p>
+                <ul className="mt-1 space-y-1 text-sm">
+                  {m.outcomes.map((outcome, oi) => (
+                    <li key={oi} className="flex gap-2">
+                      <input
+                        className="input"
+                        value={outcome.text}
+                        aria-label={`${t("syllabus.outcome")} ${oi + 1}`}
+                        onChange={(e) =>
+                          patchModule(i, {
+                            outcomes: m.outcomes.map((x, k) =>
+                              k === oi ? { ...x, text: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                      <button
+                        type="button"
+                        className="btn"
+                        aria-label={`${t("common.reject")} — ${t("syllabus.outcome")} ${oi + 1}`}
+                        onClick={() =>
+                          patchModule(i, { outcomes: m.outcomes.filter((_, k) => k !== oi) })
+                        }
+                      >
+                        ✕
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                {m.outcomes.length === 0 && (
+                  <p className="mt-2 text-xs text-ink-soft">⚠ {t("syllabus.no_outcomes")}</p>
+                )}
+                <button
+                  type="button"
+                  className="btn mt-2"
+                  onClick={() =>
+                    patchModule(i, {
+                      outcomes: [
+                        ...m.outcomes,
+                        { id: -Date.now() - oiSeed(), text: "", level: null, locked: false },
+                      ],
+                    })
+                  }
+                >
+                  + {t("syllabus.add_outcome")}
+                </button>
               </fieldset>
             ))}
             <div className="flex gap-2">
@@ -210,7 +317,9 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                     <h3 className="text-sm font-semibold">{s.title}</h3>
                     {s.is_sample && <SampleTag />}
                     <Badge tone={s.extraction_confirmed ? "good" : "warn"}>
-                      {s.extraction_confirmed ? "✓ confirmed" : "needs confirmation"}
+                      {s.extraction_confirmed
+                        ? `✓ ${t("syllabus.confirmed")}`
+                        : `⚠ ${t("syllabus.needs_confirmation")}`}
                     </Badge>
                   </div>
                   {s.modules.map((m) => (
@@ -256,7 +365,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
           </Async>
         </Card>
 
-        <Card title="Preview">
+        <Card title={t("syllabus.preview")}>
           <Async state={preview} onRetry={preview.reload}>
             {(p) => (
               <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded bg-paper p-3 text-xs text-ink-soft">

@@ -44,7 +44,12 @@
     "status": "Status",
     "actions": "Actions",
     "approve_all": "Approve accepted changes",
-    "source": "source"
+    "source": "source",
+    "region": "Region",
+    "specialty": "Specialty",
+    "upload": "Upload",
+    "file": "File",
+    "upload_hint": "Text from the file is used as data only. A scanned PDF with no text layer is not accepted."
   },
   "levels": {
     "Beginner": "Beginner",
@@ -156,5 +161,15 @@
     "balance": "Hours balance",
     "can_reduce": "Could be shortened",
     "locked_excluded": "Locked topics are not proposed"
+  },
+  "syllabus": {
+    "module": "Module",
+    "topic": "Topic",
+    "outcome": "Learning outcome",
+    "preview": "File preview",
+    "needs_confirmation": "Check the extracted data before the analysis",
+    "confirmed": "Extraction confirmed",
+    "no_outcomes": "No learning outcomes were extracted — add them by hand",
+    "add_outcome": "Add a learning outcome"
   }
 }

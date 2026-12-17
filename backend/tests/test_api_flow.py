@@ -431,3 +431,47 @@ def test_locking_a_topic_protects_it(client):
     assert r.status_code == 200 and r.json()["locked"] is True
     client.post(f"/api/syllabi/{syllabus_id}/topics/{topic['id']}/lock",
                 json={"locked": False})
+
+
+def test_upload_without_a_region_falls_back_to_the_configured_defaults(client):
+    """Region and specialty are data: the default is a name looked up in the DB."""
+    from app.config import settings
+
+    files = {"file": ("plan.txt", "Модуль 1. Основы\nТеория: 10 часов\n".encode(), "text/plain")}
+    body = client.post("/api/syllabi/upload", files=files).json()["syllabus"]
+
+    region = client.get("/api/regions").json()
+    specialties = client.get("/api/specialties").json()
+    expected_region = next(r for r in region if r["name_en"] == settings.default_region)
+    expected_specialty = next(
+        s for s in specialties if s["name_en"] == settings.default_specialty
+    )
+    assert body["region"]["id"] == expected_region["id"]
+    assert body["specialty"]["id"] == expected_specialty["id"]
+
+
+def test_upload_rejects_a_region_that_does_not_exist(client):
+    files = {"file": ("plan.txt", "Модуль 1. Основы\n".encode(), "text/plain")}
+    res = client.post("/api/syllabi/upload", files=files, data={"region_id": 9999})
+    assert res.status_code == 400
+    assert "region" in res.json()["detail"]
+
+
+def test_confirm_drops_blank_topics_and_outcomes(client):
+    """A row the methodist cleared must not reach the analysis as an empty one."""
+    files = {"file": ("plan.txt", "Модуль 1. Основы\nТеория: 10 часов\n".encode(), "text/plain")}
+    syl = client.post("/api/syllabi/upload", files=files).json()["syllabus"]
+
+    payload = {
+        "title": "План",
+        "modules": [{
+            "code": "M1", "title": "Модуль 1", "theory_hours": 10, "practice_hours": 6,
+            "topics": [{"title": "Реальная тема", "hours": 8},
+                       {"title": "   ", "hours": 4}],
+            "outcomes": [{"text": "Студент читает схемы"}, {"text": ""}],
+        }],
+    }
+    body = client.post(f"/api/syllabi/{syl['id']}/confirm", json=payload).json()
+    module = body["modules"][0]
+    assert [t["title"] for t in module["topics"]] == ["Реальная тема"]
+    assert [o["text"] for o in module["outcomes"]] == ["Студент читает схемы"]
