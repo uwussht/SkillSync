@@ -1,0 +1,172 @@
+{
+  "note": "sample data",
+  "label": "sample data",
+  "teachers": [
+    {
+      "id": "t1",
+      "full_name": "Нурлан Абдиров",
+      "skills": [
+        "plc_programming",
+        "industrial_networks",
+        "scada"
+      ],
+      "skill_levels": {
+        "plc_programming": "middle",
+        "industrial_networks": "middle",
+        "scada": "beginner"
+      },
+      "languages": [
+        "kk",
+        "ru"
+      ],
+      "max_hours": 720,
+      "assigned_hours": 600,
+      "is_sample": true
+    },
+    {
+      "id": "t2",
+      "full_name": "Гульмира Сапарова",
+      "skills": [
+        "instrumentation_calibration",
+        "sensors_actuators",
+        "electrical_drawings"
+      ],
+      "skill_levels": {
+        "instrumentation_calibration": "senior",
+        "sensors_actuators": "middle",
+        "electrical_drawings": "middle"
+      },
+      "languages": [
+        "kk",
+        "ru"
+      ],
+      "max_hours": 720,
+      "assigned_hours": 400,
+      "is_sample": true
+    },
+    {
+      "id": "t3",
+      "full_name": "Ерлан Тулегенов",
+      "skills": [
+        "electrical_safety",
+        "electrical_drawings",
+        "maintenance_planning"
+      ],
+      "skill_levels": {
+        "electrical_safety": "senior",
+        "electrical_drawings": "senior",
+        "maintenance_planning": "middle"
+      },
+      "languages": [
+        "ru"
+      ],
+      "max_hours": 600,
+      "assigned_hours": 560,
+      "is_sample": true
+    },
+    {
+      "id": "t4",
+      "full_name": "Айнур Жаксыбекова",
+      "skills": [
+        "scada",
+        "hmi",
+        "data_logging_reporting"
+      ],
+      "skill_levels": {
+        "scada": "middle",
+        "hmi": "middle",
+        "data_logging_reporting": "beginner"
+      },
+      "languages": [
+        "kk",
+        "ru",
+        "en"
+      ],
+      "max_hours": 720,
+      "assigned_hours": 300,
+      "is_sample": true
+    },
+    {
+      "id": "t5",
+      "full_name": "Данияр Оспанов",
+      "skills": [
+        "plc_programming",
+        "plc_diagnostics",
+        "vfd_drives"
+      ],
+      "skill_levels": {
+        "plc_programming": "senior",
+        "plc_diagnostics": "beginner",
+        "vfd_drives": "middle"
+      },
+      "languages": [
+        "ru",
+        "en"
+      ],
+      "max_hours": 720,
+      "assigned_hours": 660,
+      "is_sample": true
+    },
+    {
+      "id": "t6",
+      "full_name": "Марина Ким",
+      "skills": [
+        "english_technical",
+        "technical_documentation"
+      ],
+      "skill_levels": {
+        "english_technical": "senior",
+        "technical_documentation": "middle"
+      },
+      "languages": [
+        "ru",
+        "en"
+      ],
+      "max_hours": 480,
+      "assigned_hours": 200,
+      "is_sample": true
+    },
+    {
+      "id": "t7",
+      "full_name": "Бауыржан Сейтказы",
+      "skills": [
+        "process_control_loops",
+        "dcs",
+        "industrial_networks"
+      ],
+      "skill_levels": {
+        "process_control_loops": "middle",
+        "dcs": "beginner",
+        "industrial_networks": "beginner"
+      },
+      "languages": [
+        "kk",
+        "ru"
+      ],
+      "max_hours": 600,
+      "assigned_hours": 120,
+      "is_sample": true
+    },
+    {
+      "id": "t8",
+      "full_name": "Асель Куанышева",
+      "skills": [
+        "hse_industrial_safety",
+        "ex_equipment",
+        "electrical_safety"
+      ],
+      "skill_levels": {
+        "hse_industrial_safety": "senior",
+        "ex_equipment": "middle",
+        "electrical_safety": "middle"
+      },
+      "languages": [
+        "kk",
+        "ru"
+      ],
+      "max_hours": 600,
+      "assigned_hours": 480,
+      "is_sample": true
+    }
+  ]
+}

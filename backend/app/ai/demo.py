@@ -1,0 +1,177 @@
+"""DEMO_MODE: run the whole product with no network and nothing invented.
+
+Three pipelines can call the LLM — vacancy extraction, syllabus parsing and the
+wording of change proposals. Everything else (skill merging, quote checking, every
+score, gaps, which changes to propose, levels, lesson plans, teachers, employer tests,
+versions and diffs) is deterministic Python and works offline by construction.
+
+So DEMO_MODE has exactly two jobs:
+
+  * replay recorded answers for those three pipelines, byte for byte, from `cache/`;
+  * when an answer was never recorded, fall back to the skill dictionary and *say so*,
+    rather than quietly showing a weaker result as if it were the AI's.
+
+`demo_status()` reports which answers are recorded, so nobody discovers a gap on stage.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from datetime import date
+
+from app.ai.config import CACHE_DIR, get_settings
+from app.ai.llm import read_cache
+
+# The sample vacancies are dated against this day, so the demo reads the same offline.
+SAMPLE_TODAY = date(2026, 6, 1)
+
+# Pipelines that never call the model: no recording needed, no network possible.
+DETERMINISTIC = [
+    "skill normalization (kk/ru/en merging)",
+    "duplicate detection and unique-employer counting",
+    "quote verification",
+    "confidence, match and readiness scores",
+    "gap analysis and which changes to propose",
+    "levels, lesson plans and adaptations",
+    "employer-test coverage and practice tests",
+    "teacher recommendations",
+    "versions, diffs and restore",
+]
+
+
+@dataclass
+class TaskStatus:
+    name: str
+    cache_key: str | None
+    cached: bool
+    detail: str = ""
+
+
+@dataclass
+class DemoStatus:
+    model: str
+    demo_mode: bool
+    api_key_set: bool
+    tasks: list[TaskStatus] = field(default_factory=list)
+
+    @property
+    def recorded(self) -> int:
+        return sum(1 for t in self.tasks if t.cached)
+
+    @property
+    def missing(self) -> list[TaskStatus]:
+        return [t for t in self.tasks if not t.cached]
+
+    @property
+    def ready(self) -> bool:
+        """Can the demo run offline at full strength?"""
+        return bool(self.tasks) and not self.missing
+
+
+def _vacancy_tasks() -> list[TaskStatus]:
+    from app.ai.fixtures import load_sample_vacancies
+    from app.ai.llm import cache_key, sanitize
+    from app.ai.prompts.vacancy import VACANCY_INSTRUCTIONS
+
+    settings = get_settings()
+    statuses: list[TaskStatus] = []
+    for vacancy in load_sample_vacancies():
+        key = cache_key(
+            "vacancy",
+            VACANCY_INSTRUCTIONS + "\n" + sanitize(vacancy.raw_text),
+            settings.llm_model,
+        )
+        statuses.append(
+            TaskStatus(
+                name=f"vacancy {vacancy.id} ({vacancy.employer})",
+                cache_key=key,
+                cached=read_cache(key) is not None,
+            )
+        )
+    return statuses
+
+
+def _syllabus_tasks() -> list[TaskStatus]:
+    from app.ai.documents import read_path
+    from app.ai.fixtures import DEMO_DIR
+    from app.ai.llm import cache_key, sanitize
+    from app.ai.pipelines.syllabus import LLM_INSTRUCTIONS
+
+    settings = get_settings()
+    statuses: list[TaskStatus] = []
+    for name in ("syllabus.sample.docx", "syllabus.sample.pdf"):
+        path = Path(DEMO_DIR) / name
+        if not path.exists():
+            continue
+        document = read_path(path)
+        key = cache_key(
+            "syllabus",
+            LLM_INSTRUCTIONS + "\n" + sanitize(document.text),
+            settings.llm_model,
+        )
+        statuses.append(
+            TaskStatus(
+                name=f"syllabus {name}",
+                cache_key=key,
+                cached=read_cache(key) is not None,
+                detail="the parser already reads this file without the model",
+            )
+        )
+    return statuses
+
+
+def _wording_tasks() -> list[TaskStatus]:
+    """The AI wording of each proposed change. Optional: the templates work offline."""
+    from app.ai.fixtures import (
+        load_sample_mentor_reviews, load_sample_syllabus, load_sample_vacancies,
+    )
+    from app.ai.pipelines.enrich import wording_cache_key
+    from app.ai.pipelines.gaps import analyze_gaps, suggest_changes
+    from app.ai.pipelines.mentors import analyze_mentor_reviews
+    from app.ai.pipelines.vacancies import analyze_vacancies
+
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    gaps = analyze_gaps(syllabus, vacancies,
+                        analyze_mentor_reviews(load_sample_mentor_reviews()),
+                        today=SAMPLE_TODAY)
+    suggestions = suggest_changes(syllabus, gaps)
+    by_skill = {g.skill_key: g for g in gaps}
+    titles = {m.id: m.title for m in syllabus.modules}
+
+    statuses: list[TaskStatus] = []
+    for suggestion in suggestions:
+        key = wording_cache_key(
+            suggestion,
+            by_skill.get(suggestion.skill_key or ""),
+            module_title=titles.get(suggestion.module_id, suggestion.module_id),
+        )
+        statuses.append(
+            TaskStatus(
+                name=f"wording {suggestion.id} ({suggestion.kind.value})",
+                cache_key=key,
+                cached=read_cache(key) is not None,
+                detail="optional: the template wording works without the model",
+            )
+        )
+    return statuses
+
+
+def demo_status() -> DemoStatus:
+    """Which recorded answers exist for the current model."""
+    settings = get_settings()
+    return DemoStatus(
+        model=settings.llm_model,
+        demo_mode=settings.demo_mode,
+        api_key_set=bool(settings.llm_api_key),
+        tasks=_vacancy_tasks() + _syllabus_tasks() + _wording_tasks(),
+    )
+
+
+def cache_size() -> tuple[int, int]:
+    """(files, bytes) currently recorded."""
+    if not CACHE_DIR.exists():
+        return 0, 0
+    files = list(CACHE_DIR.glob("*.json"))
+    return len(files), sum(f.stat().st_size for f in files)

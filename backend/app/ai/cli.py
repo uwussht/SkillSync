@@ -1,0 +1,474 @@
+"""Inspect the AI layer without the API or the UI.
+
+    python -m app.ai.cli doctor
+    python -m app.ai.cli vacancies
+    python -m app.ai.cli skill plc_diagnostics
+"""
+from __future__ import annotations
+
+import argparse
+import sys
+from datetime import date
+from pathlib import Path
+
+from app.ai.config import get_settings
+from app.ai.fixtures import (
+    load_sample_employer_test,
+    load_sample_mentor_reviews,
+    load_sample_syllabus,
+    load_sample_teachers,
+    load_sample_vacancies,
+)
+from app.ai.normalize.skills import get_registry
+from app.ai.pipelines import (
+    analyze_employer_test,
+    build_level_options,
+    level_summary,
+    apply_suggestions,
+    compare_versions,
+    create_version,
+    diff_syllabi,
+    parse_syllabus,
+    restore_version,
+    total_hours,
+    recommend_teachers,
+    analyze_gaps,
+    generate_practice_test,
+    readiness_with_suggestions,
+    suggest_from_test,
+    analyze_mentor_reviews,
+    analyze_vacancies,
+    suggest_changes,
+)
+from app.ai.schemas import Coverage, GapStatus, Lang, SuggestionStatus
+from app.ai.scoring import confidence_for_skill, projected_match_score
+
+SAMPLE_TODAY = date(2026, 6, 1)
+FIXTURES_DIR = Path(__file__).resolve().parents[3] / "data" / "demo"
+
+
+def cmd_doctor(_args) -> int:
+    s = get_settings()
+    registry = get_registry()
+    print("SkillSync AI layer")
+    print(f"  provider     : {s.llm_provider}")
+    print(f"  base url     : {s.llm_base_url}")
+    print(f"  model        : {s.llm_model}")
+    print(f"  api key      : {'set' if s.llm_api_key else 'NOT SET'}")
+    print(f"  DEMO_MODE    : {'on' if s.demo_mode else 'off'}")
+    print(f"  AI_RECORD    : {'on' if s.ai_record else 'off'}")
+    print(f"  live calls   : {'yes' if s.enabled else 'no (cache / dictionary fallback)'}")
+    print(f"  skills known : {len(registry.skills)}")
+    print(f"  sample ads   : {len(load_sample_vacancies())}")
+    return 0
+
+
+def cmd_vacancies(_args) -> int:
+    result = analyze_vacancies(load_sample_vacancies())
+    data = result.data
+    rows = data["vacancies"]
+    print(f"analyzed {len(rows)} vacancies "
+          f"(model: {result.meta.model}, demo_mode: {result.meta.demo_mode})")
+    print(f"  counted      : {data['counted']}")
+    print(f"  duplicates   : {len(data['duplicates'])} -> {', '.join(data['duplicates'])}")
+    print(f"  irrelevant   : {len(data['irrelevant'])} -> {', '.join(data['irrelevant'])}")
+    print(f"  employers    : {data['unique_employers']} unique")
+    print(f"  quotes dropped (not verbatim): {result.dropped_quotes}")
+    for warning in result.warnings:
+        print(f"  ! {warning.code}: {warning.message}")
+
+    demand: dict[str, set[str]] = {}
+    for vacancy in rows:
+        if not vacancy.relevant or vacancy.duplicate_of:
+            continue
+        for mention in vacancy.skills:
+            demand.setdefault(mention.canonical, set()).add(vacancy.employer_key or "")
+    registry = get_registry()
+    print("\n  demand by unique employers (>=3 = in demand):")
+    for key, employers in sorted(demand.items(), key=lambda kv: -len(kv[1])):
+        mark = "IN DEMAND" if len(employers) >= 3 else "         "
+        print(f"    {mark}  {len(employers):>2}  {registry.label(key, 'ru')}  [{key}]")
+    return 0
+
+
+def cmd_skill(args) -> int:
+    rows = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    breakdown = confidence_for_skill(args.key, rows, today=SAMPLE_TODAY)
+    registry = get_registry()
+    print(f"{registry.label(args.key, 'ru')}  [{args.key}]")
+    print(f"  unique employers   {breakdown.unique_employers:>3}  "
+          f"-> {breakdown.unique_employers_points:>5} / 40")
+    print(f"  newest posting     {breakdown.newest_posting_age_days} days  "
+          f"-> {breakdown.recency_points:>5} / 20")
+    print(f"  mentor confirms    {breakdown.mentor_confirmations:>3}  "
+          f"-> {breakdown.mentor_points:>5} / 20")
+    print(f"  direct evidence          -> {breakdown.direct_evidence_points:>5} / 20")
+    print(f"  TOTAL {breakdown.total} ({breakdown.label.value})")
+    print("\n  evidence (verbatim quotes only):")
+    shown = 0
+    for vacancy in rows:
+        if vacancy.duplicate_of or not vacancy.relevant:
+            continue
+        if not any(s.canonical == args.key for s in vacancy.skills):
+            continue
+        for mention in vacancy.skills:
+            if mention.canonical == args.key and mention.quote:
+                print(f"    {vacancy.employer} ({vacancy.posted_at}): "
+                      f"«{mention.quote.text.strip()}»")
+                shown += 1
+    if not shown:
+        print("    (none)")
+    return 0
+
+
+def cmd_gaps(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+    gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+    suggestions = suggest_changes(syllabus, gaps, lang=lang)
+
+    wording_warnings = []
+    if args.ai:
+        from app.ai.pipelines.enrich import enrich_suggestions
+
+        suggestions, wording_warnings = enrich_suggestions(
+            suggestions, gaps, lang=lang,
+            modules={m.id: m.title for m in syllabus.modules},
+        )
+
+    print(f"{syllabus.specialty} — {syllabus.region}")
+    print(f"{len(syllabus.modules)} modules, "
+          f"{sum(m.hours_total for m in syllabus.modules):g} hours\n")
+    print("  status      emp  conf  skill")
+    for gap in gaps:
+        mark = "GAP " if gap.status is GapStatus.TO_ADD and gap.in_demand else "    "
+        print(f"  {mark}{gap.status.value:<12}{gap.unique_employers:>3}  "
+              f"{gap.confidence.total:>5}  {gap.label.get(lang.value, gap.skill_key)}")
+
+    score = projected_match_score(gaps, suggestions)
+    print(f"\n  match score: {score.score}%  "
+          f"({score.covered}/{score.in_demand_total} in-demand skills covered)")
+    accepted = [s for s in suggestions if s.status is SuggestionStatus.ACCEPTED]
+    print(f"  if all {len(suggestions)} suggestions were accepted: "
+          f"{projected_match_score(gaps, [s.model_copy(update={'status': SuggestionStatus.ACCEPTED}) for s in suggestions]).projected_score}%")
+    print(f"  (accepted so far: {len(accepted)})")
+
+    print(f"\n  {len(suggestions)} suggestions, all PENDING until the methodist acts:")
+    for suggestion in suggestions[:args.show]:
+        print(f"\n  [{suggestion.kind.value}] {suggestion.title}")
+        print(f"    module      : {suggestion.module_id}  "
+              f"({'+%g h' % suggestion.hours_delta if suggestion.hours_delta else 'no hours'})")
+        print(f"    why         : {suggestion.rationale}")
+        for comp in suggestion.compensations:
+            print(f"    compensate  : {comp.topic_title}: "
+                  f"{comp.hours_from:g} -> {comp.hours_to:g} h")
+        for warning in suggestion.warnings:
+            print(f"    ! {warning.code}: {warning.message}")
+        for item in suggestion.evidence[:3]:
+            who = item.quote.employer or item.quote.source_id
+            print(f"    evidence    : {who}: «{item.quote.text.strip()}»")
+
+    if args.ai:
+        print("\n  AI wording:")
+        if not wording_warnings:
+            print("    every generated text passed the guards")
+        for warning in wording_warnings:
+            print(f"    ! {warning.code}: {warning.message}")
+    return 0
+
+
+def cmd_test(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    employer_test = load_sample_employer_test()
+
+    blocked = analyze_employer_test(employer_test, syllabus, lang=lang)
+    print(f"upload check: ok={blocked.ok}  -> {blocked.warnings[0].message}")
+
+    employer_test.permission_confirmed = True
+    result = analyze_employer_test(employer_test, syllabus, lang=lang)
+    readiness = result.data["readiness"]
+    print(f"\n{employer_test.company} — {employer_test.position}")
+    print(f"  {len(employer_test.tasks)} tasks, "
+          f"{sum(t.points or 0 for t in employer_test.tasks):g} points, "
+          f"passing score {employer_test.passing_score:g}")
+    print(f"  covered {result.data['counts']['covered']}, "
+          f"partly {result.data['counts']['partly_covered']}, "
+          f"not covered {result.data['counts']['not_covered']}")
+
+    for task in employer_test.tasks:
+        if task.coverage is Coverage.COVERED:
+            continue
+        print(f"   {task.number:>2}. [{task.coverage.value:<14}] "
+              f"{(task.skill or '—'):<34} {task.explanation[:70]}")
+
+    suggestions = suggest_from_test(employer_test, syllabus, lang=lang)
+    accepted = [s.model_copy(update={"status": SuggestionStatus.ACCEPTED})
+                for s in suggestions]
+    after = readiness_with_suggestions(employer_test, accepted)
+    print(f"\n  readiness now {readiness.score}%  ->  "
+          f"if all {len(suggestions)} suggestions accepted {after.projected_score}%")
+    print(f"  {readiness.note}")
+
+    print("\n  top suggestions from this test:")
+    for suggestion in suggestions[:2]:
+        print(f"    {suggestion.title}")
+        print(f"      {suggestion.rationale[:150]}")
+
+    practice = generate_practice_test(employer_test, lang=lang)
+    print(f"\n  practice test: {len(practice.data.tasks)} new tasks, "
+          f"none copied from the company")
+    for task in practice.data.tasks[:2]:
+        print(f"    {task.number}. [{task.level.value}] {task.text[:80]}")
+    return 0
+
+
+def cmd_levels(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    plans = build_level_options(args.key, syllabus, vacancies, lang=lang)
+    if not plans:
+        print(f"no module found for {args.key}")
+        return 1
+    summary = level_summary(plans)
+    print(f"{get_registry().label(args.key, lang)}  [{args.key}]")
+    print(f"  AI recommends: {summary['recommended']}  "
+          f"(hours per level: {summary['hours']})")
+    print("  The methodist chooses; nothing is applied automatically.\n")
+
+    for plan in plans:
+        mark = "RECOMMENDED" if plan.recommended else "           "
+        elective = "  (elective / advanced)" if plan.is_elective else ""
+        print(f"  {mark}  {plan.level.value.upper()}{elective}")
+        print(f"    outcome    : {plan.outcome}")
+        print(f"    hours      : {plan.hours_theory:g} theory + "
+              f"{plan.hours_practice:g} practice")
+        for step in plan.steps:
+            print(f"      {step.order}. [{step.kind:<10}] {step.hours:>4g} h  {step.title}")
+        print(f"    assessment : {plan.assessment_task}")
+        print(f"    rubric     : {', '.join(r.criterion for r in plan.rubric)}")
+        if plan.prerequisites:
+            print(f"    needs first: {', '.join(plan.prerequisites)}")
+        for warning in plan.warnings:
+            print(f"    ! {warning.severity}/{warning.code}: {warning.message}")
+        if args.adaptations:
+            for adaptation in plan.adaptations:
+                print(f"    adapt [{adaptation.need:<8}] {adaptation.description}")
+        print()
+    return 0
+
+
+def cmd_flags(_args) -> int:
+    rows = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    flagged = [(v, f) for v in rows for f in v.inclusivity_flags]
+    print(f"{len(flagged)} requirement(s) flagged for human review "
+          f"in {len({v.id for v, _ in flagged})} vacancies")
+    print("  Flagged for a person to look at. No vacancy is rejected automatically.\n")
+    for vacancy, flag in flagged:
+        print(f"  {vacancy.id} {vacancy.employer} [{flag.category}]")
+        print(f"    «{flag.quote.text}»")
+        print(f"    {flag.explanation}")
+    return 0
+
+
+def cmd_teachers(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    teachers = load_sample_teachers()
+    modules = [m for m in syllabus.modules if not args.module or m.id == args.module]
+    registry = get_registry()
+
+    print(f"{len(teachers)} teachers in the database "
+          f"(free hours: {sum(t.free_hours for t in teachers):g})\n")
+    for module in modules:
+        extra = ["plc_diagnostics"] if module.id == "m3" else None
+        result = recommend_teachers(module, teachers, lang=lang, extra_skills=extra)
+        print(f"{module.id}  {module.title}  ({module.hours_total:g} h)")
+        print(f"  needs: "
+              f"{', '.join(registry.label(k, lang) for k in result.required_skills)}")
+        for rank, rec in enumerate(result.recommendations, start=1):
+            print(f"   {rank}. {rec.score:>5}  {rec.full_name}")
+            print(f"        skills {rec.skill_fit}/40  level {rec.level_fit}/25  "
+                  f"language {rec.language_fit}/15  hours {rec.hours_fit}/20")
+            for reason in rec.reasons:
+                print(f"        - {reason}")
+            for warning in rec.warnings:
+                print(f"        ! {warning.severity}/{warning.code}: {warning.message}")
+        if result.training_needed:
+            print(f"   !! {result.training_note}")
+        print("   The methodist makes the assignment.\n")
+    return 0
+
+
+def cmd_syllabus(args) -> int:
+    from app.ai.documents import ScannedPdfError, read_path
+
+    path = args.path or str(FIXTURES_DIR / "syllabus.sample.docx")
+    try:
+        document = read_path(path)
+    except ScannedPdfError as exc:
+        print(f"cannot read it: {exc}")
+        return 1
+
+    result = parse_syllabus(document, use_llm=not args.no_llm)
+    syllabus = result.data
+    print(f"{path}")
+    print(f"  format     : {document.source_format}, {len(document.blocks)} blocks")
+    print(f"  read by    : {result.meta.model}")
+    print(f"  specialty  : {syllabus.specialty}")
+    print(f"  region     : {syllabus.region}   year: {syllabus.year}")
+    print(f"  confidence : {syllabus.extraction_confidence}")
+    print(f"  needs review: {syllabus.needs_review}  "
+          "(the methodist corrects the extraction before any analysis)\n")
+    for module in syllabus.modules:
+        print(f"  {module.id} [{module.code}] {module.title}")
+        print(f"      {module.hours_total:g} h "
+              f"(theory {module.hours_theory:g} / practice {module.hours_practice:g})")
+        for topic in module.topics:
+            lock = " [locked]" if topic.locked else ""
+            print(f"       - {topic.title}  — {topic.hours:g} ч.{lock}")
+        for outcome in module.outcomes:
+            level = f" [{outcome.level.value}]" if outcome.level else ""
+            print(f"       * {outcome.text}{level}")
+    for warning in result.warnings:
+        print(f"  ! {warning.severity}/{warning.code}: {warning.message}")
+    return 0
+
+
+def cmd_history(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+    gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+    suggestions = suggest_changes(syllabus, gaps, lang=lang)
+
+    accepted = [
+        s.model_copy(update={"status": SuggestionStatus.ACCEPTED})
+        for s in suggestions
+        if s.skill_key == args.skill
+    ]
+    updated, warnings = apply_suggestions(syllabus, accepted, lang=lang)
+
+    v1 = create_version(syllabus, syllabus, [], author=args.author, number=1, lang=lang,
+                        summary="Исходная версия (загружена методистом).")
+    v2 = create_version(syllabus, updated, accepted, author=args.author, number=2,
+                        lang=lang, match_score=projected_match_score(gaps, accepted))
+
+    print(f"accepted {len(accepted)} suggestion(s) for {args.skill}")
+    for warning in warnings:
+        print(f"  ! {warning.code}: {warning.message}")
+
+    diff = compare_versions(v1, v2, lang=lang)
+    print(f"\n  {diff.from_label} -> {diff.to_label}   "
+          f"hours {diff.hours_before:g} -> {diff.hours_after:g}   {diff.counts}")
+    for entry in diff.entries:
+        delta = f"  ({entry.hours_delta:+g} ч.)" if entry.hours_delta else ""
+        print(f"   [{entry.label}] {entry.target}: "
+              f"{(entry.before or '—')[:40]} -> {(entry.after or '—')[:46]}{delta}")
+
+    print(f"\n  version {v2.number} by {v2.author} at "
+          f"{v2.created_at.strftime('%Y-%m-%d %H:%M')} UTC")
+    print(f"    what : {v2.summary}")
+    print(f"    ids  : {', '.join(v2.applied_suggestion_ids)}")
+    for reason in v2.reasons[:1]:
+        print(f"    why  : {reason}")
+
+    restored, v3 = restore_version(v1, [v1, v2], author=args.author, lang=lang)
+    print(f"\n  {v3.summary}")
+    print(f"    hours back to {total_hours(restored):g}; "
+          f"history keeps {len([v1, v2, v3])} versions (nothing is erased)")
+    return 0
+
+
+def cmd_demo(args) -> int:
+    from app.ai.demo import DETERMINISTIC, cache_size, demo_status
+
+    status = demo_status()
+    files, size = cache_size()
+    print("DEMO_MODE readiness")
+    print(f"  model        : {status.model}")
+    print(f"  DEMO_MODE    : {'on' if status.demo_mode else 'off'}")
+    print(f"  API key      : {'set' if status.api_key_set else 'NOT SET'}")
+    print(f"  recorded     : {status.recorded} of {len(status.tasks)} answers "
+          f"({files} files, {size / 1024:.0f} KB)")
+    print(f"  offline ready: {'yes' if status.ready else 'no'}\n")
+
+    if status.missing:
+        print(f"  {len(status.missing)} answer(s) not recorded — each falls back to a "
+              "deterministic result, which the UI labels:")
+        for task in status.missing[: args.limit]:
+            suffix = f"  ({task.detail})" if task.detail else ""
+            print(f"    - {task.name}{suffix}")
+        if len(status.missing) > args.limit:
+            print(f"    … and {len(status.missing) - args.limit} more")
+        print("\n  record them with:")
+        print("    LLM_API_KEY=... .venv/bin/python scripts/record_demo.py\n")
+
+    print("  these work offline with no model at all:")
+    for item in DETERMINISTIC:
+        print(f"    - {item}")
+
+    if args.check:
+        return 0 if status.ready else 1
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
+    sub = parser.add_subparsers(dest="command", required=True)
+    sub.add_parser("doctor", help="show AI configuration and data status").set_defaults(
+        func=cmd_doctor
+    )
+    sub.add_parser("vacancies", help="analyze the sample vacancies").set_defaults(
+        func=cmd_vacancies
+    )
+    skill = sub.add_parser("skill", help="confidence breakdown for one skill")
+    skill.add_argument("key")
+    skill.set_defaults(func=cmd_skill)
+    gaps = sub.add_parser("gaps", help="skill gaps and proposed changes")
+    gaps.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    gaps.add_argument("--show", type=int, default=2, help="how many suggestions to print")
+    gaps.add_argument("--ai", action="store_true",
+                      help="let the model reword the proposals (guards still apply)")
+    gaps.set_defaults(func=cmd_gaps)
+    employer = sub.add_parser("test", help="employer test coverage and readiness")
+    employer.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    employer.set_defaults(func=cmd_test)
+    levels = sub.add_parser("levels", help="three level options for one skill")
+    levels.add_argument("key")
+    levels.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    levels.add_argument("--adaptations", action="store_true",
+                        help="also print the accessibility adaptations")
+    levels.set_defaults(func=cmd_levels)
+    flags = sub.add_parser("flags", help="vacancy requirements flagged for review")
+    flags.set_defaults(func=cmd_flags)
+    teachers = sub.add_parser("teachers", help="teacher recommendations per module")
+    teachers.add_argument("--module", default=None, help="only this module id")
+    teachers.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    teachers.set_defaults(func=cmd_teachers)
+    syllabus = sub.add_parser("syllabus", help="extract a syllabus from a file")
+    syllabus.add_argument("path", nargs="?", default=None,
+                          help="DOCX or text PDF; defaults to the sample")
+    syllabus.add_argument("--no-llm", action="store_true",
+                          help="parser only, no AI assist")
+    syllabus.set_defaults(func=cmd_syllabus)
+    history = sub.add_parser("history", help="approve changes, version and compare them")
+    history.add_argument("--skill", default="plc_diagnostics")
+    history.add_argument("--author", default="Методист")
+    history.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    history.set_defaults(func=cmd_history)
+    demo = sub.add_parser("demo", help="DEMO_MODE readiness: what is recorded")
+    demo.add_argument("--check", action="store_true",
+                      help="exit non-zero if any answer is missing")
+    demo.add_argument("--limit", type=int, default=8)
+    demo.set_defaults(func=cmd_demo)
+    args = parser.parse_args(argv)
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    sys.exit(main())
