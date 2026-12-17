@@ -41,17 +41,102 @@ def _skeleton(value: str) -> str:
     return normalize_text(value).translate(_HOMOGLYPHS)
 
 
-# Russian and Kazakh are heavily inflected: "поиск" / "поиска" / "поиску" are one word.
-# A full stemmer is overkill here; truncating long tokens folds the case endings that
-# actually appear in job ads without merging unrelated words.
-_STEM_LEN = 5
+# Russian and Kazakh job ads inflect every noun, so an alias stored as "датчики" has
+# to match "датчиками", and "диагностика ПЛК" has to match "диагностики ПЛК".
+#
+# This is a suffix stripper, not a morphology engine: it removes only the endings a
+# vacancy text actually varies, never shortens a token below MIN_STEM characters, and
+# leaves Latin tokens alone so "vfd", "plc" and "scada" keep their exact spelling.
+# It replaced a blunt truncation to five characters, which folded "контроллер" and
+# "контроль" onto one stem - fine until the dictionary gains a skill about quality
+# control, and then silently one skill with the PLC ones.
+MIN_STEM = 4
+
+# Kazakh plural, possessive and case endings. They are stripped only from a token
+# carrying a Kazakh-specific letter: "лер" is also the tail of Russian words such as
+# "контроллер", which must not be cut back to the stem of "контроль".
+_KK_SUFFIXES = (
+    "лары", "лері", "дары", "дері", "тары", "тері",
+    "ның", "нің", "дың", "дің", "тың", "тің",
+    "лар", "лер", "дар", "дер", "тар", "тер",
+    "мен", "бен", "пен", "ға", "ге", "қа", "ке",
+    # Accusative and genitive singular. The curated list this stemmer came from was
+    # written for Russian vacancy text and never met a Kazakh sentence, so these were
+    # missing: "жоспарлы жөндеуді" has to reach the alias "жоспарлы жөндеу".
+    "ді", "ды", "ті", "ты", "ні", "ны", "нда", "нде", "дан", "ден", "тан", "тен",
+)
+
+# Russian endings, longest first. "-ка" is deliberately absent: it is part of the
+# stem in "диагностика", "разработка", "наладка".
+_RU_SUFFIXES = (
+    "иями", "ями", "ами", "ого", "ему", "ыми", "ими",
+    "ов", "ев", "ей", "ой", "ый", "ий", "ая", "яя", "ое", "ее",
+    "ые", "ие", "ых", "их", "ам", "ям", "ах", "ях", "ом", "ем",
+    "ую", "юю",
+    "а", "я", "ы", "и", "е", "о", "у", "ю", "ь",
+)
+
+_HAS_CYRILLIC = re.compile(r"[а-яёәғқңөұүһі]")
+_HAS_KAZAKH = re.compile(r"[әғқңөұүһі]")
+
+
+def _with_folded(suffixes: tuple[str, ...]) -> tuple[str, ...]:
+    """Each ending, plus its homoglyph-folded twin.
+
+    `_skeleton` rewrites Cyrillic а/е/о/р/с/х/у as their Latin look-alikes, so the
+    stemmer has to recognise both "ами" and "aми". Longest first, so the fullest
+    ending wins.
+    """
+    both = set(suffixes)
+    both.update(_skeleton(x) for x in suffixes)
+    return tuple(sorted(both, key=len, reverse=True))
+
+
+_RU_FOLDED = _with_folded(_RU_SUFFIXES)
+_KK_FOLDED = _with_folded(_KK_SUFFIXES)
+
+
+_MAX_STRIPS = 3
+
+
+def stem_token(token: str) -> str:
+    """Strip inflectional endings from a Cyrillic token, down to a stable stem.
+
+    Stripping repeats, because Kazakh stacks endings: "жөндеуді" has to reach the
+    same stem as "жөндеу", and one pass would leave the two a letter apart. Each
+    pass still refuses to shorten the token below MIN_STEM, and Latin tokens are
+    returned untouched, so "vfd", "plc" and "scada" keep their exact spelling.
+    """
+    if not token or not _HAS_CYRILLIC.search(token):
+        return token
+    suffixes = _KK_FOLDED + _RU_FOLDED if _HAS_KAZAKH.search(token) else _RU_FOLDED
+    for _ in range(_MAX_STRIPS):
+        for suffix in suffixes:
+            if token.endswith(suffix) and len(token) - len(suffix) >= MIN_STEM:
+                token = token[: -len(suffix)]
+                break
+        else:
+            break
+    return token
 
 
 def _stem(value: str) -> str:
-    return " ".join(
-        token[:_STEM_LEN] if len(token) > _STEM_LEN else token
-        for token in _skeleton(value).split()
-    )
+    return " ".join(stem_token(token) for token in _skeleton(value).split())
+
+
+def contains_tokens(haystack: str, needle: str) -> bool:
+    """Public name for whole-token containment. See `_contains_tokens`."""
+    return _contains_tokens(haystack, needle)
+
+
+def stem_phrase(value: str) -> str:
+    """Public name for the stemmed, homoglyph-folded form of a phrase."""
+    return _stem(value)
+
+
+def skeleton(value: str) -> str:
+    """Public name for the normalized, homoglyph-folded form of a phrase."""
+    return _skeleton(value)
 
 
 def _contains_tokens(haystack: str, needle: str) -> bool:

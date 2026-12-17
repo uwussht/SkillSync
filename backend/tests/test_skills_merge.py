@@ -76,3 +76,29 @@ def test_the_stemmer_keeps_unrelated_words_apart():
     assert stem("контроллер") != stem("контроль")
     assert stem("плк") == "плк"
     assert stem("scada") == "scada"
+
+
+def test_both_sides_fold_the_same_letters_and_endings():
+    """One normalizer, one folding table, one stemmer.
+
+    These three run in sequence, and when each side folded a different set of
+    look-alike letters, a suffix list built for one table stopped matching text
+    folded by the other - which is how Russian case endings silently stopped
+    folding on the database side once the stemmer was shared.
+    """
+    from app.ai.normalize.skills import skeleton, stem_token
+    from app.services.text import normalize, stem
+
+    for wording in ("Диагностика ПЛК", "частотных преобразователей",
+                    "жоспарлы жөндеуді", "SCADA (WinCC)"):
+        assert normalize(wording, fold_homoglyphs=True) == skeleton(wording)
+
+    assert stem is stem_token
+
+
+def test_the_kazakh_accusative_reaches_the_base_form():
+    """The curated Russian list never met a Kazakh sentence until it was shared."""
+    from app.services.text import stem
+
+    assert stem(stem("жөндеуді")) == stem("жөндеу")
+    assert stem("контроллер") != stem("контроль")
