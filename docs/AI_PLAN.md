@@ -95,3 +95,28 @@ labelled stub, never silence.
 * Kazakh/Russian/English skill names fragmenting employer counts → alias dictionary +
   normalization, tested.
 * Live API dies at the demo → DEMO_MODE.
+
+---
+
+## Ready to call (steps 1-6 done)
+
+P1 — the whole review screen is four calls, no database needed to try them:
+
+```python
+from app.ai.fixtures import load_sample_syllabus, load_sample_vacancies, load_sample_mentor_reviews
+from app.ai.pipelines import analyze_vacancies, analyze_mentor_reviews, analyze_gaps, suggest_changes
+from app.ai.scoring import projected_match_score
+
+vacancies   = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+reviews     = analyze_mentor_reviews(load_sample_mentor_reviews())
+gaps        = analyze_gaps(syllabus, vacancies, reviews)          # -> list[SkillGap]
+suggestions = suggest_changes(syllabus, gaps, lang=Lang.RU)        # -> list[Suggestion], all PENDING
+score       = projected_match_score(gaps, suggestions)             # .score and .projected_score
+```
+
+P3 — `Suggestion` already contains everything screen 5 needs: `title`, `before`, `after`,
+`hours_delta`, `compensations[]`, `warnings[]`, `confidence` (with its breakdown) and
+`evidence[]` for the "Why?" button. Setting `status` to accepted/edited/rejected and
+re-calling `projected_match_score` is the whole live-score interaction.
+
+Status of the steps: 1-6 done, 7-12 to go.
