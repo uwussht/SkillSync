@@ -19,6 +19,9 @@ LEVEL_ORDER = {lvl: i for i, lvl in enumerate(LEVELS)}
 # Minimum hours a level realistically needs (demo heuristic, in code).
 MIN_HOURS = {"Beginner": 8, "Middle": 16, "Senior": 28}
 
+# A topic is never proposed to go below this, and never loses more than a third.
+MIN_TOPIC_HOURS = 8
+
 
 @dataclass
 class LevelDemand:
@@ -110,18 +113,26 @@ def hours_balance(
     if module is None or added_hours <= 0:
         return {"needs_balancing": False, "added_hours": added_hours, "candidates": []}
 
+    # Spread the reduction over the longest topics instead of gutting one of
+    # them: at most a third of a topic's hours, never below MIN_TOPIC_HOURS,
+    # and stop as soon as the added hours are covered.
     candidates = []
+    remaining = added_hours
     for t in sorted(module.topics, key=lambda t: -(t.hours or 0)):
-        if t.locked:
+        if t.locked or remaining <= 0:
             continue
-        reducible = max(0, (t.hours or 0) - 4)   # keep at least 4 h of any topic
-        if reducible:
+        hours = t.hours or 0
+        headroom = max(0, hours - MIN_TOPIC_HOURS)
+        share = min(headroom, hours // 3, remaining)
+        if share > 0:
             candidates.append({
                 "topic_id": t.id,
                 "title": t.title,
-                "current_hours": t.hours,
-                "can_reduce_by": min(reducible, added_hours),
+                "current_hours": hours,
+                "can_reduce_by": share,
+                "hours_after": hours - share,
             })
+            remaining -= share
     locked = [{"topic_id": t.id, "title": t.title} for t in module.topics if t.locked]
     total_available = sum(c["can_reduce_by"] for c in candidates)
     return {

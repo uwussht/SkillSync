@@ -12,9 +12,13 @@ def test_balance_suggests_what_to_shorten(analyzed, db):
     assert balance["projected_hours"] == module.total_hours + 24
     assert balance["candidates"], "must propose topics to shorten"
     assert balance["enough_to_balance"] is True
-    # never proposes cutting a topic below 4 hours
+    # the reduction is spread, not taken out of a single topic
+    assert len(balance["candidates"]) > 1
+    assert sum(c["can_reduce_by"] for c in balance["candidates"]) == 24
     for c in balance["candidates"]:
-        assert c["current_hours"] - c["can_reduce_by"] >= 4
+        assert c["can_reduce_by"] <= c["current_hours"] // 3   # at most a third
+        assert c["hours_after"] >= 8                           # never gutted
+        assert c["hours_after"] == c["current_hours"] - c["can_reduce_by"]
 
 
 def test_locked_topics_are_never_proposed_for_cutting(analyzed, db):

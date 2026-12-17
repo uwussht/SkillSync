@@ -1,0 +1,289 @@
+/** Screen 3 - Vacancies and mentor reviews. */
+import { useState } from "react";
+
+import { api, type Vacancy } from "../api";
+import type { ScreenProps } from "../App";
+import { useI18n } from "../i18n";
+import { Async, Badge, Card, ErrorBox, SampleTag, useAsync } from "../ui";
+
+interface Listing {
+  items: Vacancy[];
+  summary: {
+    total: number;
+    counted: number;
+    duplicates: number;
+    irrelevant: number;
+    unique_employers: number;
+    samples: number;
+  };
+}
+
+const SAMPLE_JSON = `[
+  {
+    "id": "my-1",
+    "title": "Инженер АСУ ТП",
+    "company": "ТОО «Мой работодатель»",
+    "city": "Atyrau",
+    "date": "2026-12-01",
+    "skills": "диагностика ПЛК; SCADA",
+    "url": "https://example.kz/1",
+    "description": "Требуется диагностика ПЛК и настройка SCADA."
+  }
+]`;
+
+export default function VacanciesScreen({ reloadDashboard }: ScreenProps) {
+  const { t, lang } = useI18n();
+  const [format, setFormat] = useState<"json" | "csv" | "text">("json");
+  const [content, setContent] = useState("");
+  const [replace, setReplace] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [result, setResult] = useState<Record<string, unknown> | null>(null);
+  const [filter, setFilter] = useState<"all" | "counted" | "excluded" | "flagged">("all");
+
+  const listing = useAsync<Listing>(() => api.get<Listing>(`/vacancies?lang=${lang}`), [lang]);
+
+  const doImport = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.post<Record<string, unknown>>("/vacancies/import", {
+        format,
+        content,
+        replace_samples: replace,
+      });
+      setResult(res);
+      listing.reload();
+      reloadDashboard();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const setRelevance = (v: Vacancy, relevant: boolean) =>
+    api
+      .post(`/vacancies/${v.id}/relevance`, {
+        relevant,
+        reason: relevant ? "Отмечено методистом как профильная" : "Отмечено методистом как непрофильная",
+      })
+      .then(() => {
+        listing.reload();
+        reloadDashboard();
+      })
+      .catch(setError);
+
+  return (
+    <div className="space-y-4">
+      {error != null && <ErrorBox error={error} onRetry={() => setError(null)} />}
+
+      <Card title={t("vacancies.import")}>
+        <div className="grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)]">
+          <div className="space-y-2">
+            <label className="block text-sm">
+              <span className="label">format</span>
+              <select
+                className="input mt-1"
+                value={format}
+                onChange={(e) => setFormat(e.target.value as "json")}
+              >
+                <option value="json">JSON</option>
+                <option value="csv">CSV</option>
+                <option value="text">Текст</option>
+              </select>
+            </label>
+            <label className="flex items-start gap-2 text-sm">
+              <input
+                type="checkbox"
+                className="mt-1"
+                checked={replace}
+                onChange={(e) => setReplace(e.target.checked)}
+              />
+              <span>Заменить демо-данные реальными вакансиями</span>
+            </label>
+            <button type="button" className="btn btn-primary w-full" onClick={doImport} disabled={busy || !content.trim()}>
+              ⭱ {t("vacancies.import")}
+            </button>
+            <button type="button" className="btn w-full" onClick={() => setContent(SAMPLE_JSON)}>
+              Вставить пример
+            </button>
+            <p className="text-xs text-ink-soft">
+              ⓘ Живой парсинг сайтов не выполняется — только импорт файлов и текста.
+            </p>
+          </div>
+          <label className="block text-sm">
+            <span className="label">content</span>
+            <textarea
+              className="input mt-1 font-mono text-xs"
+              rows={12}
+              value={content}
+              onChange={(e) => setContent(e.target.value)}
+              placeholder={SAMPLE_JSON}
+            />
+          </label>
+        </div>
+        {result && (
+          <div role="status" className="mt-3 rounded-md border border-good bg-good-light p-3 text-sm text-good">
+            ✓ {JSON.stringify(result)}
+          </div>
+        )}
+      </Card>
+
+      <Async state={listing} onRetry={listing.reload}>
+        {(data) => {
+          const items = data.items.filter((v) =>
+            filter === "counted"
+              ? !v.excluded_from_counts
+              : filter === "excluded"
+                ? v.excluded_from_counts
+                : filter === "flagged"
+                  ? v.inclusivity_flags.length > 0
+                  : true,
+          );
+          return (
+            <>
+              <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+                {(
+                  [
+                    ["total", data.summary.total],
+                    ["counted", data.summary.counted],
+                    ["duplicates", data.summary.duplicates],
+                    ["irrelevant", data.summary.irrelevant],
+                    [t("vacancies.unique_employers"), data.summary.unique_employers],
+                  ] as const
+                ).map(([label, value]) => (
+                  <div key={label} className="rounded-md border border-line bg-white p-3">
+                    <dt className="label">{label}</dt>
+                    <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div className="flex flex-wrap gap-1" role="group" aria-label="filter">
+                {(["all", "counted", "excluded", "flagged"] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    className={`btn ${filter === f ? "btn-primary" : ""}`}
+                    aria-pressed={filter === f}
+                    onClick={() => setFilter(f)}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+
+              <ul className="space-y-3">
+                {items.map((v) => (
+                  <li key={v.id}>
+                    <article className="card p-4">
+                      <header className="flex flex-wrap items-start justify-between gap-2">
+                        <div>
+                          <h3 className="text-sm font-semibold text-ink">{v.title}</h3>
+                          <p className="text-xs text-ink-soft">
+                            {v.employer} · {v.region} · {v.date_posted} · {v.experience}
+                            {v.required_level ? ` · ${t(`levels.${v.required_level}`, v.required_level)}` : ""}
+                          </p>
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1">
+                          {v.is_sample && <SampleTag />}
+                          <Badge tone={v.relevant ? "good" : "bad"} icon={v.relevant ? "✓" : "✕"}>
+                            {v.relevant ? t("vacancies.relevant") : t("vacancies.irrelevant")}
+                          </Badge>
+                          {v.duplicate_of_id && (
+                            <Badge tone="warn" icon="◆">
+                              {t("vacancies.duplicate")} → #{v.duplicate_of_id}
+                            </Badge>
+                          )}
+                          {v.relevance_override && <Badge tone="brand">методист</Badge>}
+                        </div>
+                      </header>
+
+                      {v.relevance_reason && (
+                        <p className="mt-2 text-xs text-ink-soft">
+                          <strong>{t("common.reason")}:</strong> {v.relevance_reason}
+                        </p>
+                      )}
+                      {v.duplicate_reason && (
+                        <p className="mt-1 text-xs text-warn">◆ {v.duplicate_reason}</p>
+                      )}
+
+                      <ul className="mt-2 flex flex-wrap gap-1">
+                        {v.skills.map((s, i) => (
+                          <li key={i}>
+                            <Badge tone={s.quote_verified ? "brand" : "neutral"}>
+                              {s.skill?.name ?? s.raw_name}
+                              {s.level ? ` · ${s.level}` : ""}
+                              {s.quote_verified ? " ✓" : " (нет цитаты)"}
+                            </Badge>
+                          </li>
+                        ))}
+                      </ul>
+
+                      {v.skills.some((s) => s.quote) && (
+                        <details className="mt-2 text-sm">
+                          <summary className="cursor-pointer text-brand-dark">
+                            {t("vacancies.source_quote")}
+                          </summary>
+                          <ul className="mt-1 space-y-1">
+                            {v.skills
+                              .filter((s) => s.quote)
+                              .map((s, i) => (
+                                <li key={i} className="rounded border border-line bg-paper p-2 text-xs">
+                                  <blockquote lang={s.quote_language ?? undefined} className="italic">
+                                    «{s.quote}»
+                                  </blockquote>
+                                </li>
+                              ))}
+                          </ul>
+                        </details>
+                      )}
+
+                      {v.inclusivity_flags.length > 0 && (
+                        <div className="mt-2 rounded border border-warn bg-warn-light p-2 text-xs text-warn">
+                          ⚠ {t("vacancies.inclusivity_flag")}
+                          <ul className="ml-4 list-disc">
+                            {v.inclusivity_flags.map((f, i) => (
+                              <li key={i}>
+                                <strong>{f.code}</strong>: «{f.fragment}»
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+
+                      <div className="mt-3 flex gap-2">
+                        <button
+                          type="button"
+                          className="btn btn-good"
+                          disabled={v.relevant}
+                          onClick={() => setRelevance(v, true)}
+                        >
+                          ✓ {t("vacancies.relevant")}
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-bad"
+                          disabled={!v.relevant}
+                          onClick={() => setRelevance(v, false)}
+                        >
+                          ✕ {t("vacancies.irrelevant")}
+                        </button>
+                        {v.source_url && (
+                          <a className="btn" href={v.source_url} target="_blank" rel="noreferrer">
+                            ↗ источник
+                          </a>
+                        )}
+                      </div>
+                    </article>
+                  </li>
+                ))}
+              </ul>
+            </>
+          );
+        }}
+      </Async>
+    </div>
+  );
+}

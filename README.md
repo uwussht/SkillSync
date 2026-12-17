@@ -93,3 +93,21 @@ backend/app/
   seed/              labelled sample data + demo_ai answers
   i18n/              kk.json, ru.json, en.json
 ```
+
+## Frontend
+
+```bash
+cd frontend && npm install && npm run dev
+```
+
+Vite proxies `/api` to `http://localhost:8000`, so run the backend first.
+
+Screens: Dashboard · Syllabus · Vacancies · Skill gaps (with an Employer-tests
+tab) · **Review changes** (the main screen) · Teachers · Version history.
+Language (kk / ru / en) and text size are in the header; interface strings come
+from the backend's i18n files, so both sides stay in step.
+
+Accessibility: skip link, real buttons and labelled form controls, visible focus
+ring, `aria-pressed` / `aria-current` / `role="meter"` on scores, adjustable
+text size, and every coloured element also carries a text label — colour never
+carries meaning on its own.

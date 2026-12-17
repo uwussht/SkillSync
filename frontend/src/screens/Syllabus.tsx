@@ -1,0 +1,271 @@
+/** Screen 2 - Syllabus: upload, preview, correct the extraction, lock topics. */
+import { useRef, useState } from "react";
+
+import { api, type Module, type Syllabus } from "../api";
+import type { ScreenProps } from "../App";
+import { useI18n } from "../i18n";
+import { Async, Badge, Card, ErrorBox, SampleTag, useAsync } from "../ui";
+
+interface UploadResponse {
+  syllabus: Syllabus;
+  warnings: string[];
+  needs_confirmation: boolean;
+  note: string;
+}
+
+export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenProps) {
+  const { t, lang } = useI18n();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [draft, setDraft] = useState<Syllabus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+
+  const syllabus = useAsync<Syllabus | null>(
+    () => (syllabusId ? api.get<Syllabus>(`/syllabi/${syllabusId}`) : Promise.resolve(null)),
+    [syllabusId],
+  );
+  const preview = useAsync<{ text: string } | null>(
+    () => (syllabusId ? api.get(`/syllabi/${syllabusId}/preview`) : Promise.resolve(null)),
+    [syllabusId],
+  );
+
+  const upload = async () => {
+    const file = fileRef.current?.files?.[0];
+    if (!file) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const form = new FormData();
+      form.append("file", file);
+      form.append("language", lang);
+      const res = await fetch("/api/syllabi/upload", { method: "POST", body: form });
+      if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
+      const body: UploadResponse = await res.json();
+      setDraft(body.syllabus);
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const confirm = async () => {
+    if (!draft) return;
+    setBusy(true);
+    setError(null);
+    try {
+      await api.post(`/syllabi/${draft.id}/confirm`, {
+        title: draft.title,
+        language: lang,
+        modules: draft.modules.map((m) => ({
+          code: m.code,
+          title: m.title,
+          theory_hours: m.theory_hours,
+          practice_hours: m.practice_hours,
+          locked: m.locked,
+          topics: m.topics.map((x) => ({ title: x.title, hours: x.hours, locked: x.locked })),
+          outcomes: m.outcomes.map((o) => ({ text: o.text, level: o.level, locked: o.locked })),
+        })),
+      });
+      setDraft(null);
+      reloadDashboard();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const patchModule = (index: number, patch: Partial<Module>) =>
+    setDraft((d) =>
+      d
+        ? { ...d, modules: d.modules.map((m, i) => (i === index ? { ...m, ...patch } : m)) }
+        : d,
+    );
+
+  const toggleLock = (topicId: number, locked: boolean) =>
+    api
+      .post(`/syllabi/${syllabusId}/topics/${topicId}/lock`, { locked })
+      .then(() => syllabus.reload())
+      .catch(setError);
+
+  return (
+    <div className="space-y-4">
+      {error != null && <ErrorBox error={error} onRetry={() => setError(null)} />}
+
+      <Card title={t("nav.syllabus")}>
+        <div className="flex flex-wrap items-end gap-3">
+          <label className="text-sm">
+            <span className="label">DOCX / PDF</span>
+            <input
+              ref={fileRef}
+              type="file"
+              accept=".docx,.pdf,.txt"
+              className="input mt-1"
+              aria-describedby="upload-hint"
+            />
+          </label>
+          <button type="button" className="btn btn-primary" onClick={upload} disabled={busy}>
+            ⭱ {t("common.save", "Upload")}
+          </button>
+        </div>
+        <p id="upload-hint" className="mt-2 text-xs text-ink-soft">
+          ⓘ Текст из файла используется только как данные. Отсканированный PDF без текстового
+          слоя не принимается.
+        </p>
+      </Card>
+
+      {draft && (
+        <Card
+          title={`${t("common.edit", "Correct the extraction")} — ${draft.source_filename ?? ""}`}
+          action={<Badge tone="warn">{t("tests.permission_required", "needs confirmation")}</Badge>}
+        >
+          <div className="space-y-3">
+            {draft.modules.map((m, i) => (
+              <fieldset key={i} className="rounded-md border border-line p-3">
+                <legend className="label px-1">{m.code ?? `#${i + 1}`}</legend>
+                <label className="block text-sm">
+                  <span className="label">{t("nav.syllabus")}</span>
+                  <input
+                    className="input mt-1"
+                    value={m.title}
+                    onChange={(e) => patchModule(i, { title: e.target.value })}
+                  />
+                </label>
+                <div className="mt-2 flex gap-2">
+                  <label className="text-sm">
+                    <span className="label">{t("common.theory")}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      className="input mt-1"
+                      value={m.theory_hours}
+                      onChange={(e) => patchModule(i, { theory_hours: Number(e.target.value) })}
+                    />
+                  </label>
+                  <label className="text-sm">
+                    <span className="label">{t("common.practice")}</span>
+                    <input
+                      type="number"
+                      min={0}
+                      className="input mt-1"
+                      value={m.practice_hours}
+                      onChange={(e) => patchModule(i, { practice_hours: Number(e.target.value) })}
+                    />
+                  </label>
+                </div>
+                <ul className="mt-2 space-y-1 text-sm">
+                  {m.topics.map((topic, ti) => (
+                    <li key={ti} className="flex gap-2">
+                      <input
+                        className="input"
+                        value={topic.title}
+                        aria-label={`${t("nav.syllabus")} ${ti + 1}`}
+                        onChange={(e) =>
+                          patchModule(i, {
+                            topics: m.topics.map((x, k) =>
+                              k === ti ? { ...x, title: e.target.value } : x,
+                            ),
+                          })
+                        }
+                      />
+                      <input
+                        type="number"
+                        min={0}
+                        className="input w-24"
+                        value={topic.hours}
+                        aria-label={t("common.hours")}
+                        onChange={(e) =>
+                          patchModule(i, {
+                            topics: m.topics.map((x, k) =>
+                              k === ti ? { ...x, hours: Number(e.target.value) } : x,
+                            ),
+                          })
+                        }
+                      />
+                    </li>
+                  ))}
+                </ul>
+              </fieldset>
+            ))}
+            <div className="flex gap-2">
+              <button type="button" className="btn btn-primary" onClick={confirm} disabled={busy}>
+                ✓ {t("common.save")}
+              </button>
+              <button type="button" className="btn" onClick={() => setDraft(null)}>
+                {t("common.cancel")}
+              </button>
+            </div>
+          </div>
+        </Card>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card title={t("nav.syllabus")}>
+          <Async state={syllabus} onRetry={syllabus.reload}>
+            {(s) =>
+              s ? (
+                <div className="space-y-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <h3 className="text-sm font-semibold">{s.title}</h3>
+                    {s.is_sample && <SampleTag />}
+                    <Badge tone={s.extraction_confirmed ? "good" : "warn"}>
+                      {s.extraction_confirmed ? "✓ confirmed" : "needs confirmation"}
+                    </Badge>
+                  </div>
+                  {s.modules.map((m) => (
+                    <div key={m.id} className="rounded-md border border-line p-3">
+                      <h4 className="text-sm font-semibold">
+                        {m.code} {m.title}
+                      </h4>
+                      <p className="text-xs text-ink-soft">
+                        {m.total_hours} {t("common.hours")}
+                      </p>
+                      <ul className="mt-2 space-y-1 text-sm">
+                        {m.topics.map((topic) => (
+                          <li key={topic.id} className="flex items-center justify-between gap-2">
+                            <span>{topic.title}</span>
+                            <span className="flex items-center gap-2">
+                              <span className="tabular-nums text-ink-faint">{topic.hours} ч</span>
+                              <button
+                                type="button"
+                                className="btn px-2 py-0.5 text-xs"
+                                aria-pressed={topic.locked}
+                                onClick={() => toggleLock(topic.id, !topic.locked)}
+                              >
+                                {topic.locked ? `🔒 ${t("common.locked")}` : `🔓 ${t("common.unlock")}`}
+                              </button>
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                      <ul className="mt-2 list-disc pl-5 text-xs text-ink-soft">
+                        {m.outcomes.map((o) => (
+                          <li key={o.id}>
+                            {o.text} {o.level && <em>({t(`levels.${o.level}`, o.level)})</em>}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                <p>—</p>
+              )
+            }
+          </Async>
+        </Card>
+
+        <Card title="Preview">
+          <Async state={preview} onRetry={preview.reload}>
+            {(p) => (
+              <pre className="max-h-[32rem] overflow-auto whitespace-pre-wrap rounded bg-paper p-3 text-xs text-ink-soft">
+                {p?.text ?? "—"}
+              </pre>
+            )}
+          </Async>
+        </Card>
+      </div>
+    </div>
+  );
+}

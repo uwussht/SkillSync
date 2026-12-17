@@ -133,7 +133,7 @@ def build_evidence(db: Session, syllabus: Syllabus, skill: Skill) -> dict:
                 "level": t.level,
                 "status": t.status,
                 "quote": t.quote,
-                "note": "one employer test does not make a skill in-demand",
+                "note_key": "tests.one_test_note",
             })
 
     employers = unique_employers_per_skill(db).get(skill.id, set())
