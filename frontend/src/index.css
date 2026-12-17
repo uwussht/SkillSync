@@ -15,8 +15,8 @@ body {
 
 /* Visible focus for keyboard users, everywhere. */
 :focus-visible {
-  outline: 3px solid #15607a;
-  outline-offset: 2px;
+  outline: 3px solid #315c4c;
+  outline-offset: 3px;
   border-radius: 2px;
 }
 
@@ -44,24 +44,26 @@ section[id] { scroll-margin-top: 5rem; }
 input[type="search"]:focus-visible { outline: none; }
 
 @layer components {
-  .card { @apply rounded-lg border border-line bg-white; }
+  /* Shapes from the design archive: soft cards, pill buttons. */
+  .card { @apply rounded-2xl border border-line bg-white shadow-sm; }
   .btn {
-    @apply inline-flex items-center gap-2 rounded-md border border-line px-3 py-2
-           text-sm font-medium text-ink transition hover:bg-paper
-           disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-full border
+           border-line bg-white px-4 py-2 text-sm font-semibold text-ink
+           transition hover:border-brand hover:bg-paper
+           disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-primary {
-    @apply border-brand bg-brand text-white hover:bg-brand-dark;
+    @apply border-brand bg-brand text-white hover:border-brand-dark hover:bg-brand-dark;
   }
   .btn-good { @apply border-good bg-good-light text-good hover:bg-good hover:text-white; }
   .btn-bad { @apply border-bad bg-bad-light text-bad hover:bg-bad hover:text-white; }
   .label { @apply text-xs font-semibold uppercase tracking-wide text-ink-faint; }
   .input {
-    @apply w-full rounded-md border border-line bg-white px-3 py-2 text-sm
+    @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-sm
            text-ink placeholder:text-ink-faint;
   }
   .skip-link {
-    @apply absolute left-2 top-2 z-50 -translate-y-20 rounded bg-brand px-3 py-2
+    @apply absolute left-2 top-2 z-50 -translate-y-20 rounded-full bg-brand px-3 py-2
            text-sm text-white transition focus:translate-y-0;
   }
 }

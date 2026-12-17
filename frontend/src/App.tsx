@@ -106,9 +106,13 @@ export default function App() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <div className="mr-auto">
             <h1 className="text-lg font-semibold tracking-tight text-ink">
-              {/* back to the public landing page */}
-              <a href="#home" className="hover:underline">
-                {t("app.name", "SkillSync")}
+              {/* the logo from the design, linking back to the landing page */}
+              <a href="#home" className="flex items-center">
+                <img
+                  src="/skillsync-logo.png"
+                  alt={t("app.name", "SkillSync")}
+                  className="h-10 w-auto"
+                />
               </a>
             </h1>
             <p className="text-xs text-ink-soft">{t("app.tagline")}</p>
