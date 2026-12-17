@@ -19,7 +19,7 @@ SYLLABUS: dict = {
                  "skill_key": "electrical_drawings"},
                 {"title": "Монтаж щитов управления", "hours": 20, "skill_key": None},
                 {"title": "Охрана труда и промышленная безопасность", "hours": 12,
-                 "skill_key": "industrial_safety"},
+                 "skill_key": "hse_industrial_safety"},
             ],
             "outcomes": [
                 {"text": "Читает принципиальные и монтажные электрические схемы.", "level": "Beginner"},
@@ -33,11 +33,11 @@ SYLLABUS: dict = {
             "theory_hours": 20,
             "practice_hours": 40,
             "topics": [
-                {"title": "Типы датчиков и преобразователей", "hours": 16, "skill_key": "instrumentation"},
-                {"title": "Калибровка и поверка датчиков", "hours": 20, "skill_key": "instrumentation"},
+                {"title": "Типы датчиков и преобразователей", "hours": 16, "skill_key": "sensors_actuators"},
+                {"title": "Калибровка и поверка датчиков", "hours": 20, "skill_key": "sensors_actuators"},
                 {"title": "Пневматические и гидравлические исполнительные механизмы", "hours": 14,
                  "skill_key": "pneumatics"},
-                {"title": "Ведение технической документации", "hours": 10, "skill_key": "report_writing"},
+                {"title": "Ведение технической документации", "hours": 10, "skill_key": "technical_documentation"},
             ],
             "outcomes": [
                 {"text": "Подбирает и калибрует датчики технологических параметров.", "level": "Middle"},
@@ -55,7 +55,7 @@ SYLLABUS: dict = {
                 {"title": "Программирование на языке LAD", "hours": 28, "skill_key": "plc_programming"},
                 {"title": "Панели оператора HMI", "hours": 18, "skill_key": "hmi"},
                 {"title": "Частотные преобразователи в системах управления", "hours": 18,
-                 "skill_key": "vfd"},
+                 "skill_key": "vfd_drives"},
             ],
             "outcomes": [
                 {"text": "Разрабатывает программу управления на языке LAD для типовой установки.",

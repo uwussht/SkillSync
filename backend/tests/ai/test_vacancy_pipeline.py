@@ -92,3 +92,82 @@ class TestInjectionResistance:
         keys = {s.canonical for s in vacancy.skills}
         assert keys <= {"plc_diagnostics", "plc_programming"}, keys
         assert result.data["unique_employers"] == 1
+
+
+class TestExtractionAgainstTheLabels:
+    """The sample file carries, next to each advert, the skills a person said it
+    asks for. Extraction never sees them, so they measure it.
+
+    They are also what caught the two vocabularies: before those were merged this
+    comparison read 34 found / 30 missed, almost all of it one skill under two
+    keys - "industrial_safety" here, "hse_industrial_safety" there.
+    """
+
+    def test_every_labelled_skill_is_found(self, analyzed):
+        from app.ai.fixtures import sample_vacancy_labels
+
+        labels = sample_vacancy_labels()
+        missed: dict[str, list[str]] = {}
+        for vacancy in analyzed.data["vacancies"]:
+            want = {key for key, _level in labels.get(vacancy.id, [])}
+            got = {s.canonical for s in vacancy.skills}
+            if want - got:
+                missed[vacancy.id] = sorted(want - got)
+        assert missed == {}
+
+    def test_the_labels_use_the_one_dictionary(self):
+        """A label naming a key the dictionary does not hold is a silent gap."""
+        from app.ai.fixtures import sample_vacancy_labels
+        from app.ai.normalize.skills import get_registry
+
+        known = set(get_registry().skills)
+        used = {key for labels in sample_vacancy_labels().values() for key, _ in labels}
+        assert used <= known, sorted(used - known)
+
+    def test_extraction_may_find_more_than_was_labelled(self, analyzed):
+        """The labels list each advert's main skills, not every skill in it.
+
+        Finding more is not an error - an advert that mentions commissioning in
+        passing really does mention it - so this only pins that the extras are
+        dictionary skills and not invented ones.
+        """
+        from app.ai.normalize.skills import get_registry
+
+        known = set(get_registry().skills)
+        for vacancy in analyzed.data["vacancies"]:
+            for mention in vacancy.skills:
+                assert mention.canonical in known or mention.canonical.startswith("new:")
+
+
+class TestTheLabelsThemselves:
+    """The sample's labels are the ground truth, so they have to be true.
+
+    Two defects hid here: "КИПиА" was an alias of both instrumentation_calibration
+    and sensors_actuators, so one phrase scored two skills and atr-1006 carried a
+    sensors label on an advert that names no sensor; and a label's third field is
+    the index of the line its quote comes from, which is easy to get wrong by hand.
+    """
+
+    def test_every_label_points_at_a_line_that_names_it(self):
+        from app.ai.fixtures import load_sample_vacancies
+        from app.ai.pipelines.vacancies import heuristic_extract
+
+        wrong = []
+        for vacancy in load_sample_vacancies():
+            for mention in vacancy.skills:
+                line = mention.quote.text.strip()
+                found = {m.canonical for m in heuristic_extract(line).skills}
+                if mention.canonical not in found:
+                    wrong.append((vacancy.id, mention.canonical, line))
+        assert wrong == []
+
+    def test_no_phrase_is_an_alias_of_two_skills(self):
+        from app.ai.normalize.skills import get_registry, skeleton
+
+        owners: dict[str, list[str]] = {}
+        registry = get_registry()
+        for key, skill in registry.skills.items():
+            for alias in [*skill.aliases, *skill.label.values()]:
+                owners.setdefault(skeleton(alias), []).append(key)
+        shared = {phrase: keys for phrase, keys in owners.items() if len(set(keys)) > 1}
+        assert shared == {}

@@ -39,7 +39,7 @@ MENTOR_REVIEWS: list[dict] = [
             "Interns need practical troubleshooting of PLC faults before they can join a shift team.",
             "Instrumentation calibration skills are adequate for entry level.",
         ],
-        "skills": [("plc_diagnostics", 1), ("instrumentation", 2)],
+        "skills": [("plc_diagnostics", 1), ("sensors_actuators", 2)],
     },
     {
         "mentor_name": "Серик Жумабеков",
@@ -52,7 +52,7 @@ MENTOR_REVIEWS: list[dict] = [
             "Не хватает навыка настройки частотных преобразователей под нагрузкой.",
             "Чтение электрических схем на хорошем уровне.",
         ],
-        "skills": [("vfd", 1), ("electrical_drawings", 2)],
+        "skills": [("vfd_drives", 1), ("electrical_drawings", 2)],
     },
     {
         "mentor_name": "Гульмира Кенжебаева",
@@ -65,7 +65,7 @@ MENTOR_REVIEWS: list[dict] = [
             "Требуется усилить промышленные сети: студенты не понимают адресацию Modbus.",
             "Техническая документация оформляется небрежно, нужны шаблоны отчётов.",
         ],
-        "skills": [("industrial_networks", 1), ("report_writing", 2)],
+        "skills": [("industrial_networks", 1), ("technical_documentation", 2)],
     },
 ]
 
@@ -90,7 +90,7 @@ TEACHERS: list[dict] = [
     },
     {
         "name": "Дәулет Оразбаев",
-        "skills": ["instrumentation", "pneumatics"],
+        "skills": ["sensors_actuators", "pneumatics"],
         "skill_level": "Middle",
         "languages": ["kk", "ru"],
         "max_hours": 720,
@@ -99,7 +99,7 @@ TEACHERS: list[dict] = [
     },
     {
         "name": "Ольга Петрова",
-        "skills": ["electrical_drawings", "industrial_safety"],
+        "skills": ["electrical_drawings", "hse_industrial_safety"],
         "skill_level": "Middle",
         "languages": ["ru"],
         "max_hours": 600,
@@ -108,7 +108,7 @@ TEACHERS: list[dict] = [
     },
     {
         "name": "Жанна Абдуллаева",
-        "skills": ["technical_english", "report_writing"],
+        "skills": ["english_technical", "technical_documentation"],
         "skill_level": "Senior",
         "languages": ["kk", "ru", "en"],
         "max_hours": 540,
@@ -117,7 +117,7 @@ TEACHERS: list[dict] = [
     },
     {
         "name": "Бекзат Мұратов",
-        "skills": ["plc_programming", "vfd"],
+        "skills": ["plc_programming", "vfd_drives"],
         "skill_level": "Middle",
         "languages": ["kk", "ru"],
         "max_hours": 700,
@@ -126,7 +126,7 @@ TEACHERS: list[dict] = [
     },
     {
         "name": "Виктор Ли",
-        "skills": ["vfd", "instrumentation", "electrical_drawings"],
+        "skills": ["vfd_drives", "sensors_actuators", "electrical_drawings"],
         "skill_level": "Middle",
         "languages": ["ru", "en"],
         "max_hours": 620,

@@ -46,7 +46,17 @@
           3
         ],
         [
-          "industrial_safety",
+          "hse_industrial_safety",
+          "beginner",
+          4
+        ],
+        [
+          "instrumentation_calibration",
+          "middle",
+          0
+        ],
+        [
+          "electrical_safety",
           "beginner",
           4
         ]
@@ -93,7 +103,7 @@
           3
         ],
         [
-          "report_writing",
+          "technical_documentation",
           "beginner",
           4
         ]
@@ -142,7 +152,7 @@
           3
         ],
         [
-          "technical_english",
+          "english_technical",
           "middle",
           4
         ]
@@ -190,7 +200,7 @@
           3
         ],
         [
-          "industrial_safety",
+          "hse_industrial_safety",
           "beginner",
           4
         ],
@@ -238,12 +248,12 @@
           2
         ],
         [
-          "vfd",
+          "vfd_drives",
           "middle",
           3
         ],
         [
-          "instrumentation",
+          "sensors_actuators",
           "middle",
           4
         ],
@@ -289,7 +299,7 @@
           2
         ],
         [
-          "instrumentation",
+          "instrumentation_calibration",
           "middle",
           3
         ]
@@ -325,12 +335,12 @@
           1
         ],
         [
-          "industrial_safety",
+          "hse_industrial_safety",
           "beginner",
           2
         ],
         [
-          "report_writing",
+          "technical_documentation",
           "beginner",
           3
         ]
@@ -371,9 +381,14 @@
           2
         ],
         [
-          "technical_english",
+          "english_technical",
           "middle",
           3
+        ],
+        [
+          "data_logging_reporting",
+          "beginner",
+          1
         ]
       ],
       "is_sample": true
@@ -403,12 +418,12 @@
       ],
       "skills": [
         [
-          "instrumentation",
+          "sensors_actuators",
           "middle",
           1
         ],
         [
-          "vfd",
+          "vfd_drives",
           "middle",
           2
         ],
@@ -416,6 +431,11 @@
           "pneumatics",
           "beginner",
           3
+        ],
+        [
+          "instrumentation_calibration",
+          "middle",
+          0
         ]
       ],
       "is_sample": true
@@ -454,7 +474,7 @@
           2
         ],
         [
-          "industrial_safety",
+          "hse_industrial_safety",
           "beginner",
           3
         ],
@@ -500,9 +520,14 @@
           2
         ],
         [
-          "report_writing",
+          "technical_documentation",
           "middle",
           3
+        ],
+        [
+          "commissioning",
+          "middle",
+          1
         ]
       ],
       "is_sample": true
@@ -542,7 +567,7 @@
           2
         ],
         [
-          "instrumentation",
+          "sensors_actuators",
           "middle",
           3
         ],
@@ -577,19 +602,24 @@
       ],
       "skills": [
         [
-          "instrumentation",
+          "sensors_actuators",
           "middle",
           1
         ],
         [
-          "vfd",
+          "vfd_drives",
           "middle",
           2
         ],
         [
-          "report_writing",
+          "technical_documentation",
           "beginner",
           3
+        ],
+        [
+          "instrumentation_calibration",
+          "middle",
+          0
         ]
       ],
       "is_sample": true
@@ -632,6 +662,11 @@
           "hmi",
           "middle",
           3
+        ],
+        [
+          "commissioning",
+          "beginner",
+          1
         ]
       ],
       "is_sample": true
@@ -656,14 +691,19 @@
       ],
       "skills": [
         [
-          "instrumentation",
+          "sensors_actuators",
           "beginner",
           1
         ],
         [
-          "industrial_safety",
+          "hse_industrial_safety",
           "beginner",
           2
+        ],
+        [
+          "instrumentation_calibration",
+          "middle",
+          0
         ]
       ],
       "is_sample": true
@@ -697,7 +737,7 @@
           1
         ],
         [
-          "report_writing",
+          "technical_documentation",
           "beginner",
           2
         ]
@@ -737,7 +777,7 @@
           2
         ],
         [
-          "report_writing",
+          "technical_documentation",
           "beginner",
           3
         ]
@@ -777,7 +817,7 @@
           2
         ],
         [
-          "technical_english",
+          "english_technical",
           "middle",
           3
         ]

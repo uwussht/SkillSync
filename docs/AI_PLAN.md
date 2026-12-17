@@ -546,10 +546,53 @@ which existed because a second implementation hid them:
 5. **Token overlap punished a repost with one line added**, so the same advert posted
    twice was counted as two employers' demand.
 
+## 15. One sample set, one skill dictionary
+
+The two sides ran the same rules on different data: `data/demo/` for the CLI, a second
+hand-written set in `app/seed/` for the database, and — found while merging those — two
+skill vocabularies. `app/seed/vocabulary.py` held 14 keys against
+`app/ai/data/skills.json`'s 20, with **only 6 shared**, so "industrial_safety" here was
+"hse_industrial_safety" there, "vfd" was "vfd_drives", "instrumentation" was
+"sensors_actuators", "technical_english" was "english_technical" and "report_writing"
+was "technical_documentation". Each of those was one skill under two keys, so a gap on
+one screen was a different gap on the other, and no cross-check could have caught it:
+the two key sets barely overlapped.
+
+Now there is one of each. `data/demo/*.json` is the source; `app/seed/sample_*.py` and
+`app/seed/vocabulary.py` load and project it. The dictionary is 22 skills — the AI
+layer's 20 with the seed's `pneumatics` and `internal_reporting` added, its wordings
+absorbed, and `tia_portal_v18` dropped, because a product version is not a skill: that
+is precisely what the stable/changing split is for.
+
+**The demo's criterion — the same number on both screens — now holds exactly.** Every
+one of the 16 skills has the same employer count on both sides, and both name the same
+12 as in demand. `test_the_demand_count_agrees_for_every_labelled_skill` asserts it
+skill by skill, and `test_both_sides_use_one_skill_dictionary` asserts the database's
+skill table and the dictionary are the same set of keys.
+
+### What getting to "exactly" turned up
+
+1. **`vacancy_ingest.relevance` hard-coded three category names** that ceased to exist
+   when the vocabularies merged, so **every real imported vacancy became "irrelevant"**.
+   It now asks `is_core_category`. Caught by a teammate's import test, not by mine.
+2. **"КИПиА" was an alias of two skills**, `instrumentation_calibration` and
+   `sensors_actuators`, so one phrase in one advert scored two skills — and the registry
+   builds its index with `setdefault`, which silently keeps the first owner. The same
+   held for "LOTO" across `electrical_safety` and `hse_industrial_safety`.
+   `test_no_phrase_is_an_alias_of_two_skills` now forbids it.
+3. **A sample label was an artefact of that overlap**: `atr-1006` carried
+   `sensors_actuators` on an advert that names no sensor, only КИПиА.
+4. **The labels listed each advert's main skills, not every mention it makes.** Nine
+   real mentions were unlabelled — the title "Инженер КИПиА" is instrumentation, "порядка
+   LOTO" is electrical safety. Extraction found them and the database could not, because
+   it links labels. The labels now name them, and
+   `test_every_label_points_at_a_line_that_names_it` checks that each label's quote line
+   really does name its skill, which is what kept defect 3 from being papered over.
+
 ### Still two of some things
 
-Not everything is one. There are two sample vacancy sets (`data/demo/` for the CLI,
-`app/seed/` for the database) and two sample request sets, so the two sides demonstrate
-the same rules on different data — which is why the cross-check tests compare *verdicts
-on the same rows* rather than ids. Worth merging if the demo needs the two screens to
-show identical numbers side by side.
+The DEMO_MODE answers are not recorded (0 of 35): that needs `scripts/record_demo.py`
+run once with `LLM_API_KEY` set. And `decide_all` builds its gaps from vacancies alone,
+so a skill that only a company request asks for — `internal_reporting`, the one
+`company_internal` skill — never reaches the CLI's decision list, though the API's
+`/api/stability/recalculate` does route it. The CLI undercounts company training by one.

@@ -51,7 +51,7 @@ def test_a_skill_is_found_through_russian_case_endings(db, seeded):
 
     text = ("Требуется опыт диагностики ПЛК и настройки частотных "
             "преобразователей. Работа с датчиками.")
-    for key in ("plc_diagnostics", "vfd", "instrumentation"):
+    for key in ("plc_diagnostics", "vfd_drives", "sensors_actuators"):
         skill = db.query(Skill).filter(Skill.key == key).one()
         assert skill_mentioned_in(text, skill), key
 
@@ -61,7 +61,7 @@ def test_stemming_does_not_invent_mentions(db, seeded):
     from app.services.skills import skill_mentioned_in
 
     text = "Требуется бухгалтер со знанием 1С, опыт работы с отчётностью."
-    for key in ("plc_diagnostics", "vfd", "instrumentation", "scada"):
+    for key in ("plc_diagnostics", "vfd_drives", "sensors_actuators", "scada"):
         skill = db.query(Skill).filter(Skill.key == key).one()
         assert not skill_mentioned_in(text, skill), key
 
@@ -102,3 +102,47 @@ def test_the_kazakh_accusative_reaches_the_base_form():
 
     assert stem(stem("жөндеуді")) == stem("жөндеу")
     assert stem("контроллер") != stem("контроль")
+
+
+def test_both_sides_use_one_skill_dictionary(seeded, db):
+    """One vocabulary, or a gap on one screen is a different gap on the other.
+
+    There were two lists: 14 keys in app/seed/vocabulary.py against 20 in
+    app/ai/data/skills.json, and only 6 shared. "industrial_safety" here was
+    "hse_industrial_safety" there, "vfd" was "vfd_drives", "instrumentation" was
+    "sensors_actuators". The two agreed only where the keys happened to coincide.
+    """
+    from app.ai.normalize.skills import get_registry
+
+    stored = {s.key for s in db.query(Skill).all()}
+    dictionary = set(get_registry().skills)
+    assert stored == dictionary
+
+
+def test_the_demand_count_agrees_for_every_labelled_skill(seeded, db):
+    """The same adverts, the same dictionary, so the same employers per skill.
+
+    The two sides reach it differently - the database links the sample's labels,
+    the AI side extracts from the text - so this only holds while the labels name
+    every mention the adverts really make. They now do; TestTheLabelsThemselves
+    in tests/ai/test_vacancy_pipeline.py is what keeps them honest.
+    """
+    from app.ai.fixtures import load_sample_vacancies, sample_region
+    from app.ai.normalize.dedupe import counted
+    from app.ai.pipelines.vacancies import analyze_vacancies
+    from app.services.scoring import unique_employers_per_skill
+
+    by_id = {s.id: s.key for s in db.query(Skill).all()}
+    from_db = {by_id[sid]: len(emps)
+               for sid, emps in unique_employers_per_skill(db).items()}
+
+    rows = analyze_vacancies(load_sample_vacancies(), region=sample_region())
+    from_ai: dict[str, set[str]] = {}
+    for vacancy in counted(rows.data["vacancies"]):
+        for mention in vacancy.skills:
+            from_ai.setdefault(mention.canonical, set()).add(
+                vacancy.employer_key or vacancy.employer
+            )
+
+    for key in sorted(set(from_db) | set(from_ai)):
+        assert from_db.get(key, 0) == len(from_ai.get(key, ())), key

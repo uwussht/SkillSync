@@ -464,6 +464,7 @@ def cmd_decide(args) -> int:
     print(f"{syllabus.specialty} — {syllabus.region}")
     print(f"  into the syllabus : {counts['syllabus']}")
     print(f"  short course      : {counts['course']}")
+    print(f"  company training  : {counts['company_training']}")
     print(f"  watch list        : {counts['watch_list']}\n")
 
     for decision in decisions:

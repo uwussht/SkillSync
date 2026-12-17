@@ -27,6 +27,20 @@ _HOMOGLYPHS = str.maketrans(
 
 FUZZY_THRESHOLD = 0.88
 
+# Which categories in the dictionary are the specialty's own work, and which are
+# the general skills that come with any job. An advert that matches only technical
+# English, teamwork or report writing is not an automation vacancy, and counting it
+# would inflate the demand for every skill in the programme.
+#
+# Written as the exceptions, so a category added to the dictionary later counts as
+# core until someone decides otherwise - the safer default for a demand count.
+NON_CORE_CATEGORIES = frozenset({"soft", "company", "documentation"})
+
+
+def is_core_category(category: str | None) -> bool:
+    """Is a skill of this category part of the specialty itself?"""
+    return (category or "") not in NON_CORE_CATEGORIES
+
 
 def normalize_text(value: str) -> str:
     """Lowercase, strip punctuation, collapse whitespace, fold NFKC."""
