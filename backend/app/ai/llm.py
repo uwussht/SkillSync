@@ -10,6 +10,8 @@ Guarantees for every caller:
 from __future__ import annotations
 
 import hashlib
+from collections.abc import Iterator
+from contextlib import contextmanager
 import json
 import re
 import secrets
@@ -171,8 +173,9 @@ class LLMClient:
             "latency_ms": None,
         }
 
+        offline = s.demo_mode or planning_only()
         cached = read_cache(key)
-        if cached is not None and (s.demo_mode or not s.enabled):
+        if cached is not None and (offline or not s.enabled):
             meta["cache_hit"] = True
             try:
                 return schema.model_validate(cached), meta
@@ -180,9 +183,11 @@ class LLMClient:
                 meta["error"] = f"cached payload no longer matches schema: {exc.errors()[:1]}"
                 return None, meta
 
-        if not s.enabled:
+        if offline or not s.enabled:
             meta["error"] = (
-                "DEMO_MODE cache miss"
+                "planning only: no call made"
+                if offline and s.enabled
+                else "DEMO_MODE cache miss"
                 if s.demo_mode
                 else "no LLM_API_KEY configured and no cached response"
             )
@@ -221,6 +226,34 @@ class LLMClient:
         if s.ai_record:
             write_cache(key, parsed.model_dump(mode="json"))
         return parsed, meta
+
+
+_planning_depth = 0
+
+
+def planning_only() -> bool:
+    """True while something is working out *which* calls it would make."""
+    return _planning_depth > 0
+
+
+@contextmanager
+def no_live_calls() -> Iterator[None]:
+    """Run a block that must not reach the model, key or no key.
+
+    `demo_status()` runs the pipelines to work out which answers a recording
+    still needs - and the vacancy pipeline calls the model for each advert. With
+    a key configured and DEMO_MODE off, asking that question made fifty live
+    calls before the recorder printed its first line: minutes of silence, and
+    quota spent on answers it then threw away. Inside this block a call falls
+    back to the cache, and to nothing if the cache is empty, which is exactly
+    what the planner wants to know.
+    """
+    global _planning_depth
+    _planning_depth += 1
+    try:
+        yield
+    finally:
+        _planning_depth -= 1
 
 
 _client: LLMClient | None = None

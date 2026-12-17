@@ -344,3 +344,41 @@ class TestBothLayersAgree:
             alias = ai_field.alias or name.upper()
             assert alias.lower() == name, (name, alias)
             assert name in Settings.model_fields, name
+
+
+class TestPlanningSpendsNothing:
+    """Working out which answers are missing must not call the model.
+
+    `demo_status()` runs the pipelines to learn each call's cache key, and the
+    vacancy pipeline calls the model once per advert. With a key configured and
+    DEMO_MODE off - exactly the state `record_demo.py` sets up - asking the
+    question made fifty live calls before the recorder printed its first line:
+    minutes of silence, and quota spent on answers that were then discarded.
+    """
+
+    def test_demo_status_makes_no_live_call_with_a_key_and_demo_mode_off(
+            self, tmp_path, monkeypatch):
+        from app.ai.demo import demo_status
+        from app.ai.llm import set_client
+
+        monkeypatch.setenv("DEMO_MODE", "0")
+        monkeypatch.setenv("AI_RECORD", "1")
+        stub = StubClient(settings_for(tmp_path, demo_mode=False, record=True),
+                          explode=True)
+        set_client(stub)
+        try:
+            status = demo_status()
+        finally:
+            set_client(None)
+
+        assert stub.calls == 0, "planning reached the network"
+        assert status.tasks, "the plan should still list the work"
+
+    def test_the_guard_lifts_once_the_block_ends(self, tmp_path):
+        """It is a planning switch, not a kill switch - recording must still work."""
+        from app.ai.llm import no_live_calls, planning_only
+
+        assert not planning_only()
+        with no_live_calls():
+            assert planning_only()
+        assert not planning_only()
