@@ -277,6 +277,33 @@ Without a key **and** without recordings, extraction falls back to the skill
 dictionary and every result carries an `llm_unavailable` warning — weaker, but
 never invented, and never presented as the AI's work.
 
+### What the demo does without a key
+
+Checked with `DEMO_MODE=1`, no key, and `LLM_BASE_URL` pointed at a dead port:
+every CLI command, every API endpoint, and all four exports work, and the server
+log shows **zero attempted model calls**.
+
+| | with no key | what the recording adds |
+|---|---|---|
+| skill extraction from adverts | the dictionary finds 64 of the sample's 64 labelled mentions | wording the dictionary has never seen |
+| quotes, duplicates, employer counts | exact | nothing: code does this |
+| confidence, match, readiness, stability, routing | exact | nothing: code does this |
+| gaps, courses, levels, tests, teachers, versions | full | nothing: code does this |
+| topic titles and outcomes | templates, labelled as templates | the model's own wording |
+| reading an uploaded .docx/.pdf syllabus | structural parse | better recovery from odd layouts |
+
+So the key buys **wording quality, not capability**. Only three modules ever call
+the model — `pipelines/vacancies.py`, `pipelines/syllabus.py`, `pipelines/enrich.py` —
+and a test fails if a fourth starts to, because the recorder enumerates those three by
+hand and DEMO_MODE would otherwise quietly fall back on demo day.
+
+Pre-flight, the morning of the demo:
+
+```bash
+cd backend
+.venv/bin/python -m app.ai.cli demo --check   # exits 0 only when every answer is recorded
+```
+
 ## Layout
 
 | Path | Owner | What |
