@@ -114,4 +114,24 @@ SKILLS: list[dict] = [
         "category": "soft",
         "aliases": ["ведение документации", "отчётность", "техническая документация"],
     },
+    # Two wordings that are not general skills. They exist so the stability
+    # score has a product-specific and a company-internal case to show, and
+    # so the skill split has something real to split.
+    {
+        "key": "tia_portal_v18",
+        "name_en": "Siemens TIA Portal V18",
+        "name_ru": "Siemens TIA Portal V18",
+        "name_kk": "Siemens TIA Portal V18",
+        "category": "automation",
+        "aliases": ["TIA Portal", "TIA Portal V18", "ТИА Портал", "Siemens TIA"],
+    },
+    {
+        "key": "internal_reporting",
+        "name_en": "The company's own reporting system",
+        "name_ru": "Внутренняя система отчётности компании",
+        "name_kk": "Компанияның ішкі есептілік жүйесі",
+        "category": "company",
+        "aliases": ["внутренняя система отчётности", "внутренняя отчётность компании",
+                    "ішкі есептілік жүйесі", "internal reporting system"],
+    },
 ]

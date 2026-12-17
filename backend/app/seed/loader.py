@@ -273,6 +273,13 @@ def seed_all(db: Session) -> dict:
     else:
         report["kept"].append("employer_test")
 
+    from ..models import CompanyRequest
+    if db.query(CompanyRequest).filter(CompanyRequest.is_sample.is_(True)).count() == 0:
+        report["company_requests"] = seed_company_requests(db)
+        report["restored"].append("company_requests")
+    else:
+        report["kept"].append("company_requests")
+
     db.commit()
     report["status"] = "seeded" if report["restored"] else "already_seeded"
     report["syllabus_id"] = syl.id
@@ -311,3 +318,37 @@ def reset_samples(db: Session, *, kinds: list[str] | None = None) -> dict:
             db.delete(r)
     db.commit()
     return {"removed": removed}
+
+
+def seed_company_requests(db: Session) -> int:
+    """Sample company requests, dated relative to today so the 12-month
+    window and the persistence signal always have something to read."""
+    import datetime as dt
+
+    from ..models import CompanyRequest
+    from ..routers.stability import link_skills
+    from ..services.text import employer_key
+    from .sample_requests import SAMPLE_REQUESTS
+
+    today = dt.date.today()
+    made = 0
+    for item in SAMPLE_REQUESTS:
+        month = today.month - item["months_ago"]
+        year = today.year
+        while month <= 0:
+            month += 12
+            year -= 1
+        text = "\n".join(item["lines"])
+        row = CompanyRequest(
+            company=item["company"], company_key=employer_key(item["company"]),
+            position=item["position"], region=item["region"],
+            date=dt.date(year, month, min(today.day, 28)),
+            text=text, language=item["language"],
+            future_need=item["future_need"], relevant=True, is_sample=True,
+        )
+        db.add(row)
+        db.flush()
+        link_skills(db, row)
+        made += 1
+    db.commit()
+    return made

@@ -419,3 +419,102 @@ class Assignment(Base):
 
     module: Mapped[Module] = relationship(back_populates="assignments")
     teacher: Mapped[Teacher] = relationship()
+
+
+# --------------------------------------------------------------------------- #
+# Stability score
+# --------------------------------------------------------------------------- #
+class CompanyRequest(Base):
+    """A direct request from a company, alongside vacancies and mentor reviews.
+
+    `future_need` answers "Will you need this skill in 2-3 years?" - only
+    "yes" feeds the future-need signal of the stability score.
+    """
+    __tablename__ = "company_requests"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    company: Mapped[str] = mapped_column(String(256))
+    company_key: Mapped[str] = mapped_column(String(256), index=True)   # normalized
+    position: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    region: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    date: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
+    text: Mapped[str] = mapped_column(Text, default="")
+    language: Mapped[str] = mapped_column(String(8), default="ru")
+    future_need: Mapped[str] = mapped_column(String(16), default="not_sure")
+    relevant: Mapped[bool] = mapped_column(Boolean, default=True)
+    is_sample: Mapped[bool] = mapped_column(Boolean, default=False)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_now)
+
+    skills: Mapped[list["CompanyRequestSkill"]] = relationship(
+        back_populates="request", cascade="all, delete-orphan"
+    )
+
+
+class CompanyRequestSkill(Base):
+    __tablename__ = "company_request_skills"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    request_id: Mapped[int] = mapped_column(
+        ForeignKey("company_requests.id", ondelete="CASCADE")
+    )
+    skill_id: Mapped[int | None] = mapped_column(ForeignKey("skills.id"), nullable=True)
+    raw_name: Mapped[str] = mapped_column(String(256))
+    quote: Mapped[str | None] = mapped_column(Text, nullable=True)
+    quote_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+
+    request: Mapped[CompanyRequest] = relationship(back_populates="skills")
+    skill: Mapped[Skill | None] = relationship()
+
+
+class SkillClassification(Base):
+    """The split of one skill into a stable and a changing part.
+
+    The link to the original skill is kept, so a correction by the methodist
+    can always be traced back to what the AI proposed.
+    """
+    __tablename__ = "skill_classifications"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skill_id: Mapped[int] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), unique=True
+    )
+    stable_part: Mapped[str] = mapped_column(String(256), default="")
+    changing_part: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    skill_type: Mapped[str] = mapped_column(String(32), default="mixed")
+    reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    quote: Mapped[str | None] = mapped_column(Text, nullable=True)
+    quote_verified: Mapped[bool] = mapped_column(Boolean, default=False)
+    needs_review: Mapped[bool] = mapped_column(Boolean, default=False)
+    source: Mapped[str] = mapped_column(String(16), default="llm")   # llm|demo|methodist
+    methodist_override: Mapped[bool] = mapped_column(Boolean, default=False)
+    original_payload: Mapped[dict[str, Any] | None] = mapped_column(JSON, nullable=True)
+    created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_now)
+    updated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_now, onupdate=_now)
+
+    skill: Mapped[Skill] = relationship()
+
+
+class StabilityScore(Base):
+    """One row per skill, recomputed from the signals - never written by the LLM."""
+    __tablename__ = "stability_scores"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    skill_id: Mapped[int] = mapped_column(
+        ForeignKey("skills.id", ondelete="CASCADE"), unique=True
+    )
+    demand_points: Mapped[int] = mapped_column(Integer, default=0)
+    persistence_points: Mapped[int] = mapped_column(Integer, default=0)
+    future_points: Mapped[int] = mapped_column(Integer, default=0)
+    generality_points: Mapped[int] = mapped_column(Integer, default=0)
+    total: Mapped[int] = mapped_column(Integer, default=0)
+
+    unique_employers: Mapped[int] = mapped_column(Integer, default=0)
+    distinct_months: Mapped[int] = mapped_column(Integer, default=0)
+    history_months: Mapped[int] = mapped_column(Integer, default=0)
+    enough_history: Mapped[bool] = mapped_column(Boolean, default=True)
+    future_companies: Mapped[int] = mapped_column(Integer, default=0)
+    skill_type: Mapped[str] = mapped_column(String(32), default="mixed")
+
+    recommendation: Mapped[str] = mapped_column(String(32), default="watch_list")
+    decision: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    override_reason: Mapped[str | None] = mapped_column(Text, nullable=True)
+    decided_at: Mapped[dt.datetime | None] = mapped_column(DateTime, nullable=True)
+    calculated_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_now)
+
+    skill: Mapped[Skill] = relationship()

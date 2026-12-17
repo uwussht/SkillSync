@@ -6,11 +6,14 @@ from sqlalchemy.orm import Session
 
 from .models import (
     ChangeProposal,
+    CompanyRequest,
     EmployerTest,
     MentorReview,
     Module,
     Skill,
+    SkillClassification,
     SkillGap,
+    StabilityScore,
     Syllabus,
     SyllabusVersion,
     Teacher,
@@ -168,4 +171,78 @@ def version_dict(v: SyllabusVersion) -> dict:
         "author": v.author, "summary": v.summary, "reason": v.reason,
         "match_score": v.match_score, "changes": v.changes,
         "created_at": v.created_at.isoformat(),
+    }
+
+
+# --- stability score ---------------------------------------------------------- #
+def company_request_dict(r: CompanyRequest, lang: str = "ru") -> dict:
+    return {
+        "id": r.id, "company": r.company, "position": r.position,
+        "region": r.region, "date": r.date.isoformat() if r.date else None,
+        "text": r.text, "language": r.language,
+        "future_need": r.future_need, "relevant": r.relevant,
+        "is_sample": r.is_sample,
+        "skills": [
+            {"skill": skill_dict(rs.skill, lang), "raw_name": rs.raw_name,
+             "quote": rs.quote, "quote_verified": rs.quote_verified}
+            for rs in r.skills
+        ],
+    }
+
+
+def classification_dict(c: SkillClassification | None, lang: str = "ru") -> dict | None:
+    if c is None:
+        return None
+    return {
+        "id": c.id, "skill_id": c.skill_id,
+        "stable_part": c.stable_part, "changing_part": c.changing_part,
+        "skill_type": c.skill_type,
+        # A reason produced by the deterministic splitter is an i18n key, so
+        # it reads in the methodist's language; an LLM reason is plain text.
+        "reason": None if (c.reason or "").startswith("stability.") else c.reason,
+        "reason_key": c.reason if (c.reason or "").startswith("stability.") else None,
+        "quote": c.quote, "quote_verified": c.quote_verified,
+        "needs_review": c.needs_review, "source": c.source,
+        "methodist_override": c.methodist_override,
+        "original": c.original_payload,
+        "updated_at": c.updated_at.isoformat() if c.updated_at else None,
+    }
+
+
+def stability_dict(db: Session, score: StabilityScore, lang: str = "ru") -> dict:
+    from .services import stability_config as cfg
+
+    classification = db.query(SkillClassification).filter(
+        SkillClassification.skill_id == score.skill_id).one_or_none()
+    return {
+        "skill": skill_dict(score.skill, lang),
+        "classification": classification_dict(classification, lang),
+        "points": {
+            "demand": score.demand_points,
+            "persistence": score.persistence_points,
+            "future": score.future_points,
+            "generality": score.generality_points,
+        },
+        "max_points": {
+            "demand": cfg.DEMAND_MAX, "persistence": cfg.PERSISTENCE_MAX,
+            "future": cfg.FUTURE_MAX, "generality": cfg.GENERALITY_MAX,
+            "total": cfg.TOTAL_MAX,
+        },
+        "total": score.total,
+        "signals": {
+            "unique_employers": score.unique_employers,
+            "distinct_months": score.distinct_months,
+            "history_months": score.history_months,
+            "enough_history": score.enough_history,
+            "future_companies": score.future_companies,
+            "skill_type": score.skill_type,
+        },
+        "recommendation": score.recommendation,
+        "decision": score.decision,
+        "override_reason": score.override_reason,
+        "decided_at": score.decided_at.isoformat() if score.decided_at else None,
+        "calculated_at": score.calculated_at.isoformat() if score.calculated_at else None,
+        "not_enough_history_key": (
+            None if score.enough_history else "stability.not_enough_history"
+        ),
     }
