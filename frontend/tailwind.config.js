@@ -4,23 +4,36 @@ export default {
   theme: {
     extend: {
       colors: {
-        ink: { DEFAULT: "#13202b", soft: "#415767", faint: "#7d8f9b" },
-        line: "#dde5ea",
-        paper: "#f7f9fa",
-        brand: { DEFAULT: "#15607a", dark: "#0e4557", light: "#e7f1f5" },
-        good: { DEFAULT: "#1d6b3f", light: "#e6f4ec" },
-        warn: { DEFAULT: "#8a5a00", light: "#fdf1dc" },
-        bad: { DEFAULT: "#9b1c23", light: "#fbe9e9" },
+        /* The design system from the SkillSync design archive. The landing
+           page and the app screens now share one palette. */
+        ink: { DEFAULT: "#26352e", soft: "#59665e", faint: "#7d8b82" },
+        line: "#e7ebdd",
+        paper: "#f8f8f2",              /* "mist" in the design */
+        brand: { DEFAULT: "#315c4c", dark: "#263f3a", light: "#dce8df" },
 
-        /* Landing-page palette (src/landing). The brand green of the logo.
-           The app screens keep the blue `brand` tokens above. */
-        pine: { DEFAULT: "#24443a", dark: "#172f28" },
-        mist: "#f5f7f2",
-        sage: "#dfe9dc",
-        muted: "#52605a",
+        /* Status colours. The fills come from the design; the text tones are
+           darker on purpose - the design's gold reaches only 2.3:1 on white,
+           which is unreadable, so it is used as a fill and never as text. */
+        good: { DEFAULT: "#1d6b3f", light: "#dce8df" },
+        warn: { DEFAULT: "#8a5a00", light: "#faefd5" },
+        bad: { DEFAULT: "#9b1c23", light: "#f7e5e3" },
+
+        /* Design aliases, used by the landing page and the diff rows. */
+        pine: { DEFAULT: "#315c4c", dark: "#263f3a" },
+        mist: "#f8f8f2",
+        sage: "#dce8df",
+        secondary: "#e7ebdd",
+        sidebar: "#263f3a",
+        added: "#dce8df",
+        removed: "#f7e5e3",
+        warning: "#d5a441",
+        muted: "#59665e",
       },
       fontFamily: {
-        sans: ["Inter", "Segoe UI", "system-ui", "sans-serif"],
+        sans: ["Inter Variable", "Inter", "Segoe UI", "system-ui", "sans-serif"],
+      },
+      borderRadius: {
+        card: "1rem",
       },
     },
   },
