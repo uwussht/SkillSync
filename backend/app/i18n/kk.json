@@ -234,5 +234,25 @@
     "reason_mixed": "Жалпы бөлігі және өнім немесе нұсқа.",
     "reason_product_only": "Тұжырым тек өнім атауынан тұрады.",
     "reason_company": "Тұжырым компанияның өз процесін көрсетеді."
+  },
+  "dashboard": {
+    "workflow": "Жұмыс барысы",
+    "step_import": "Вакансияларды импорттау",
+    "step_syllabus": "Бағдарламаны тексеру",
+    "step_gaps": "Олқылықтарды талдау",
+    "step_review": "Өзгерістерді тексеру",
+    "step_approve": "Нұсқаны бекіту",
+    "done": "Дайын",
+    "todo": "Әлі жасалмаған",
+    "all": "Барлығы",
+    "missing": "Жабылмаған",
+    "covered": "Жабылған",
+    "vacancies_note": "барлығы {total} · {duplicates} телнұсқа · {irrelevant} бейінді емес",
+    "mentor_note": "тәлімгер пікірлері",
+    "delta": "Өзгеріс",
+    "context": "Бағдарлама контексі",
+    "latest_version": "Соңғы нұсқа",
+    "draft": "Жоба",
+    "modules_count": "модуль"
   }
 }

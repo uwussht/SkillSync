@@ -44,6 +44,11 @@ class Region(Base):
     name_kk: Mapped[str] = mapped_column(String(128))
     is_sample: Mapped[bool] = mapped_column(Boolean, default=True)
 
+    def localized(self, lang: str) -> str:
+        return {"en": self.name_en, "ru": self.name_ru,
+                "kk": self.name_kk}.get(lang, self.name_en)
+
+
 
 class Specialty(Base):
     __tablename__ = "specialties"
@@ -53,6 +58,11 @@ class Specialty(Base):
     name_ru: Mapped[str] = mapped_column(String(256))
     name_kk: Mapped[str] = mapped_column(String(256))
     is_sample: Mapped[bool] = mapped_column(Boolean, default=True)
+
+    def localized(self, lang: str) -> str:
+        return {"en": self.name_en, "ru": self.name_ru,
+                "kk": self.name_kk}.get(lang, self.name_en)
+
 
 
 class Skill(Base):

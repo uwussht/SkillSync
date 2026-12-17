@@ -475,3 +475,12 @@ def test_confirm_drops_blank_topics_and_outcomes(client):
     module = body["modules"][0]
     assert [t["title"] for t in module["topics"]] == ["Реальная тема"]
     assert [o["text"] for o in module["outcomes"]] == ["Студент читает схемы"]
+
+
+def test_the_dashboard_names_the_region_in_the_chosen_language(client):
+    """Region and specialty are catalog rows, shown in the methodist's language."""
+    ru = client.get("/api/dashboard?lang=ru").json()["syllabus"]
+    en = client.get("/api/dashboard?lang=en").json()["syllabus"]
+    assert ru["region"] == "Атырау"
+    assert en["region"] == "Atyrau"
+    assert ru["specialty"] != en["specialty"]

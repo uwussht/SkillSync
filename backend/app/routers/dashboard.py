@@ -56,8 +56,11 @@ def dashboard(syllabus_id: int | None = None, lang: str = "ru",
     return {
         "syllabus": ({"id": syllabus.id, "title": syllabus.title,
                       "is_sample": syllabus.is_sample,
-                      "region": (syllabus.region.name_en if syllabus.region else None),
-                      "specialty": (syllabus.specialty.name_en if syllabus.specialty else None),
+                      # Region and specialty are catalog rows: show them in the
+                      # methodist's language, not always in English.
+                      "region": (syllabus.region.localized(lang) if syllabus.region else None),
+                      "specialty": (syllabus.specialty.localized(lang)
+                                    if syllabus.specialty else None),
                       "modules": len(syllabus.modules),
                       "total_hours": sum(m.total_hours for m in syllabus.modules)}
                      if syllabus else None),

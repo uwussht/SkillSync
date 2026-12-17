@@ -15,7 +15,7 @@ body {
 
 /* Visible focus for keyboard users, everywhere. */
 :focus-visible {
-  outline: 3px solid #315c4c;
+  outline: 3px solid #2f7d65;
   outline-offset: 3px;
   border-radius: 2px;
 }
