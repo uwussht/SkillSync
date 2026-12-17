@@ -43,7 +43,20 @@ class Settings(BaseSettings):
 
     @property
     def cors_origin_list(self) -> list[str]:
-        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+        """Allowed browser origins.
+
+        A platform that fills this in from another service often gives a bare
+        hostname, so an entry without a scheme is read as https.
+        """
+        origins = []
+        for raw in self.cors_origins.split(","):
+            origin = raw.strip().rstrip("/")
+            if not origin:
+                continue
+            if "://" not in origin:
+                origin = f"https://{origin}"
+            origins.append(origin)
+        return origins
 
     @property
     def resolved_database_url(self) -> str:

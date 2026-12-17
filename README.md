@@ -350,3 +350,9 @@ cd backend
 | `docs/AI_PLAN.md` | P2 | the AI layer's plan and its API for the team |
 
 Sample data is labelled `"sample data"` and real imports replace it.
+
+## Putting it online for free
+
+`render.yaml` deploys the API and the interface to Render's free plan, with no
+card. The steps, and the three things the free plan costs you, are in
+[docs/DEPLOY_RENDER.md](docs/DEPLOY_RENDER.md).
