@@ -115,7 +115,8 @@
       "Modules evaluated",
       "Improvements proposed"
     ],
-    "live": "Live data from this installation"
+    "live": "Live data from this installation",
+    "loading": "Loading this installation's figures…"
   },
   "cta": {
     "title": "Let's Build a Workforce Ready for Tomorrow."

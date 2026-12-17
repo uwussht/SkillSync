@@ -14,9 +14,6 @@ import Header from "./Header";
 import { ArrowRight, Building, CheckCircle, Search } from "./icons";
 import { Button, Container, Heading, Logo } from "./ui";
 
-/** Shown until the API answers, and kept if it never does. */
-const DEMO_STATS = ["14+", "120+", "36", "48"];
-
 type Props = {
   lang: Lang;
   setLang: (l: Lang) => void;
@@ -24,40 +21,43 @@ type Props = {
   cycleTextSize: () => void;
 };
 
-function useStats(): { values: string[]; live: boolean } {
-  const [state, setState] = useState<{ values: string[]; live: boolean }>({
-    values: DEMO_STATS,
-    live: false,
-  });
+type Stats =
+  | { state: "loading" }
+  | { state: "unavailable" }
+  | { state: "ready"; values: number[]; sample: boolean };
+
+/** The figures on the front page are this installation's own, or nothing.
+ *  No placeholder stands in for them: an invented number on a page that
+ *  argues for evidence would be the one unchecked claim on it. */
+function useStats(): Stats {
+  const [stats, setStats] = useState<Stats>({ state: "loading" });
   useEffect(() => {
     let alive = true;
     api
       .get<Dashboard>("/dashboard?lang=en")
       .then((d) => {
         if (!alive) return;
-        // Only show live figures once this installation has actually analysed a
-        // syllabus. Before that the real answer is a row of zeros, which reads as
-        // a broken page rather than as "no analysis yet".
-        if (!d.gaps.length) return;
         const proposed = Object.values(d.changes ?? {}).reduce((a, b) => a + b, 0);
-        setState({
+        setStats({
+          state: "ready",
           values: [
-            String(d.vacancies.unique_employers),
-            String(d.gaps.length),
-            String(d.syllabus?.modules ?? 0),
-            String(proposed),
+            d.vacancies.unique_employers,
+            d.gaps.length,
+            d.syllabus?.modules ?? 0,
+            proposed,
           ],
-          live: true,
+          sample: Boolean(d.syllabus?.is_sample),
         });
       })
       .catch(() => {
-        /* front door stays up without the backend */
+        // The front door stays up without the backend; the section goes away.
+        if (alive) setStats({ state: "unavailable" });
       });
     return () => {
       alive = false;
     };
   }, []);
-  return state;
+  return stats;
 }
 
 export default function Landing({ lang, setLang, textSizeLabel, cycleTextSize }: Props) {
@@ -241,29 +241,41 @@ export default function Landing({ lang, setLang, textSizeLabel, cycleTextSize }:
           </Container>
         </div>
 
-        <section aria-labelledby="stats-title" className="border-y border-line bg-mist py-12">
-          <Container>
-            <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
-              <h2 id="stats-title" className="text-xl font-bold">
-                {t.stats.title}
-              </h2>
-              <p className="rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-muted">
-                {stats.live ? t.stats.live : t.stats.badge}
-              </p>
-            </div>
-            <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {t.stats.labels.map((label, i) => (
-                <div
-                  key={label}
-                  className="flex flex-col-reverse justify-end rounded-xl border border-line bg-white p-5"
-                >
-                  <dt className="mt-1 text-sm text-muted">{label}</dt>
-                  <dd className="text-3xl font-bold">{stats.values[i]}</dd>
-                </div>
-              ))}
-            </dl>
-          </Container>
-        </section>
+        {stats.state !== "unavailable" && (
+          <section aria-labelledby="stats-title" className="border-y border-line bg-mist py-12">
+            <Container>
+              <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+                <h2 id="stats-title" className="text-xl font-bold">
+                  {t.stats.title}
+                </h2>
+                <p className="rounded-full border border-line bg-white px-3 py-1 text-xs font-medium text-muted">
+                  {stats.state === "ready"
+                    ? stats.sample
+                      ? t.stats.badge
+                      : t.stats.live
+                    : t.stats.loading}
+                </p>
+              </div>
+              <dl className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                {t.stats.labels.map((label, i) => (
+                  <div
+                    key={label}
+                    className="flex flex-col-reverse justify-end rounded-xl border border-line bg-white p-5"
+                  >
+                    <dt className="mt-1 text-sm text-muted">{label}</dt>
+                    <dd className="text-3xl font-bold tabular-nums">
+                      {stats.state === "ready" ? (
+                        stats.values[i]
+                      ) : (
+                        <span aria-label={t.stats.loading}>—</span>
+                      )}
+                    </dd>
+                  </div>
+                ))}
+              </dl>
+            </Container>
+          </section>
+        )}
 
         <section className="py-20 text-center">
           <Container>
