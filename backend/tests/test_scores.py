@@ -74,28 +74,40 @@ def test_employer_points_scale_to_five(db):
     db.rollback()
 
 
-def test_recency_window_is_ninety_days(db):
+def test_recency_is_measured_on_the_freshest_posting(db):
+    """Full 20 points while the newest ad is within 90 days, then it decays to 0 at a
+    year. Reconciled rule: an old ad no longer drags the score down once a fresh one
+    exists - what matters is whether employers are asking *now*. The earlier version of
+    this test expected recency to be the share of ads inside the window, which gave a
+    skill with one ad from last week only 10 points if it also had one from last year.
+    The single definition now lives in app/ai/scoring.py."""
     skill = Skill(key="recency_probe", name_en="R", name_ru="R", name_kk="R",
                   aliases=["recency probe"])
     db.add(skill)
     db.flush()
-    old = Vacancy(title="old", employer="Old Co", employer_key=employer_key("Old Co"),
-                  date_posted=dt.date.today() - dt.timedelta(days=120),
-                  raw_text="recency probe", relevant=True)
-    db.add(old)
-    db.flush()
-    db.add(VacancySkill(vacancy_id=old.id, skill_id=skill.id, raw_name="recency probe"))
-    db.flush()
+
+    def _add(name, days):
+        v = Vacancy(title=name, employer=f"{name} Co",
+                    employer_key=employer_key(f"{name} Co"),
+                    date_posted=dt.date.today() - dt.timedelta(days=days),
+                    raw_text="recency probe", relevant=True)
+        db.add(v)
+        db.flush()
+        db.add(VacancySkill(vacancy_id=v.id, skill_id=skill.id, raw_name="recency probe"))
+        db.flush()
+
+    # A year-old ad on its own: no recency credit left.
+    _add("ancient", 400)
     assert confidence_for_skill(db, skill, reviews=[]).recency_points == 0.0
 
-    fresh = Vacancy(title="new", employer="New Co", employer_key=employer_key("New Co"),
-                    date_posted=dt.date.today() - dt.timedelta(days=89),
-                    raw_text="recency probe", relevant=True)
-    db.add(fresh)
-    db.flush()
-    db.add(VacancySkill(vacancy_id=fresh.id, skill_id=skill.id, raw_name="recency probe"))
-    db.flush()
-    assert confidence_for_skill(db, skill, reviews=[]).recency_points == 10.0
+    # Four months old: part of the window has elapsed, so part of the points remain.
+    _add("stale", 120)
+    partly = confidence_for_skill(db, skill, reviews=[]).recency_points
+    assert 0.0 < partly < 20.0
+
+    # Inside the 90-day window: full points, and the old ads no longer matter.
+    _add("fresh", 89)
+    assert confidence_for_skill(db, skill, reviews=[]).recency_points == 20.0
     db.rollback()
 
 

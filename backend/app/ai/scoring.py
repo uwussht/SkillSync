@@ -110,15 +110,16 @@ def confidence_for_skill(
     ]
     mentor_points = MENTOR_MAX if confirming_mentors else 0.0
 
+    # Direct evidence is all or nothing: a verified quote that names the skill, or
+    # nothing. An earlier version of this file gave half credit when a skill was only
+    # implied by a vacancy; that inflated confidence for claims with no quote behind
+    # them, which is the opposite of what the evidence rule is for.
     direct = any(
         q.verified and _mentions_skill_literally(q.text, skill_key)
         for v in relevant
         for q in v.quotes
     )
-    implied = bool(relevant) and not direct
-    direct_points = (
-        DIRECT_EVIDENCE_MAX if direct else (DIRECT_EVIDENCE_MAX / 2 if implied else 0.0)
-    )
+    direct_points = DIRECT_EVIDENCE_MAX if direct else 0.0
 
     total = round(employer_points + recency_points + mentor_points + direct_points, 1)
     return ConfidenceBreakdown(
@@ -146,7 +147,14 @@ def match_score(
 
     Skills excluded as "not for this specialty" leave the denominator (the methodist has
     judged they are not part of this programme) but stay visible in the UI with a reason.
-    Skills marked "learned in practice" stay in the denominator and count as not covered.
+
+    "Learned in practice" counts as covered: the methodist has judged that students do
+    acquire the skill on placement, so the programme delivers it even though no module
+    teaches it. Counting it as a gap would nag them about something already settled.
+
+    With no in-demand skills at all the score is 0 and `in_demand_total` is 0. The UI
+    must read that pair as "no demand data yet" rather than printing 0%: a syllabus
+    cannot cover demand that has not been imported.
     """
     accepted_skill_keys = accepted_skill_keys or set()
     in_demand = [
@@ -157,7 +165,8 @@ def match_score(
     covered = [
         g
         for g in in_demand
-        if g.status is GapStatus.COVERED or g.skill_key in accepted_skill_keys
+        if g.status in (GapStatus.COVERED, GapStatus.LEARNED_IN_PRACTICE)
+        or g.skill_key in accepted_skill_keys
     ]
     total = len(in_demand)
     score = round(len(covered) / total * 100, 1) if total else 0.0
