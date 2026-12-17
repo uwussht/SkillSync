@@ -50,6 +50,12 @@ class TaskStatus:
     cache_key: str | None
     cached: bool
     detail: str = ""
+    # True when the deterministic path already covers this work, so the model is
+    # only a fallback and nothing is lost if the answer was never recorded. The
+    # sample syllabi are like this: the parser reads them, so `use_llm=True` never
+    # reaches the model and there is no answer to record. Counting them as required
+    # set a target the recorder cannot hit and `cli demo --check` could never pass.
+    optional: bool = False
 
 
 @dataclass
@@ -68,9 +74,21 @@ class DemoStatus:
         return [t for t in self.tasks if not t.cached]
 
     @property
+    def required(self) -> list[TaskStatus]:
+        return [t for t in self.tasks if not t.optional]
+
+    @property
+    def missing_required(self) -> list[TaskStatus]:
+        return [t for t in self.missing if not t.optional]
+
+    @property
     def ready(self) -> bool:
-        """Can the demo run offline at full strength?"""
-        return bool(self.tasks) and not self.missing
+        """Can the demo run offline at full strength?
+
+        Optional answers do not count: where the deterministic path already does the
+        work, a missing recording costs the demo nothing.
+        """
+        return bool(self.tasks) and not self.missing_required
 
 
 def _vacancy_tasks() -> list[TaskStatus]:
@@ -119,7 +137,9 @@ def _syllabus_tasks() -> list[TaskStatus]:
                 name=f"syllabus {name}",
                 cache_key=key,
                 cached=read_cache(key) is not None,
-                detail="the parser already reads this file without the model",
+                detail="the parser already reads this file; the model is only a "
+                       "fallback for odd layouts, so there is nothing to record",
+                optional=True,
             )
         )
     return statuses

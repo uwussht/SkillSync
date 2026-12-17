@@ -9,7 +9,10 @@ from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 AI_DIR = Path(__file__).resolve().parent
-CACHE_DIR = AI_DIR / "cache"
+# Where recorded answers live. AI_CACHE_DIR lets a rehearsal of the recording write
+# somewhere else, so a dry run against a stub provider cannot leave answers the model
+# never gave in the cache the demo replays.
+CACHE_DIR = Path(os.environ.get("AI_CACHE_DIR") or AI_DIR / "cache")
 DATA_DIR = AI_DIR / "data"
 
 

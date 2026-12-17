@@ -396,18 +396,26 @@ def cmd_demo(args) -> int:
     print(f"  model        : {status.model}")
     print(f"  DEMO_MODE    : {'on' if status.demo_mode else 'off'}")
     print(f"  API key      : {'set' if status.api_key_set else 'NOT SET'}")
-    print(f"  recorded     : {status.recorded} of {len(status.tasks)} answers "
+    print(f"  recorded     : {status.recorded} of {len(status.required)} needed "
           f"({files} files, {size / 1024:.0f} KB)")
     print(f"  offline ready: {'yes' if status.ready else 'no'}\n")
 
-    if status.missing:
-        print(f"  {len(status.missing)} answer(s) not recorded — each falls back to a "
-              "deterministic result, which the UI labels:")
-        for task in status.missing[: args.limit]:
+    optional_missing = [t for t in status.missing if t.optional]
+    if optional_missing:
+        print(f"  {len(optional_missing)} answer(s) are optional and not recorded — "
+              "the deterministic path already does this work:")
+        for task in optional_missing:
+            print(f"    - {task.name}  ({task.detail})")
+        print()
+
+    if status.missing_required:
+        print(f"  {len(status.missing_required)} answer(s) not recorded — each falls "
+              "back to a deterministic result, which the UI labels:")
+        for task in status.missing_required[: args.limit]:
             suffix = f"  ({task.detail})" if task.detail else ""
             print(f"    - {task.name}{suffix}")
-        if len(status.missing) > args.limit:
-            print(f"    … and {len(status.missing) - args.limit} more")
+        if len(status.missing_required) > args.limit:
+            print(f"    … and {len(status.missing_required) - args.limit} more")
         print("\n  record them with:")
         print("    LLM_API_KEY=... .venv/bin/python scripts/record_demo.py\n")
 

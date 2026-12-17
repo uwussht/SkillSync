@@ -39,6 +39,8 @@ def main() -> int:
     from app.ai.demo import cache_size, demo_status
     from app.ai.llm import set_client
 
+    from app.ai.config import CACHE_DIR
+
     settings = get_settings()
     if not settings.llm_api_key:
         print("LLM_API_KEY is not set — nothing can be recorded.\n"
@@ -46,24 +48,42 @@ def main() -> int:
         return 2
     set_client(None)
     print(f"recording with model {settings.llm_model} at {settings.llm_base_url}")
+    print(f"writing to {CACHE_DIR}")
 
     recorded = failed = skipped = 0
     before = demo_status()
     cached_keys = {t.cache_key for t in before.tasks if t.cached}
+
+    def on_disk() -> set[str]:
+        return {p.name for p in CACHE_DIR.glob("*.json")} if CACHE_DIR.exists() else set()
+
+    def wrote(seen_before: set[str]) -> bool:
+        """Did this item actually leave an answer in the cache?
+
+        A pipeline can finish without an error and record nothing - a syllabus that
+        parses structurally never calls the model at all. Counting "no error" as
+        "recorded" let this script report success while the cache stayed empty and
+        `cli demo --check` still failed, with nothing to explain the contradiction.
+        """
+        return bool(on_disk() - seen_before)
 
     if args.only in (None, "vacancies"):
         from app.ai.fixtures import load_sample_vacancies
         from app.ai.pipelines.vacancies import extract_vacancy
 
         for vacancy in load_sample_vacancies():
-            result = extract_vacancy(vacancy)
-            key = result.meta.cache_key
-            if key in cached_keys and not args.force:
+            if any(t.cache_key in cached_keys for t in before.tasks
+                   if t.name.endswith(vacancy.id)) and not args.force:
                 skipped += 1
                 continue
+            seen = on_disk()
+            result = extract_vacancy(vacancy)
             if result.meta.error:
                 failed += 1
                 print(f"  FAILED  {vacancy.id}: {result.meta.error}")
+            elif not wrote(seen):
+                failed += 1
+                print(f"  NOT SAVED  {vacancy.id}: the call left no answer in the cache")
             else:
                 recorded += 1
                 print(f"  ok      {vacancy.id}  {vacancy.employer}")
@@ -77,10 +97,15 @@ def main() -> int:
             path = Path(DEMO_DIR) / name
             if not path.exists():
                 continue
+            seen = on_disk()
             result = parse_syllabus(read_path(path), use_llm=True)
             if result.meta.error:
                 failed += 1
                 print(f"  FAILED  {name}: {result.meta.error}")
+            elif not wrote(seen):
+                # Not a failure: this document parsed without needing the model.
+                skipped += 1
+                print(f"  skipped {name}: parsed structurally, no model call to record")
             else:
                 recorded += 1
                 print(f"  ok      {name}")
@@ -104,6 +129,7 @@ def main() -> int:
         titles = {m.id: m.title for m in syllabus.modules}
 
         for suggestion in suggest_changes(syllabus, gaps):
+            seen = on_disk()
             _, meta, warnings = enrich_suggestion(
                 suggestion,
                 by_skill.get(suggestion.skill_key or ""),
@@ -115,6 +141,9 @@ def main() -> int:
             if meta.error:
                 failed += 1
                 print(f"  FAILED  {suggestion.id}: {meta.error}")
+            elif not wrote(seen):
+                failed += 1
+                print(f"  NOT SAVED  {suggestion.id}: the call left no answer in the cache")
             else:
                 recorded += 1
                 rejected = len([w for w in warnings
@@ -124,8 +153,19 @@ def main() -> int:
 
     files, size = cache_size()
     print(f"\nrecorded {recorded}, skipped {skipped}, failed {failed}")
-    print(f"cache now holds {files} answers ({size / 1024:.0f} KB) in app/ai/cache/")
-    print("commit that directory, then demo with DEMO_MODE=1")
+    print(f"cache now holds {files} answers ({size / 1024:.0f} KB) in {CACHE_DIR}")
+
+    # The script's own summary must not be able to disagree with the readiness
+    # screen the demo is checked against, so ask it rather than claim.
+    after = demo_status()
+    print(f"readiness: {after.recorded} of {len(after.tasks)} answers recorded")
+    if after.missing:
+        print(f"  {len(after.missing)} still missing, first few:")
+        for task in after.missing[:5]:
+            print(f"    - {task.name}")
+        print("  re-run this script, or `cli demo` to see them all")
+    else:
+        print("  offline ready: commit the cache directory and demo with DEMO_MODE=1")
     return 1 if failed else 0
 
 

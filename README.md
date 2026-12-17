@@ -272,6 +272,19 @@ cd backend
 git add app/ai/cache && git commit -m "record AI answers for the demo"
 ```
 
+It is idempotent — an answer already cached is skipped unless you pass `--force` — and
+it counts **answers actually written to the cache**, not calls that returned without an
+error, so its summary cannot disagree with `cli demo --check`. The target is 33, not 35:
+the two sample syllabi parse structurally, so `use_llm=True` never reaches the model and
+there is nothing to record for them. `cli demo` lists those separately as optional.
+
+To rehearse the run without a key, point `LLM_BASE_URL` at your own stub and send the
+answers somewhere harmless:
+
+```bash
+AI_CACHE_DIR=/tmp/rehearsal LLM_API_KEY=stub LLM_BASE_URL=http://127.0.0.1:8765/v1 .venv/bin/python scripts/record_demo.py
+```
+
 On demo day set `DEMO_MODE=1`: recorded answers are replayed with no network.
 Without a key **and** without recordings, extraction falls back to the skill
 dictionary and every result carries an `llm_unavailable` warning — weaker, but

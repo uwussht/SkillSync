@@ -644,9 +644,34 @@ module outside `pipelines/{vacancies,syllabus,enrich}.py` calls `complete_json` 
 `get_client()`, and checks that the status screen counts exactly the groups the recorder
 records.
 
+### Rehearsing the recording found two more defects
+
+The recording itself needs a key, but the *run* can be rehearsed without one: point
+`LLM_BASE_URL` at a stub that answers in the right shape, and `AI_CACHE_DIR` (new) at a
+scratch directory so nothing the model never said can reach the cache the demo replays.
+Doing that before handing the script over turned up two defects that would each have
+cost time on demo day:
+
+1. **The script counted calls that returned without an error, not answers written.**
+   The two sample syllabi parse structurally, so `parse_syllabus(use_llm=True)` never
+   reaches the model — and the script reported `recorded 2, failed 0` while the cache
+   stayed empty and `cli demo --check` still failed, with nothing to explain the
+   contradiction. It now diffs the cache directory around each item, reports
+   `NOT SAVED` when a call leaves nothing behind, and ends by asking `demo_status()`
+   rather than claiming, so its summary cannot disagree with the readiness screen. It
+   also printed a hardcoded `app/ai/cache/` regardless of where it was writing.
+2. **`cli demo --check` could never pass.** Those same two syllabi were counted as
+   required answers, so `recorded` could never reach 35 and `ready` was false forever —
+   a target nobody could hit. `TaskStatus.optional` now marks work the deterministic
+   path already covers; readiness ignores it, and the screen lists it separately. The
+   target is 33.
+
+`TestReadinessIsReachable` pins that: cache every required answer and `ready` becomes
+true; cache only the optional ones and it does not.
+
 ### Still open
 
-Recording the 35 answers, which needs `LLM_API_KEY` — a key cannot be taken in this
+Recording the 33 answers, which needs `LLM_API_KEY` — a key cannot be taken in this
 session, so it is a one-command job for whoever holds it:
 `LLM_API_KEY=... .venv/bin/python scripts/record_demo.py`, then
 `.venv/bin/python -m app.ai.cli demo --check` to confirm, then commit `app/ai/cache/`.
