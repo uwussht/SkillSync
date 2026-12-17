@@ -1,0 +1,83 @@
+# -*- coding: utf-8 -*-
+"""SkillSync API.
+
+AI only suggests; the methodist approves. Every score is computed in code.
+"""
+from __future__ import annotations
+
+import logging
+
+from fastapi import FastAPI, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+
+from .config import settings
+from .db import Base, SessionLocal, engine
+from .routers import (
+    catalog,
+    dashboard,
+    employer_tests,
+    exports,
+    gaps,
+    syllabus,
+    teachers,
+    vacancies,
+    versions,
+)
+from .seed.loader import seed_all
+
+logging.basicConfig(level=logging.INFO)
+log = logging.getLogger("skillsync")
+
+app = FastAPI(
+    title="SkillSync API",
+    version="0.1.0",
+    description=(
+        "Update a college syllabus from real employer demand. "
+        "The AI only suggests - nothing changes without the methodist's approval."
+    ),
+)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+for module in (catalog, syllabus, vacancies, gaps, teachers,
+               employer_tests, exports, dashboard, versions):
+    app.include_router(module.router)
+app.include_router(vacancies.mentors)
+
+
+@app.on_event("startup")
+def on_startup() -> None:
+    Base.metadata.create_all(engine)
+    db = SessionLocal()
+    try:
+        result = seed_all(db)
+        log.info("sample data: %s", result)
+    finally:
+        db.close()
+
+
+@app.exception_handler(Exception)
+async def unhandled(request: Request, exc: Exception) -> JSONResponse:
+    log.exception("unhandled error on %s", request.url.path)
+    return JSONResponse(
+        status_code=500,
+        content={"detail": "Internal error", "error": type(exc).__name__,
+                 "path": request.url.path},
+    )
+
+
+@app.get("/")
+def root() -> dict:
+    return {
+        "name": "SkillSync",
+        "demo_mode": settings.demo_mode,
+        "docs": "/docs",
+        "note": "AI only suggests. Nothing changes without the methodist's approval.",
+    }

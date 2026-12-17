@@ -1,0 +1,168 @@
+# -*- coding: utf-8 -*-
+"""Syllabus upload, extraction review, locking and preview."""
+from __future__ import annotations
+
+import datetime as dt
+
+from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from sqlalchemy.orm import Session
+
+from ..config import settings
+from ..db import get_db
+from ..models import LearningOutcome, Module, Region, Specialty, Syllabus, Topic
+from ..schemas import LockIn, SyllabusConfirm
+from ..serializers import syllabus_dict
+from ..services.extract import parse_syllabus_text, read_upload
+from ..services.versions import ensure_initial_version
+
+router = APIRouter(prefix="/api/syllabi", tags=["syllabus"])
+
+
+def get_syllabus(syllabus_id: int, db: Session) -> Syllabus:
+    s = db.get(Syllabus, syllabus_id)
+    if s is None:
+        raise HTTPException(404, "syllabus not found")
+    return s
+
+
+@router.get("")
+def list_syllabi(db: Session = Depends(get_db)) -> list[dict]:
+    return [syllabus_dict(s, with_modules=False)
+            for s in db.query(Syllabus).order_by(Syllabus.id.desc()).all()]
+
+
+@router.get("/{syllabus_id}")
+def get_one(syllabus_id: int, db: Session = Depends(get_db)) -> dict:
+    return syllabus_dict(get_syllabus(syllabus_id, db))
+
+
+@router.get("/{syllabus_id}/preview")
+def preview(syllabus_id: int, db: Session = Depends(get_db)) -> dict:
+    """Plain-text preview of the uploaded document, shown in the app."""
+    s = get_syllabus(syllabus_id, db)
+    return {"id": s.id, "source_type": s.source_type,
+            "filename": s.source_filename, "text": s.raw_text,
+            "lines": s.raw_text.splitlines()}
+
+
+@router.post("/upload")
+async def upload(
+    file: UploadFile = File(...),
+    region_id: int | None = Form(None),
+    specialty_id: int | None = Form(None),
+    language: str = Form("ru"),
+    db: Session = Depends(get_db),
+) -> dict:
+    """Upload DOCX or text-based PDF. Returns the extraction for review.
+
+    Nothing is analyzed until the methodist confirms the extraction.
+    """
+    data = await file.read()
+    if not data:
+        raise HTTPException(400, "empty file")
+    result = read_upload(file.filename or "", data)
+    if "pdf_has_no_text_layer" in result.warnings:
+        raise HTTPException(
+            422,
+            "This PDF has no text layer (scanned image). Upload a DOCX or a "
+            "text-based PDF.",
+        )
+
+    stored = settings.storage_path / "uploads"
+    stored.mkdir(parents=True, exist_ok=True)
+    stamp = dt.datetime.now().strftime("%Y%m%d-%H%M%S")
+    stored_path = stored / f"{stamp}_{(file.filename or 'syllabus')[:80]}"
+    stored_path.write_bytes(data)
+
+    extracted = parse_syllabus_text(result.text)
+    syl = Syllabus(
+        title=extracted.title or (file.filename or "Учебная программа"),
+        region_id=region_id, specialty_id=specialty_id,
+        source_type=result.kind, source_filename=file.filename,
+        stored_path=str(stored_path), raw_text=result.text,
+        language=language, extraction_confirmed=False, is_sample=False,
+    )
+    db.add(syl)
+    db.flush()
+    for mi, m in enumerate(extracted.modules):
+        module = Module(syllabus_id=syl.id, code=m.code, title=m.title, position=mi,
+                        theory_hours=m.theory_hours, practice_hours=m.practice_hours,
+                        source_quote=m.source_quote)
+        db.add(module)
+        db.flush()
+        for ti, t in enumerate(m.topics):
+            db.add(Topic(module_id=module.id, title=t.title, hours=t.hours, position=ti))
+        for oi, o in enumerate(m.outcomes):
+            db.add(LearningOutcome(module_id=module.id, text=o.text,
+                                   level=o.level, position=oi))
+    db.commit()
+    db.refresh(syl)
+    return {
+        "syllabus": syllabus_dict(syl),
+        "warnings": result.warnings,
+        "needs_confirmation": True,
+        "note": "Проверьте и при необходимости исправьте распознанные данные "
+                "перед анализом.",
+    }
+
+
+@router.post("/{syllabus_id}/confirm")
+def confirm(syllabus_id: int, body: SyllabusConfirm, db: Session = Depends(get_db)) -> dict:
+    """Save the methodist's corrections to the extraction, then lock it in."""
+    syl = get_syllabus(syllabus_id, db)
+    if body.title:
+        syl.title = body.title
+    if body.language:
+        syl.language = body.language
+    if body.region_id is not None:
+        if db.get(Region, body.region_id) is None:
+            raise HTTPException(400, "unknown region")
+        syl.region_id = body.region_id
+    if body.specialty_id is not None:
+        if db.get(Specialty, body.specialty_id) is None:
+            raise HTTPException(400, "unknown specialty")
+        syl.specialty_id = body.specialty_id
+
+    for m in list(syl.modules):
+        db.delete(m)
+    db.flush()
+    for mi, m in enumerate(body.modules):
+        module = Module(syllabus_id=syl.id, code=m.code, title=m.title, position=mi,
+                        theory_hours=m.theory_hours, practice_hours=m.practice_hours,
+                        locked=m.locked)
+        db.add(module)
+        db.flush()
+        for ti, t in enumerate(m.topics):
+            db.add(Topic(module_id=module.id, title=t.title, hours=t.hours,
+                         position=ti, locked=t.locked, skill_key=t.skill_key))
+        for oi, o in enumerate(m.outcomes):
+            db.add(LearningOutcome(module_id=module.id, text=o.text, level=o.level,
+                                   position=oi, locked=o.locked))
+    syl.extraction_confirmed = True
+    db.commit()
+    db.refresh(syl)
+    ensure_initial_version(db, syl, author="methodist")
+    return syllabus_dict(syl)
+
+
+@router.post("/{syllabus_id}/modules/{module_id}/lock")
+def lock_module(syllabus_id: int, module_id: int, body: LockIn,
+                db: Session = Depends(get_db)) -> dict:
+    m = db.get(Module, module_id)
+    if m is None or m.syllabus_id != syllabus_id:
+        raise HTTPException(404, "module not found")
+    m.locked = body.locked
+    db.commit()
+    return {"module_id": m.id, "locked": m.locked}
+
+
+@router.post("/{syllabus_id}/topics/{topic_id}/lock")
+def lock_topic(syllabus_id: int, topic_id: int, body: LockIn,
+               db: Session = Depends(get_db)) -> dict:
+    t = db.get(Topic, topic_id)
+    if t is None:
+        raise HTTPException(404, "topic not found")
+    t.locked = body.locked
+    db.commit()
+    return {"topic_id": t.id, "locked": t.locked,
+            "note": "Закреплённые темы не предлагаются к сокращению."}

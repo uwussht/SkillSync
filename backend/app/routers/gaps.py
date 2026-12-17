@@ -1,0 +1,227 @@
+# -*- coding: utf-8 -*-
+"""Skill gaps, change proposals, approval and scores."""
+from __future__ import annotations
+
+import datetime as dt
+
+from fastapi import APIRouter, Depends, HTTPException
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..models import ChangeProposal, Module, SkillGap, Syllabus
+from ..schemas import (
+    ApproveIn,
+    GapLevelIn,
+    GapStatusIn,
+    ProposalDecisionIn,
+    ProposalEditIn,
+)
+from ..serializers import gap_dict, proposal_dict, version_dict
+from ..services.gaps import analyze, build_evidence
+from ..services.levels import hours_balance
+from ..services.scoring import match_score
+from ..services.versions import apply_accepted
+
+router = APIRouter(prefix="/api/syllabi/{syllabus_id}", tags=["gaps & changes"])
+
+
+def _syllabus(syllabus_id: int, db: Session) -> Syllabus:
+    s = db.get(Syllabus, syllabus_id)
+    if s is None:
+        raise HTTPException(404, "syllabus not found")
+    return s
+
+
+@router.post("/analyze")
+def run_analysis(syllabus_id: int, lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+    s = _syllabus(syllabus_id, db)
+    if not s.extraction_confirmed:
+        raise HTTPException(
+            409, "confirm the extracted syllabus before running the analysis")
+    result = analyze(db, s, language=lang)
+    result["match_score"] = match_score(db, s).as_dict()
+    return result
+
+
+@router.get("/gaps")
+def list_gaps(syllabus_id: int, lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+    s = _syllabus(syllabus_id, db)
+    gaps = db.query(SkillGap).filter(SkillGap.syllabus_id == s.id).all()
+    items = [gap_dict(db, g, lang) for g in gaps]
+    items.sort(key=lambda g: (-g["confidence"]["total"], g["skill"]["key"]))
+    return {
+        "items": items,
+        "match_score": match_score(db, s).as_dict(),
+        "projected_match_score": match_score(db, s, projected=True).as_dict(),
+        "statuses": ["covered", "to_add", "learned_in_practice", "not_for_specialty"],
+    }
+
+
+@router.post("/gaps/{gap_id}/status")
+def set_gap_status(syllabus_id: int, gap_id: int, body: GapStatusIn,
+                   lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+    g = db.get(SkillGap, gap_id)
+    if g is None or g.syllabus_id != syllabus_id:
+        raise HTTPException(404, "gap not found")
+    if body.status in ("not_for_specialty", "learned_in_practice") and not body.reason.strip():
+        raise HTTPException(400, "a reason is required for this status")
+    g.status = body.status
+    g.status_reason = body.reason or g.status_reason
+    g.status_overridden = True
+    db.commit()
+    return gap_dict(db, g, lang)
+
+
+@router.post("/gaps/{gap_id}/level")
+def set_gap_level(syllabus_id: int, gap_id: int, body: GapLevelIn,
+                  lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+    """The methodist picks one of the 3 levels; the AI recommendation stays visible."""
+    g = db.get(SkillGap, gap_id)
+    if g is None or g.syllabus_id != syllabus_id:
+        raise HTTPException(404, "gap not found")
+    g.chosen_level = body.level
+    plan = (g.analysis or {}).get("levels", {}).get(body.level, {})
+    proposal = db.query(ChangeProposal).filter(
+        ChangeProposal.gap_id == g.id, ChangeProposal.status == "pending"
+    ).first()
+    if proposal is not None and plan and not proposal.edited:
+        payload = dict(proposal.payload or {})
+        payload.update({
+            "theory_hours": plan.get("theory_hours", 0),
+            "practice_hours": plan.get("practice_hours", 0),
+            "hours": plan.get("theory_hours", 0) + plan.get("practice_hours", 0),
+            "learning_outcome": plan.get("learning_outcome", ""),
+            "lesson_plan": plan.get("lesson_plan", []),
+            "assessment_task": plan.get("assessment_task", ""),
+            "rubric": plan.get("rubric", []),
+            "adaptations": plan.get("adaptations", []),
+            "warnings": (g.analysis or {}).get("warnings", {}).get(body.level, []),
+        })
+        payload["hours_balance"] = hours_balance(
+            db, db.get(Syllabus, syllabus_id), module_id=proposal.module_id,
+            added_hours=payload["hours"])
+        proposal.payload = payload
+        proposal.level = body.level
+    db.commit()
+    return gap_dict(db, g, lang)
+
+
+@router.get("/gaps/{gap_id}/why")
+def why(syllabus_id: int, gap_id: int, db: Session = Depends(get_db)) -> dict:
+    """quotes -> skill -> missing outcome -> change."""
+    g = db.get(SkillGap, gap_id)
+    if g is None or g.syllabus_id != syllabus_id:
+        raise HTTPException(404, "gap not found")
+    s = _syllabus(syllabus_id, db)
+    evidence = build_evidence(db, s, g.skill)
+    proposals = db.query(ChangeProposal).filter(ChangeProposal.gap_id == g.id).all()
+    evidence["changes"] = [
+        {"id": p.id, "title": p.title, "status": p.status, "level": p.level,
+         "hours": (p.payload or {}).get("hours")}
+        for p in proposals
+    ]
+    return evidence
+
+
+# --------------------------------------------------------------------------- #
+# Proposals
+# --------------------------------------------------------------------------- #
+@router.get("/changes")
+def list_changes(syllabus_id: int, status: str | None = None, lang: str = "ru",
+                 db: Session = Depends(get_db)) -> dict:
+    s = _syllabus(syllabus_id, db)
+    q = db.query(ChangeProposal).filter(ChangeProposal.syllabus_id == s.id)
+    if status:
+        q = q.filter(ChangeProposal.status == status)
+    items = [proposal_dict(db, p, lang) for p in q.order_by(ChangeProposal.id).all()]
+    return {
+        "items": items,
+        "match_score": match_score(db, s).as_dict(),
+        "projected_match_score": match_score(db, s, projected=True).as_dict(),
+        "counts": {
+            "pending": sum(1 for i in items if i["status"] == "pending"),
+            "accepted": sum(1 for i in items if i["status"] == "accepted"),
+            "rejected": sum(1 for i in items if i["status"] == "rejected"),
+        },
+    }
+
+
+@router.post("/changes/{proposal_id}/decision")
+def decide(syllabus_id: int, proposal_id: int, body: ProposalDecisionIn,
+           lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+    """Accept or reject. Accepting does NOT write to the syllabus - the
+    methodist still has to approve the whole set."""
+    p = db.get(ChangeProposal, proposal_id)
+    if p is None or p.syllabus_id != syllabus_id:
+        raise HTTPException(404, "change not found")
+    if p.applied_version_id is not None:
+        raise HTTPException(409, "this change is already applied to a version")
+    p.status = body.status
+    p.decided_by = "methodist"
+    p.decided_at = dt.datetime.now(dt.timezone.utc)
+    if body.note:
+        p.rationale = f"{p.rationale}\n[методист] {body.note}".strip()
+    db.commit()
+    s = _syllabus(syllabus_id, db)
+    return {
+        "change": proposal_dict(db, p, lang),
+        "match_score": match_score(db, s).as_dict(),
+        "projected_match_score": match_score(db, s, projected=True).as_dict(),
+    }
+
+
+@router.patch("/changes/{proposal_id}")
+def edit(syllabus_id: int, proposal_id: int, body: ProposalEditIn,
+         lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+    p = db.get(ChangeProposal, proposal_id)
+    if p is None or p.syllabus_id != syllabus_id:
+        raise HTTPException(404, "change not found")
+    if p.applied_version_id is not None:
+        raise HTTPException(409, "this change is already applied to a version")
+    payload = dict(p.payload or {})
+    data = body.model_dump(exclude_none=True)
+    level = data.pop("level", None)
+    module_id = data.pop("module_id", None)
+    if module_id is not None:
+        m = db.get(Module, module_id)
+        if m is None or m.syllabus_id != syllabus_id:
+            raise HTTPException(400, "unknown module")
+        p.module_id = module_id
+        payload["module_id"] = module_id
+        payload["module_code"] = m.code
+    payload.update(data)
+    if "theory_hours" in data or "practice_hours" in data:
+        payload["hours"] = int(payload.get("theory_hours", 0) or 0) + \
+            int(payload.get("practice_hours", 0) or 0)
+    if level:
+        p.level = level
+    payload["hours_balance"] = hours_balance(
+        db, _syllabus(syllabus_id, db), module_id=p.module_id,
+        added_hours=int(payload.get("hours", 0) or 0))
+    p.payload = payload
+    p.edited = True
+    db.commit()
+    return proposal_dict(db, p, lang)
+
+
+@router.post("/approve")
+def approve(syllabus_id: int, body: ApproveIn, db: Session = Depends(get_db)) -> dict:
+    """Write every accepted change into the syllabus and save a version."""
+    s = _syllabus(syllabus_id, db)
+    try:
+        version = apply_accepted(db, s, author=body.author, reason=body.reason)
+    except ValueError as exc:
+        raise HTTPException(409, str(exc)) from exc
+    return {
+        "version": version_dict(version),
+        "match_score": match_score(db, s).as_dict(),
+    }
+
+
+@router.get("/scores")
+def scores(syllabus_id: int, db: Session = Depends(get_db)) -> dict:
+    s = _syllabus(syllabus_id, db)
+    return {
+        "match_score": match_score(db, s).as_dict(),
+        "projected_match_score": match_score(db, s, projected=True).as_dict(),
+    }

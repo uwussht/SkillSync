@@ -1,0 +1,88 @@
+# -*- coding: utf-8 -*-
+"""Dashboard summary."""
+from __future__ import annotations
+
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
+
+from ..db import get_db
+from ..models import (
+    ChangeProposal,
+    EmployerTest,
+    MentorReview,
+    SkillGap,
+    Syllabus,
+    Teacher,
+    Vacancy,
+)
+from ..services import llm
+from ..services.scoring import (
+    counted_vacancies,
+    in_demand_skill_ids,
+    match_score,
+    test_readiness,
+)
+from ..services.text import employer_key
+
+router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
+
+
+@router.get("")
+def dashboard(syllabus_id: int | None = None, lang: str = "ru",
+              db: Session = Depends(get_db)) -> dict:
+    syllabus = db.get(Syllabus, syllabus_id) if syllabus_id else db.query(Syllabus).first()
+    vacancies = db.query(Vacancy).all()
+    counted = counted_vacancies(db)
+    tests = db.query(EmployerTest).all()
+
+    gaps = []
+    scores = None
+    changes = {"pending": 0, "accepted": 0, "rejected": 0}
+    if syllabus is not None:
+        rows = db.query(SkillGap).filter(SkillGap.syllabus_id == syllabus.id).all()
+        gaps = [
+            {"skill_key": g.skill.key, "skill": g.skill.localized(lang),
+             "status": g.status, "level": g.chosen_level or g.recommended_level}
+            for g in rows
+        ]
+        scores = {
+            "match": match_score(db, syllabus).as_dict(),
+            "projected_match": match_score(db, syllabus, projected=True).as_dict(),
+        }
+        for p in db.query(ChangeProposal).filter(
+                ChangeProposal.syllabus_id == syllabus.id).all():
+            changes[p.status] = changes.get(p.status, 0) + 1
+
+    return {
+        "syllabus": ({"id": syllabus.id, "title": syllabus.title,
+                      "is_sample": syllabus.is_sample,
+                      "region": (syllabus.region.name_en if syllabus.region else None),
+                      "specialty": (syllabus.specialty.name_en if syllabus.specialty else None),
+                      "modules": len(syllabus.modules),
+                      "total_hours": sum(m.total_hours for m in syllabus.modules)}
+                     if syllabus else None),
+        "vacancies": {
+            "total": len(vacancies),
+            "counted": len(counted),
+            "duplicates": sum(1 for v in vacancies if v.duplicate_of_id),
+            "irrelevant": sum(1 for v in vacancies if not v.relevant),
+            "unique_employers": len({employer_key(v.employer) for v in counted}),
+            "samples": sum(1 for v in vacancies if v.is_sample),
+            "inclusivity_flags": sum(len(v.inclusivity_flags or []) for v in vacancies),
+        },
+        "mentor_reviews": db.query(MentorReview).count(),
+        "teachers": db.query(Teacher).count(),
+        "in_demand_skills": len(in_demand_skill_ids(db)),
+        "gaps": gaps,
+        "gap_counts": {
+            s: sum(1 for g in gaps if g["status"] == s)
+            for s in ("covered", "to_add", "learned_in_practice", "not_for_specialty")
+        },
+        "changes": changes,
+        "scores": scores,
+        "employer_tests": [
+            {"id": t.id, "company": t.company, "tasks": len(t.tasks),
+             "readiness": test_readiness(t.tasks).as_dict()} for t in tests
+        ],
+        "ai": llm.status(),
+    }

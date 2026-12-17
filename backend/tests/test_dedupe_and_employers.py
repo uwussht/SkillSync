@@ -1,0 +1,81 @@
+# -*- coding: utf-8 -*-
+"""Deduplication and unique-employer counting."""
+from app.models import Skill, Vacancy
+from app.services.dedupe import duplicate_reason, mark_duplicates
+from app.services.scoring import (
+    counted_vacancies,
+    in_demand_skill_ids,
+    unique_employers_per_skill,
+)
+from app.services.text import employer_key
+
+
+def test_sample_data_has_three_duplicates(seeded, db):
+    rows = db.query(Vacancy).all()
+    assert len(rows) == 25
+    assert sum(1 for v in rows if v.duplicate_of_id) == 3
+    assert sum(1 for v in rows if not v.relevant) == 4
+
+
+def test_duplicates_are_excluded_but_still_visible(seeded, db):
+    dups = db.query(Vacancy).filter(Vacancy.duplicate_of_id.isnot(None)).all()
+    assert dups, "duplicates must stay in the database"
+    for v in dups:
+        assert v.counts_towards_demand is False
+        assert v.duplicate_reason                      # shown to the methodist
+
+
+def test_counted_vacancies_exclude_duplicates_and_irrelevant(seeded, db):
+    assert len(counted_vacancies(db)) == 25 - 3 - 4
+
+
+def test_employer_key_ignores_legal_form_noise():
+    assert employer_key("ТОО «Каспий Инжиниринг»") == employer_key("Каспий Инжиниринг")
+    assert employer_key("Delta Instrumentation LLP") == employer_key("Delta Instrumentation")
+    assert employer_key("ТОО «Атырау Транс»") != employer_key("ТОО «Каспий Инжиниринг»")
+
+
+def test_employers_counted_once_per_employer_not_per_vacancy(seeded, db):
+    skill = db.query(Skill).filter(Skill.key == "plc_diagnostics").one()
+    per_skill = unique_employers_per_skill(db)
+    emps = per_skill[skill.id]
+    supporting = [v for v in counted_vacancies(db)
+                  if any(vs.skill_id == skill.id for vs in v.skills)]
+    # one employer posts two different vacancies for the same skill
+    assert len(supporting) > len(emps)
+    assert len(emps) >= 5
+
+
+def test_in_demand_needs_three_unique_employers(seeded, db):
+    demand = in_demand_skill_ids(db)
+    per_skill = unique_employers_per_skill(db)
+    for sid in demand:
+        assert len(per_skill[sid]) >= 3
+    for sid, emps in per_skill.items():
+        if len(emps) < 3:
+            assert sid not in demand
+
+
+def test_duplicate_reason_requires_same_employer(db):
+    a = Vacancy(title="Инженер КИПиА", employer="ТОО «Альфа»",
+                employer_key=employer_key("ТОО «Альфа»"), raw_text="диагностика ПЛК")
+    b = Vacancy(title="Инженер КИПиА", employer="ТОО «Бета»",
+                employer_key=employer_key("ТОО «Бета»"), raw_text="диагностика ПЛК")
+    assert duplicate_reason(a, b) is None
+
+
+def test_new_import_is_deduped_against_stored_rows(seeded, db):
+    from app.services.vacancy_ingest import ingest
+    row = {
+        "external_id": "atr-1001",
+        "title": "Инженер КИПиА",
+        "employer": "ТОО «Тенгизшевройл-Сервис»",
+        "region": "Atyrau",
+        "date_posted": None,
+        "skills": ["диагностика ПЛК"],
+        "raw_text": "Требования: диагностика и устранение неисправностей ПЛК Siemens S7.",
+    }
+    before = db.query(Vacancy).filter(Vacancy.duplicate_of_id.isnot(None)).count()
+    result = ingest(db, [row], source="json")
+    assert result["duplicates_excluded"] == 1
+    assert db.query(Vacancy).filter(Vacancy.duplicate_of_id.isnot(None)).count() == before + 1
