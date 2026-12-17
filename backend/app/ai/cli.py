@@ -24,7 +24,13 @@ from app.ai.pipelines import (
     analyze_employer_test,
     build_level_options,
     level_summary,
+    apply_suggestions,
+    compare_versions,
+    create_version,
+    diff_syllabi,
     parse_syllabus,
+    restore_version,
+    total_hours,
     recommend_teachers,
     analyze_gaps,
     generate_practice_test,
@@ -316,6 +322,52 @@ def cmd_syllabus(args) -> int:
     return 0
 
 
+def cmd_history(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+    gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+    suggestions = suggest_changes(syllabus, gaps, lang=lang)
+
+    accepted = [
+        s.model_copy(update={"status": SuggestionStatus.ACCEPTED})
+        for s in suggestions
+        if s.skill_key == args.skill
+    ]
+    updated, warnings = apply_suggestions(syllabus, accepted, lang=lang)
+
+    v1 = create_version(syllabus, syllabus, [], author=args.author, number=1, lang=lang,
+                        summary="Исходная версия (загружена методистом).")
+    v2 = create_version(syllabus, updated, accepted, author=args.author, number=2,
+                        lang=lang, match_score=projected_match_score(gaps, accepted))
+
+    print(f"accepted {len(accepted)} suggestion(s) for {args.skill}")
+    for warning in warnings:
+        print(f"  ! {warning.code}: {warning.message}")
+
+    diff = compare_versions(v1, v2, lang=lang)
+    print(f"\n  {diff.from_label} -> {diff.to_label}   "
+          f"hours {diff.hours_before:g} -> {diff.hours_after:g}   {diff.counts}")
+    for entry in diff.entries:
+        delta = f"  ({entry.hours_delta:+g} ч.)" if entry.hours_delta else ""
+        print(f"   [{entry.label}] {entry.target}: "
+              f"{(entry.before or '—')[:40]} -> {(entry.after or '—')[:46]}{delta}")
+
+    print(f"\n  version {v2.number} by {v2.author} at "
+          f"{v2.created_at.strftime('%Y-%m-%d %H:%M')} UTC")
+    print(f"    what : {v2.summary}")
+    print(f"    ids  : {', '.join(v2.applied_suggestion_ids)}")
+    for reason in v2.reasons[:1]:
+        print(f"    why  : {reason}")
+
+    restored, v3 = restore_version(v1, [v1, v2], author=args.author, lang=lang)
+    print(f"\n  {v3.summary}")
+    print(f"    hours back to {total_hours(restored):g}; "
+          f"history keeps {len([v1, v2, v3])} versions (nothing is erased)")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -353,6 +405,11 @@ def main(argv: list[str] | None = None) -> int:
     syllabus.add_argument("--no-llm", action="store_true",
                           help="parser only, no AI assist")
     syllabus.set_defaults(func=cmd_syllabus)
+    history = sub.add_parser("history", help="approve changes, version and compare them")
+    history.add_argument("--skill", default="plc_diagnostics")
+    history.add_argument("--author", default="Методист")
+    history.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    history.set_defaults(func=cmd_history)
     args = parser.parse_args(argv)
     return args.func(args)
 

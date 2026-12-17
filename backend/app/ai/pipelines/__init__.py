@@ -39,3 +39,12 @@ from app.ai.pipelines.syllabus import (  # noqa: F401
     parse_syllabus,
     validate_syllabus,
 )
+from app.ai.pipelines.versions import (  # noqa: F401
+    apply_suggestions,
+    compare_versions,
+    create_version,
+    diff_syllabi,
+    next_number,
+    restore_version,
+    total_hours,
+)

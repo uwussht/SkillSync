@@ -44,6 +44,12 @@ class Coverage(str, Enum):
     NOT = "not_covered"
 
 
+class DiffKind(str, Enum):
+    ADDED = "added"
+    REMOVED = "removed"
+    CHANGED = "changed"
+
+
 class SourceType(str, Enum):
     VACANCY = "vacancy"
     MENTOR_REVIEW = "mentor_review"
@@ -467,6 +473,42 @@ class TeacherRecommendationSet(Base):
     training_note: str = ""
 
 
+# ------------------------------------------------------------------------- diff
+
+
+class DiffEntry(Base):
+    """One difference between two syllabus versions.
+
+    `kind` drives the colour, `label` is the text that must appear beside it: colour
+    alone never carries meaning.
+    """
+
+    kind: DiffKind
+    target: Literal["module", "topic", "outcome", "hours"]
+    module_id: str | None = None
+    module_title: str | None = None
+    item_id: str | None = None
+    title: str = ""
+    before: str | None = None
+    after: str | None = None
+    label: str = ""
+    hours_delta: float = 0
+    locked: bool = False
+
+
+class SyllabusDiff(Base):
+    from_label: str = ""
+    to_label: str = ""
+    entries: list[DiffEntry] = Field(default_factory=list)
+    hours_before: float = 0
+    hours_after: float = 0
+    counts: dict[str, int] = Field(default_factory=dict)
+
+    @property
+    def is_empty(self) -> bool:
+        return not self.entries
+
+
 # ---------------------------------------------------------------------- versions
 
 
@@ -480,6 +522,9 @@ class SyllabusVersion(Base):
     applied_suggestion_ids: list[str] = Field(default_factory=list)
     snapshot: Syllabus | None = None
     match_score: MatchScore | None = None
+    reasons: list[str] = Field(default_factory=list)
+    restored_from: str | None = None
+    hours_total: float = 0
 
 
 # --------------------------------------------------------------------- AI result

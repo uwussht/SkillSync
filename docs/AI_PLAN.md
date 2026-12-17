@@ -214,3 +214,32 @@ container (`soffice --headless --convert-to pdf`).
 
 Status of the steps: 1-9 done. Left: version history support, the DOCX/PDF export
 hand-off, and the DEMO_MODE recording pass.
+
+### Version history (step 8, done)
+
+```python
+from app.ai.pipelines import (
+    apply_suggestions, diff_syllabi, create_version, compare_versions,
+    restore_version, next_number, total_hours,
+)
+
+updated, warnings = apply_suggestions(syllabus, suggestions)   # only ACCEPTED/EDITED
+version = create_version(syllabus, updated, suggestions, author=user, number=n,
+                         match_score=score)
+diff = compare_versions(v1, v2, lang=Lang.RU)                   # every entry has .label
+restored, new_version = restore_version(v1, versions, author=user)
+```
+
+`apply_suggestions` returns a **new** syllabus and never mutates the input, so P1 can
+store the before and after snapshots. Locked topics are never shortened, even as
+compensation — the change still applies and a `topic_locked` warning says the hours were
+not found there.
+
+P3/P4: `DiffEntry.kind` drives the colour and `DiffEntry.label` is the text that must sit
+beside it — colour alone never carries the meaning. `hours_delta` is signed.
+
+Restoring never erases: it writes a new version whose `restored_from` points at the old
+one.
+
+Status of the steps: 1-9 done. Left: the DOCX/PDF export hand-off (P5) and the DEMO_MODE
+recording pass.
