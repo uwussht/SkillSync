@@ -66,7 +66,10 @@ class SkillKind(str, Enum):
     product - "PLC programming in TIA Portal V18" - so part of it survives the
     product. PRODUCT_SPECIFIC is the product and nothing else. COMPANY_INTERNAL
     is one employer's internal procedure, which belongs in that company's own
-    training and not in a public programme at all.
+    training and not in a public programme at all. UNCLEAR is the honest answer
+    for a skill seen once, or one the dictionary does not know: there is not
+    enough evidence to call it anything yet, so it goes on the watch list rather
+    than being guessed into the programme.
 
     The type decides where the skill goes, and it is the one thing here the
     methodist may correct by hand; the score is then recalculated from it.
@@ -77,6 +80,7 @@ class SkillKind(str, Enum):
     MIXED = "mixed"
     PRODUCT_SPECIFIC = "product_specific"
     COMPANY_INTERNAL = "company_internal"
+    UNCLEAR = "unclear"
 
 
 class Route(str, Enum):

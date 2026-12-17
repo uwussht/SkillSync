@@ -178,15 +178,26 @@ def test_below_forty_is_the_watch_list():
     assert stability.recommend(39, "product_specific") == "watch_list"
 
 
-def test_product_specific_or_the_middle_band_is_a_short_course():
+def test_a_changing_skill_is_a_short_course():
+    """The specification's table routes by what the skill is, not by a score band.
+
+    A general skill scoring 40-69 used to become a short course, which is a fifth
+    category the table does not have. A course is now reserved for the "Changing"
+    row: a skill tied to a product or a release, which is what a course can be
+    rewritten for.
+    """
     assert stability.recommend(95, "product_specific") == "short_course"
-    assert stability.recommend(40, "general") == "short_course"
-    assert stability.recommend(69, "general") == "short_course"
+    assert stability.recommend(100, "mixed") == "short_course"
 
 
-def test_seventy_and_above_goes_into_the_syllabus():
+def test_a_stable_skill_goes_into_the_syllabus():
     assert stability.recommend(70, "general") == "syllabus"
-    assert stability.recommend(100, "mixed") == "syllabus"
+    assert stability.recommend(40, "general") == "syllabus"
+
+
+def test_an_unclear_skill_is_only_watched():
+    assert stability.recommend(80, "unclear") == "watch_list"
+    assert stability.recommend(39, "general") == "watch_list"
 
 
 # --------------------------------------------------------------------------- #
@@ -365,3 +376,74 @@ def test_the_weights_are_not_defined_twice(db):
     assert cfg.GENERALITY_MAX == ai_scoring.GENERALITY_MAX
     assert cfg.WATCH_LIST_BELOW == ai_scoring.WATCH_LIST_BELOW
     assert cfg.SYLLABUS_FROM == ai_scoring.SYLLABUS_FROM
+
+
+def test_the_split_reads_the_skill_s_own_quote_not_the_whole_advert(db, seeded):
+    """One advert's product must not be pinned on every skill that advert lists.
+
+    The split first ran on the skill's dictionary label, so the database found a
+    product on no skill at all and recommended no short courses while the CLI
+    recommended two. Reading the advert instead swung it the other way: an advert
+    mentioning TIA Portal V18 anywhere gave that product to electrical drawings,
+    industrial safety and everything else it listed. It is the skill's own verified
+    quote that carries the right wording.
+    """
+    import collections
+
+    from app.models import Skill, SkillClassification
+    from app.services.stability import recalculate
+
+    recalculate(db)
+    db.flush()
+
+    products = {
+        db.get(Skill, row.skill_id).key: row.changing_part
+        for row in db.query(SkillClassification).all() if row.changing_part
+    }
+    assert products.get("plc_programming") == "TIA Portal V18"
+    assert products.get("scada") == "WinCC"
+    # Skills that merely appear in the same adverts must stay general.
+    for key in ("electrical_drawings", "hse_industrial_safety", "hmi",
+                "sensors_actuators", "instrumentation_calibration"):
+        assert key not in products, (key, products.get(key))
+
+    counts = collections.Counter(products.values())
+    assert counts["TIA Portal V18"] == 1, products
+
+
+def test_both_sides_route_the_same_skills_the_same_way(db, seeded):
+    """The screen and the CLI must not disagree about where a skill goes."""
+    from app.ai.demo import SAMPLE_TODAY
+    from app.ai.fixtures import (
+        load_sample_courses, load_sample_mentor_reviews, load_sample_requests,
+        load_sample_syllabus, load_sample_vacancies, sample_region,
+    )
+    from app.ai.pipelines.gaps import analyze_gaps
+    from app.ai.pipelines.mentors import analyze_mentor_reviews
+    from app.ai.pipelines.requests import analyze_requests
+    from app.ai.pipelines.routing import decide_all
+    from app.ai.pipelines.vacancies import analyze_vacancies
+    from app.models import Skill, StabilityScore
+    from app.services.stability import recalculate
+
+    recalculate(db)
+    db.flush()
+    from_db = {
+        db.get(Skill, row.skill_id).key: row.recommendation
+        for row in db.query(StabilityScore).all()
+    }
+
+    vacancies = analyze_vacancies(load_sample_vacancies(),
+                                  region=sample_region()).data["vacancies"]
+    requests = analyze_requests(load_sample_requests()).data["requests"]
+    gaps = analyze_gaps(load_sample_syllabus(), vacancies,
+                        analyze_mentor_reviews(load_sample_mentor_reviews()),
+                        requests=requests, today=SAMPLE_TODAY)
+    decisions = decide_all(gaps, vacancies, requests=requests,
+                           courses=load_sample_courses(), today=SAMPLE_TODAY)
+
+    for decision in decisions:
+        key = decision.gap.skill_key
+        if key not in from_db:
+            continue
+        assert from_db[key] == decision.route.api_value, key

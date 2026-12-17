@@ -726,3 +726,57 @@ Recording the 33 answers, which needs `LLM_API_KEY` — a key cannot be taken in
 session, so it is a one-command job for whoever holds it:
 `LLM_API_KEY=... .venv/bin/python scripts/record_demo.py`, then
 `.venv/bin/python -m app.ai.cli demo --check` to confirm, then commit `app/ai/cache/`.
+
+## 18. Where a skill goes is decided by what kind of skill it is
+
+The table the methodist works from:
+
+| Type | Example | Where it goes |
+|---|---|---|
+| Stable | Reading electrical diagrams, PLC diagnostics | Syllabus |
+| Changing | A specific PLC model or software version | Short course |
+| Company-specific | One company's internal system | Training at that company |
+| Unclear | A new skill seen in one vacancy | Watch list |
+
+This is a different rule from the one the code had. Routing used to read the
+stability **score** and cut it into bands, so a skill could be a short course because
+it scored 58 rather than because anything about it changes. Now `recommend()` reads
+the type first and the score only decides whether the type is known at all:
+
+```python
+ROUTE_BY_KIND = {GENERAL: SYLLABUS, MIXED: COURSE, PRODUCT_SPECIFIC: COURSE,
+                 COMPANY_INTERNAL: COMPANY_TRAINING, UNCLEAR: WATCH_LIST}
+```
+
+`SkillKind.UNCLEAR` is new, and it is the honest answer for the table's fourth row: a
+skill one advert mentions, or one the dictionary cannot place. `is_unclear()` names
+the three ways that happens - fewer than the minimum employers, not enough history to
+score, or a stability score under the watch-list threshold - and `watch_reason()`
+says which one applies, because "stability 40 of 100" is the wrong thing to show
+someone when the real answer is "one employer asked".
+
+The routing this produces on the sample set is the table's own examples: reading
+electrical diagrams and PLC diagnostics in the syllabus (10 skills), TIA Portal V18
+and WinCC as short courses (2), the company's internal reporting system as training
+at that company (1), and pneumatics, commissioning and three others on the watch list.
+
+Two things this turned up:
+
+1. **Section 17's "two reasons for a short course" is gone.** Under the table a course
+   always exists because something concrete moves, so the explanation always names
+   the part that moves - `test_a_course_always_names_the_part_that_moves` holds it to
+   that. A general skill with thin evidence is now a watch-list item, which is what it
+   always was.
+2. **The database and the CLI disagreed, and the database was wrong.** The API routed
+   nothing to a short course at all, because `propose_split` ran on the skill's
+   *dictionary label* - «Программирование ПЛК» splits to `general`, and no product
+   version was ever in front of it. `demanded_wording()` now feeds the split the
+   skill's own verified quotes. Reading the whole advert instead was the obvious fix
+   and the wrong one: one advert naming TIA Portal V18 gave that product to all
+   thirteen skills it listed. It is the quote attached to *this* skill that carries
+   the right wording. `test_both_sides_route_the_same_skills_the_same_way` now fails
+   if the two ever part again.
+
+Russian plurals needed their own function on the way: the reason sentence read
+«10 работодателей работодателей» and then «1 работодателей», so `employers_phrase()`
+holds the three forms and the templates carry no noun of their own.

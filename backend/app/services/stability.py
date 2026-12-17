@@ -238,6 +238,32 @@ def _source_text(db: Session, skill: Skill, since: dt.date) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
+def demanded_wording(db: Session, skill: Skill, since: dt.date,
+                     language: str = "ru") -> str:
+    """The words employers used *about this skill*, which carry the product name.
+
+    The dictionary says "Программирование ПЛК"; the advert says "Siemens TIA Portal
+    V18". Only the second can be split, and the specification's "Changing" row is
+    exactly that - a particular model or software version. Splitting the skill's own
+    label instead meant the database found a product on no skill at all, so the API
+    recommended no short courses while the CLI recommended two.
+
+    It has to be the skill's own quote, not the advert it came from: one advert that
+    mentions TIA Portal V18 anywhere would otherwise pin that product on every skill
+    it lists, from electrical drawings to industrial safety.
+    """
+    name = skill.localized(language) or skill.name_en
+    quotes = [e.quote.strip() for e in _vacancy_mentions(db, skill, since)
+              if e.quote and e.quote.strip()]
+    quotes += [e.quote.strip() for e in _request_mentions(db, skill, since)
+               if e.quote and e.quote.strip()]
+    quotes.sort(key=len, reverse=True)
+    for quote in quotes:
+        if rule_based_split(quote).changing_part:
+            return quote
+    return name
+
+
 def propose_split(db: Session, skill: Skill, *, language: str = "ru",
                   today: dt.date | None = None) -> SkillClassification:
     """Ask for a split, verify its quote, store it. Never overwrites a correction."""
@@ -262,7 +288,7 @@ def propose_split(db: Session, skill: Skill, *, language: str = "ru",
 
     placeholder = "{{" in (answer.stable_part or "")
     if not (answer.stable_part or "").strip() or placeholder:
-        answer = rule_based_split(name)
+        answer = rule_based_split(demanded_wording(db, skill, since, language))
         source_kind = "rules"
 
     quote = (answer.quote or "").strip()

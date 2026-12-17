@@ -64,17 +64,21 @@ class TestItAnswersWithoutAModel:
             e = ex.explain_decision(d, today=SAMPLE_TODAY).data["explanation"]
             assert all(s.quote.verified for s in e.sources), d.gap.skill_key
 
-    def test_the_two_reasons_for_a_course_are_worded_differently(self, decisions):
-        """A product version and unsteady evidence are not the same argument."""
-        versioned, unsteady = [], []
-        for d in decisions:
-            if d.route is not Route.COURSE:
-                continue
+    def test_a_course_always_names_the_part_that_moves(self, decisions):
+        """The specification's "Changing" row is the only road to a short course.
+
+        An earlier rule sent a general skill with middling stability to a course too,
+        which left the sentence with nothing to name: "the ask is tied to Technical
+        English, and versions move" was the result. Routing by type means every
+        course has a product or a release behind it, and the sentence says which.
+        """
+        courses = [d for d in decisions if d.route is Route.COURSE]
+        assert courses, "the sample should produce short courses"
+        for d in courses:
+            assert d.split.changing, d.gap.skill_key
             e = ex.explain_decision(d, today=SAMPLE_TODAY).data["explanation"]
             route = [p.text for p in e.why if p.code == "route"][0]
-            (versioned if d.split.changing else unsteady).append(route)
-        assert versioned and unsteady, "the sample should show both"
-        assert not set(versioned) & set(unsteady)
+            assert d.split.changing in route, (d.gap.skill_key, route)
 
 
 class TestItPredictsNoLifespan:

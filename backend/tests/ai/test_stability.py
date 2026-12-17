@@ -209,24 +209,51 @@ class TestTheBreakdownItself:
 # The route
 # --------------------------------------------------------------------------- #
 class TestTheFourRules:
-    """Applied in the order the specification gives them."""
+    """The specification's table: what the skill IS decides where it goes.
+
+        Stable            reading electrical diagrams, PLC diagnostics  -> syllabus
+        Changing          a particular PLC model or software version    -> short course
+        Company-specific  one company's internal system                 -> that company
+        Unclear           a new skill seen in one vacancy               -> watch list
+
+    An earlier rule read the score first and the type second, so a general skill
+    scoring 40-69 became a short course. That is a fifth category the table does not
+    have, and it put "Technical English" on a course with nothing to name as the part
+    that moves. The score now decides one thing only: whether there is enough
+    evidence to call the skill anything at all.
+    """
 
     def test_a_company_procedure_goes_to_that_company_whatever_it_scores(self):
         assert recommend(100, SkillKind.COMPANY_INTERNAL) is Route.COMPANY_TRAINING
         assert recommend(0, SkillKind.COMPANY_INTERNAL) is Route.COMPANY_TRAINING
 
-    def test_below_forty_is_the_watch_list(self):
+    def test_a_stable_skill_goes_into_the_syllabus(self):
+        assert recommend(SYLLABUS_FROM, SkillKind.GENERAL) is Route.SYLLABUS
+        assert recommend(WATCH_LIST_BELOW, SkillKind.GENERAL) is Route.SYLLABUS
+
+    def test_a_changing_skill_is_a_short_course(self):
+        assert recommend(95, SkillKind.PRODUCT_SPECIFIC) is Route.COURSE
+        assert recommend(100, SkillKind.MIXED) is Route.COURSE
+
+    def test_an_unclear_skill_is_only_watched(self):
+        assert recommend(80, SkillKind.UNCLEAR) is Route.WATCH_LIST
         assert recommend(WATCH_LIST_BELOW - 1, SkillKind.GENERAL) is Route.WATCH_LIST
         assert recommend(0, SkillKind.PRODUCT_SPECIFIC) is Route.WATCH_LIST
 
-    def test_a_product_or_the_middle_band_is_a_short_course(self):
-        assert recommend(95, SkillKind.PRODUCT_SPECIFIC) is Route.COURSE
-        assert recommend(WATCH_LIST_BELOW, SkillKind.GENERAL) is Route.COURSE
-        assert recommend(SYLLABUS_FROM - 1, SkillKind.GENERAL) is Route.COURSE
+    def test_one_vacancy_is_not_enough_to_call_a_skill_anything(self):
+        """The table's own example of "unclear": a new skill seen in one vacancy."""
+        assert recommend(100, SkillKind.GENERAL, employers=1) is Route.WATCH_LIST
+        assert recommend(100, SkillKind.PRODUCT_SPECIFIC, employers=2) is Route.WATCH_LIST
+        assert recommend(100, SkillKind.GENERAL, employers=3) is Route.SYLLABUS
 
-    def test_seventy_and_above_goes_into_the_programme(self):
-        assert recommend(SYLLABUS_FROM, SkillKind.GENERAL) is Route.SYLLABUS
-        assert recommend(100, SkillKind.MIXED) is Route.SYLLABUS
+    def test_too_short_a_history_is_unclear_too(self):
+        assert recommend(100, SkillKind.GENERAL, employers=9,
+                         enough_history=False) is Route.WATCH_LIST
+
+    def test_a_company_procedure_is_answered_before_the_evidence_test(self):
+        """Whose business it is does not depend on how many adverts mention it."""
+        assert recommend(0, SkillKind.COMPANY_INTERNAL,
+                         employers=1) is Route.COMPANY_TRAINING
 
     def test_the_api_spells_a_course_short_course(self):
         assert Route.COURSE.api_value == "short_course"
@@ -245,7 +272,11 @@ class TestTheRoute:
     def test_a_thin_demand_means_watch_and_change_nothing(self):
         d = self.route("программирование ПЛК", spread(1))
         assert d.route is Route.WATCH_LIST
-        assert "40" in d.reason
+        # The sentence names the thin part. It used to quote the stability threshold
+        # whatever the real cause was, so "stability 40 of 100 (the threshold is 40)"
+        # was shown to a methodist whose actual problem was a single employer.
+        assert "1 работодатель" in d.reason
+        assert "3 работодателя" in d.reason
 
     def test_a_stable_in_demand_skill_goes_into_the_syllabus(self):
         requests = [req(f"r{i}", f"ТОО Да {i}", months_back(1), future=FutureNeed.YES)

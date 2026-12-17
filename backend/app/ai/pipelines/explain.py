@@ -44,7 +44,12 @@ from app.ai.schemas import (
     Suggestion,
     Warning_,
 )
-from app.ai.scoring import IN_DEMAND_MIN_EMPLOYERS, SHIFTING_FROM, STABLE_FROM
+from app.ai.scoring import (
+    IN_DEMAND_MIN_EMPLOYERS,
+    SHIFTING_FROM,
+    STABLE_FROM,
+    employers_phrase,
+)
 
 # How soon to look at this skill again, by how steady the demand looks. These are
 # review intervals, not predictions: a volatile skill is re-read sooner because we
@@ -121,10 +126,10 @@ WORDS: dict[Lang, dict[str, str]] = {
         "coverage_ok": "Навык уже встречается в программе — менять нечего, кроме уровня.",
         "confidence": "Уверенность {c} из 100 ({label}): считается в коде по числу работодателей, свежести вакансий, отзывам наставников и прямым цитатам.",
         "stability": "Устойчивость {s} из 100 ({label}): сколько работодателей, сколько месяцев подряд, спрашивают ли о будущем и насколько навык общий.",
-        "route_syllabus": "Навык общий и устойчивый — его место в программе.",
-        "route_course": "Запрос привязан к «{changing}», а версии меняются: короткий курс можно переписать, программу — нет.",
-        "route_course_unsteady": "Спрос есть, но устойчивость {s} из {min} — короткий курс сейчас надёжнее, чем правка программы.",
-        "route_watch": "Пока только наблюдаем: данных на изменение программы не хватает.",
+        "route_syllabus": "Устойчивый навык, не привязанный к продукту — его место в программе.",
+        "route_course": "Навык меняется вместе с «{changing}»: короткий курс можно переписать, когда выйдет новая версия, программу — нет.",
+        "route_course_unsteady": "Навык меняется вместе с продуктом — это короткий курс, а не программа.",
+        "route_watch": "Пока неясно, что это за навык: доказательств на изменение программы не хватает. Наблюдаем.",
         "route_company": "Это внутренний порядок компании — обучение на стороне работодателя.",
         "change_hours": "Добавляется {h} ч.",
         "change_none": "Конкретное изменение ещё не предложено.",
@@ -145,10 +150,10 @@ WORDS: dict[Lang, dict[str, str]] = {
         "coverage_ok": "Дағды бағдарламада бар — деңгейден басқа өзгертетін нәрсе жоқ.",
         "confidence": "Сенімділік 100-ден {c} ({label}): жұмыс берушілер саны, вакансиялардың жаңалығы, тәлімгер пікірлері және тікелей дәйексөздер бойынша кодта есептеледі.",
         "stability": "Тұрақтылық 100-ден {s} ({label}): қанша жұмыс беруші, қатарынан қанша ай, болашақ туралы сұрай ма және дағдының жалпылығы.",
-        "route_syllabus": "Дағды жалпы әрі тұрақты — оның орны бағдарламада.",
-        "route_course": "Сұраныс «{changing}» нұсқасына байланған, ал нұсқалар ауысады: қысқа курсты қайта жазуға болады, бағдарламаны — жоқ.",
-        "route_course_unsteady": "Сұраныс бар, бірақ тұрақтылық {min}-дан {s} — қазір бағдарламаны түзетуден гөрі қысқа курс сенімдірек.",
-        "route_watch": "Әзірге бақылаймыз: бағдарламаны өзгертуге дерек жеткіліксіз.",
+        "route_syllabus": "Өнімге байланбаған тұрақты дағды — оның орны бағдарламада.",
+        "route_course": "Дағды «{changing}» нұсқасымен бірге өзгереді: жаңа нұсқа шыққанда қысқа курсты қайта жазуға болады, бағдарламаны — жоқ.",
+        "route_course_unsteady": "Дағды өніммен бірге өзгереді — бұл қысқа курс, бағдарлама емес.",
+        "route_watch": "Бұл дағдының түрі әзірге белгісіз: бағдарламаны өзгертуге дәлел жеткіліксіз. Бақылаймыз.",
         "route_company": "Бұл компанияның ішкі тәртібі — оқыту жұмыс беруші тарапында.",
         "change_hours": "{h} сағат қосылады.",
         "change_none": "Нақты өзгеріс әлі ұсынылған жоқ.",
@@ -169,10 +174,10 @@ WORDS: dict[Lang, dict[str, str]] = {
         "coverage_ok": "The syllabus already teaches this skill; only the level is in question.",
         "confidence": "Confidence {c} of 100 ({label}), computed in code from the number of employers, how recent the adverts are, mentor reviews and direct quotes.",
         "stability": "Stability {s} of 100 ({label}): how many employers, how many months running, whether anyone asks about the future, and how general the skill is.",
-        "route_syllabus": "The skill is general and steady, so it belongs in the syllabus itself.",
-        "route_course": "The ask is tied to \u201c{changing}\u201d, and versions move: a short course can be rewritten, a syllabus cannot.",
-        "route_course_unsteady": "The demand is real, but stability is {s} against {min} \u2014 a short course is the safer answer for now.",
-        "route_watch": "Watching for now: not enough evidence to change the syllabus.",
+        "route_syllabus": "A stable skill, tied to no product, so it belongs in the syllabus itself.",
+        "route_course": "This skill moves with \u201c{changing}\u201d: a short course can be rewritten when the next release lands, a syllabus cannot.",
+        "route_course_unsteady": "This skill moves with its product, so it is a short course rather than a syllabus change.",
+        "route_watch": "What kind of skill this is is not clear yet: too little evidence to change the syllabus. Watching.",
         "route_company": "This is one company's internal procedure, so the training belongs with the employer.",
         "change_hours": "Adds {h} h.",
         "change_none": "No specific change has been proposed yet.",
@@ -285,8 +290,7 @@ def _points(facts: Facts, words: dict[str, str]) -> list[ExplanationPoint]:
         if facts.changing:
             route_text = words["route_course"].format(changing=facts.changing)
         else:
-            route_text = words["route_course_unsteady"].format(
-                s=facts.stability, min=STABLE_FROM)
+            route_text = words["route_course_unsteady"]
     elif facts.route is Route.COMPANY_TRAINING:
         route_text = words["route_company"]
     else:
