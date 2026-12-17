@@ -35,7 +35,10 @@ class AISettings(BaseSettings):
     llm_temperature: float = Field(default=0.1, alias="LLM_TEMPERATURE")
 
     # DEMO_MODE replays recorded responses so the demo works with no network.
-    demo_mode: bool = Field(default=False, alias="DEMO_MODE")
+    # True, to match app/config.py. The two layers read the same DEMO_MODE, so a
+    # .env makes them agree - but with no .env they used to disagree, this layer
+    # calling the model while the API replayed its demo answers.
+    demo_mode: bool = Field(default=True, alias="DEMO_MODE")
     ai_record: bool = Field(default=False, alias="AI_RECORD")
 
     default_lang: str = Field(default="ru", alias="DEFAULT_LANG")

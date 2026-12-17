@@ -63,6 +63,25 @@ def cmd_doctor(_args) -> int:
     print(f"  live calls   : {'yes' if s.enabled else 'no (cache / dictionary fallback)'}")
     print(f"  skills known : {len(registry.skills)}")
     print(f"  sample ads   : {len(load_sample_vacancies())}")
+
+    # There are two LLM clients: this layer's, and the API's own in
+    # app/services/llm.py, which serves lesson plans, practice tests and skill
+    # splits from app/seed/demo_ai/. They read the same LLM_* variables but keep
+    # separate caches, so one key configured and one not is a state worth seeing
+    # in one place rather than discovering on demo day.
+    try:
+        from app.services.llm import status as api_status
+    except Exception as exc:                      # pragma: no cover - import guard
+        print(f"\n  API layer    : could not be read ({exc})")
+        return 0
+    api = api_status()
+    print("\nSkillSync API layer (app/services/llm.py)")
+    print(f"  provider     : {api['provider']}")
+    print(f"  model        : {api['model'] or '(DEMO_MODE: no model)'}")
+    print(f"  api key      : {'set' if api['api_key_configured'] else 'NOT SET'}")
+    print(f"  DEMO_MODE    : {'on' if api['demo_mode'] else 'off'}")
+    print(f"  demo answers : {len(api['cached_tasks'])} "
+          f"({', '.join(api['cached_tasks'])})")
     return 0
 
 

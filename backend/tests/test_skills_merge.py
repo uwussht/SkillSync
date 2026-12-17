@@ -146,3 +146,26 @@ def test_the_demand_count_agrees_for_every_labelled_skill(seeded, db):
 
     for key in sorted(set(from_db) | set(from_ai)):
         assert from_db.get(key, 0) == len(from_ai.get(key, ())), key
+
+
+def test_every_demo_answer_still_matches_a_live_skill_key(seeded, db):
+    """The API's demo answers are keyed by skill key, which the merge renamed.
+
+    `app/seed/demo_ai/lesson_plan__<key>.json` is looked up by the skill's key, so
+    renaming "technical_english" to "english_technical" in the vocabulary merge left
+    a hand-written lesson plan in the repo that nothing could ever find: the screen
+    silently showed the generic default instead. `skill_split__tia_portal_v18.json`
+    was orphaned the same way when that key was dropped.
+    """
+    import pathlib
+
+    from app.models import Skill
+
+    demo_dir = pathlib.Path(__file__).resolve().parents[1] / "app" / "seed" / "demo_ai"
+    keys = {s.key for s in db.query(Skill).all()}
+    orphans = []
+    for path in sorted(demo_dir.glob("*.json")):
+        task, _, suffix = path.stem.partition("__")
+        if suffix and suffix != "default" and suffix not in keys:
+            orphans.append(path.name)
+    assert orphans == [], f"demo answers nothing can reach: {orphans}"

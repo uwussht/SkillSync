@@ -311,3 +311,31 @@ class TestReadinessIsReachable:
             if task.optional:
                 write_cache(task.cache_key, {"stub": True})
         assert not demo_status().ready
+
+
+class TestBothLayersAgree:
+    """Two LLM clients read the same LLM_* variables; they must not disagree.
+
+    app/services/llm.py serves the API's lesson plans, practice tests and skill
+    splits from app/seed/demo_ai/; app/ai/llm.py serves this layer from
+    app/ai/cache/. With no .env their DEMO_MODE defaults differed - this layer
+    would call the model while the API replayed recorded answers, which on demo day
+    reads as "the AI works on one screen and not the other".
+    """
+
+    def test_the_demo_mode_default_is_the_same_on_both_sides(self):
+        from app.ai.config import AISettings
+        from app.config import Settings
+
+        assert AISettings.model_fields["demo_mode"].default is True
+        assert Settings.model_fields["demo_mode"].default is True
+
+    def test_both_read_the_same_variable_names(self, monkeypatch):
+        from app.ai.config import AISettings
+        from app.config import Settings
+
+        for name in ("llm_api_key", "llm_base_url", "llm_model", "demo_mode"):
+            ai_field = AISettings.model_fields[name]
+            alias = ai_field.alias or name.upper()
+            assert alias.lower() == name, (name, alias)
+            assert name in Settings.model_fields, name
