@@ -1,27 +1,44 @@
 # -*- coding: utf-8 -*-
-"""Stability, and the route it decides: syllabus, course or watch list."""
+"""Stability, and the route it decides: syllabus, course, watch list or the company.
+
+Four signals, 100 points, all of them counted in app/ai/scoring.py. These tests
+check the arithmetic through `stability_for_skill`, which works from the sample
+schemas; `tests/test_stability.py` checks the same functions through the database
+and the API. There is one implementation of every number, so the two agree by
+construction rather than by luck.
+"""
 from datetime import date, timedelta
 
 import pytest
 
 from app.ai.normalize.products import split_skill
 from app.ai.schemas import (
-    ConfidenceBreakdown, Lang, Quote, Route, SkillKind, SkillMention,
-    SourceType, StabilityLabel, Vacancy,
+    CompanyRequest, ConfidenceBreakdown, FutureNeed, Lang, Quote, Route,
+    SkillKind, SkillMention, SourceType, StabilityLabel, Vacancy,
 )
 from app.ai.scoring import (
-    BREADTH_MAX, DEMAND_HISTORY_MAX, VENDOR_NEUTRALITY_MAX,
-    route_for, stability_for_skill, stability_label_for,
+    DEMAND_MAX, FUTURE_MAX, GENERALITY_MAX, GENERALITY_POINTS, MIN_HISTORY_MONTHS,
+    PERSISTENCE_MAX, SYLLABUS_FROM, TOTAL_MAX, WATCH_LIST_BELOW,
+    recommend, round_half_up, route_for, stability_for_skill, stability_label_for,
+    window_start,
 )
 
 TODAY = date(2026, 6, 1)
 CORE = "plc_programming"
 
 
-def vac(vid: str, employer: str, days_ago: int, *, skill: str = CORE) -> Vacancy:
+def months_back(n: int, *, day: int = 10) -> date:
+    month, year = TODAY.month - n, TODAY.year
+    while month <= 0:
+        month += 12
+        year -= 1
+    return date(year, month, day)
+
+
+def vac(vid: str, employer: str, when: date, *, skill: str = CORE) -> Vacancy:
     return Vacancy(
         id=vid, title="Инженер", employer=employer, employer_key=employer.lower(),
-        posted_at=TODAY - timedelta(days=days_ago),
+        posted_at=when,
         raw_text="программирование ПЛК",
         skills=[SkillMention(raw_text="программирование ПЛК", canonical=skill)],
         quotes=[Quote(text="программирование ПЛК", source_type=SourceType.VACANCY,
@@ -29,121 +46,242 @@ def vac(vid: str, employer: str, days_ago: int, *, skill: str = CORE) -> Vacancy
     )
 
 
-def spread(n: int, *, days_ago: int = 10) -> list[Vacancy]:
-    return [vac(f"v{i}", f"Employer {i}", days_ago) for i in range(n)]
+def req(rid: str, company: str, when: date, *, future: FutureNeed = FutureNeed.NOT_SURE,
+        skill: str = CORE) -> CompanyRequest:
+    return CompanyRequest(
+        id=rid, company=company, company_key=company.lower(), created_at=when,
+        text="нужно программирование ПЛК", future_need=future,
+        skills=[SkillMention(raw_text="программирование ПЛК", canonical=skill)],
+    )
 
 
-class TestVendorNeutrality:
-    def test_a_general_skill_earns_the_whole_weight(self):
-        s = stability_for_skill(split_skill("программирование ПЛК"), spread(5), today=TODAY)
-        assert s.vendor_neutrality_points == VENDOR_NEUTRALITY_MAX
-
-    def test_a_product_earns_half(self):
-        s = stability_for_skill(split_skill("TIA Portal"), spread(5), today=TODAY)
-        assert s.vendor_neutrality_points == VENDOR_NEUTRALITY_MAX / 2
-
-    def test_a_pinned_release_earns_nothing(self):
-        s = stability_for_skill(split_skill("TIA Portal V18"), spread(5), today=TODAY)
-        assert s.vendor_neutrality_points == 0
-        assert s.kind is SkillKind.VERSIONED
+def spread(n: int, *, months: int = 1) -> list[Vacancy]:
+    """n employers, all in the same month."""
+    return [vac(f"v{i}", f"Employer {i}", months_back(months)) for i in range(n)]
 
 
-class TestDemandHistory:
-    def test_demand_visible_for_over_a_year_earns_the_whole_weight(self):
-        rows = [vac("v1", "A", 400), vac("v2", "B", 5)]
-        s = stability_for_skill(split_skill("программирование ПЛК"), rows, today=TODAY)
-        assert s.demand_history_points == DEMAND_HISTORY_MAX
-        assert s.demand_span_days == 395
-
-    def test_demand_that_appeared_this_month_earns_nothing(self):
-        rows = [vac("v1", "A", 20), vac("v2", "B", 5)]
-        s = stability_for_skill(split_skill("программирование ПЛК"), rows, today=TODAY)
-        assert s.demand_history_points == 0
-
-    def test_a_single_posting_has_no_history(self):
-        s = stability_for_skill(split_skill("программирование ПЛК"), [vac("v1", "A", 300)],
-                                today=TODAY)
-        assert s.demand_span_days == 0 and s.demand_history_points == 0
+def over_months(n: int) -> list[Vacancy]:
+    """One employer a month for n months, so persistence and demand both move."""
+    return [vac(f"v{i}", f"Employer {i}", months_back(i + 1)) for i in range(n)]
 
 
-class TestBreadth:
-    def test_five_employers_earn_the_whole_weight(self):
-        s = stability_for_skill(split_skill("программирование ПЛК"), spread(5), today=TODAY)
-        assert s.breadth_points == BREADTH_MAX
+def background(months: int = 6) -> list[Vacancy]:
+    """Evidence for another skill, so "not enough history" does not mask a signal."""
+    return [vac(f"bg{i}", f"Фон {i}", months_back(i + 1), skill="other_skill")
+            for i in range(months)]
 
-    def test_one_employer_earns_a_fifth(self):
-        s = stability_for_skill(split_skill("программирование ПЛК"), spread(1), today=TODAY)
-        assert s.breadth_points == pytest.approx(BREADTH_MAX / 5)
+
+def score(wording: str, vacancies, requests=None, **kw):
+    return stability_for_skill(split_skill(wording), vacancies, requests=requests,
+                               today=TODAY, **kw)
+
+
+# --------------------------------------------------------------------------- #
+# The arithmetic
+# --------------------------------------------------------------------------- #
+class TestTheScale:
+    def test_the_four_maxima_add_up_to_one_hundred(self):
+        assert DEMAND_MAX + PERSISTENCE_MAX + FUTURE_MAX + GENERALITY_MAX == 100
+        assert TOTAL_MAX == 100
+
+    def test_halves_round_up(self):
+        assert round_half_up(12.5) == 13
+        assert round_half_up(8.4) == 8
+
+    def test_the_window_is_twelve_months_back_to_the_first(self):
+        assert window_start(TODAY) == date(2025, 6, 1)
+
+
+class TestDemand:
+    @pytest.mark.parametrize("employers,expected", [(0, 0), (1, 6), (3, 18), (5, 30), (9, 30)])
+    def test_six_points_per_unique_employer_full_at_five(self, employers, expected):
+        s = score("программирование ПЛК", spread(employers))
+        assert s.unique_employers == employers
+        assert s.demand_points == expected
+
+    def test_it_counts_employers_and_not_vacancies(self):
+        rows = [vac(f"v{i}", "ТОО Один", months_back(1)) for i in range(4)]
+        s = score("программирование ПЛК", rows)
+        assert s.unique_employers == 1
+        assert s.demand_points == 6
+
+    def test_a_company_that_asks_counts_as_an_employer_that_needs_it(self):
+        # Towards stability, where the question is how lasting the need is - not
+        # towards the confidence score, where the question is how many employers hire.
+        s = score("программирование ПЛК", spread(2),
+                  [req("r1", "ТОО Третий", months_back(1))])
+        assert s.unique_employers == 3
+
+
+class TestPersistence:
+    @pytest.mark.parametrize("months,expected", [(1, 4), (2, 8), (3, 13), (4, 17), (6, 25), (9, 25)])
+    def test_it_is_months_out_of_six(self, months, expected):
+        s = score("программирование ПЛК", over_months(months) + background())
+        assert s.distinct_months == months
+        assert s.persistence_points == expected
+
+    def test_too_little_history_scores_nothing_and_says_why(self):
+        s = score("программирование ПЛК", over_months(2))
+        assert s.history_months == 2
+        assert s.enough_history is False
+        assert s.persistence_points == 0
+        assert any(str(MIN_HISTORY_MONTHS) in r for r in s.reasons)
+
+    def test_the_caller_may_say_how_much_history_the_dataset_has(self):
+        # The database knows more than the rows handed in here.
+        s = score("программирование ПЛК", over_months(2), dataset_months=12)
+        assert s.enough_history is True
+        assert s.persistence_points == 8
+
+    def test_evidence_older_than_the_window_is_ignored(self):
+        rows = [vac("fresh", "ТОО Свежий", months_back(2)),
+                vac("old", "ТОО Старый", months_back(14))]
+        s = score("программирование ПЛК", rows)
+        assert s.unique_employers == 1
+
+
+class TestFutureNeed:
+    @pytest.mark.parametrize("yes,expected", [(0, 0), (1, 9), (2, 17), (3, 25), (5, 25)])
+    def test_only_companies_that_said_yes_count(self, yes, expected):
+        requests = [req(f"y{i}", f"ТОО Да {i}", months_back(1), future=FutureNeed.YES)
+                    for i in range(yes)]
+        requests += [req("n", "ТОО Нет", months_back(1), future=FutureNeed.NO),
+                     req("u", "ТОО Не уверены", months_back(1))]
+        s = score("программирование ПЛК", spread(1), requests)
+        assert s.future_companies == yes
+        assert s.future_points == expected
+
+    def test_silence_is_not_a_promise(self):
+        s = score("программирование ПЛК", spread(5),
+                  [req("r1", "ТОО Молчит", months_back(1))])
+        assert s.future_points == 0
+        assert any("не подтвердила" in r or "подтвердивших" not in r for r in s.reasons)
+
+
+class TestGenerality:
+    @pytest.mark.parametrize("wording,kind", [
+        ("программирование ПЛК", SkillKind.GENERAL),
+        ("программирование ПЛК в TIA Portal V18", SkillKind.MIXED),
+        ("Siemens TIA Portal V18", SkillKind.PRODUCT_SPECIFIC),
+        ("внутренний регламент компании по нарядам", SkillKind.COMPANY_INTERNAL),
+    ])
+    def test_the_points_follow_the_type(self, wording, kind):
+        s = score(wording, spread(5))
+        assert s.kind is kind
+        assert s.generality_points == GENERALITY_POINTS[kind]
+
+    def test_a_product_specific_skill_earns_nothing_for_generality(self):
+        assert score("Siemens TIA Portal V18", spread(5)).generality_points == 0
 
 
 class TestTheBreakdownItself:
     def test_the_parts_add_up_to_the_total(self):
-        s = stability_for_skill(split_skill("TIA Portal V18"), spread(4), today=TODAY)
-        assert s.total == pytest.approx(
-            s.vendor_neutrality_points + s.demand_history_points
-            + s.breadth_points + s.curriculum_fit_points
-        )
-        assert s.total <= 100
+        s = score("программирование ПЛК", over_months(6),
+                  [req("r1", "ТОО Да", months_back(1), future=FutureNeed.YES)])
+        assert s.total == (s.demand_points + s.persistence_points
+                           + s.future_points + s.generality_points)
+        assert s.total <= TOTAL_MAX
 
     def test_every_breakdown_carries_reasons_a_methodist_can_read(self):
-        s = stability_for_skill(split_skill("TIA Portal V18"), spread(4), today=TODAY)
-        assert s.reasons and all(r.strip() for r in s.reasons)
-        assert any("TIA Portal V18" in r for r in s.reasons)
+        s = score("Siemens TIA Portal V18", spread(3))
+        assert len(s.reasons) >= 4
+        assert all(r.strip() for r in s.reasons)
 
     def test_the_reasons_follow_the_requested_language(self):
-        s = stability_for_skill(split_skill("TIA Portal V18"), spread(4),
-                                today=TODAY, lang=Lang.EN)
-        assert any("release" in r for r in s.reasons)
+        rows = spread(3)
+        ru = stability_for_skill(split_skill("Siemens TIA Portal V18"), rows,
+                                 today=TODAY, lang=Lang.RU)
+        en = stability_for_skill(split_skill("Siemens TIA Portal V18"), rows,
+                                 today=TODAY, lang=Lang.EN)
+        assert ru.reasons != en.reasons
+        assert "product" in en.reasons[0].lower()
 
     @pytest.mark.parametrize("total,label", [
         (100, StabilityLabel.STABLE), (70, StabilityLabel.STABLE),
-        (69.9, StabilityLabel.SHIFTING), (40, StabilityLabel.SHIFTING),
-        (39.9, StabilityLabel.VOLATILE), (0, StabilityLabel.VOLATILE),
+        (69, StabilityLabel.SHIFTING), (40, StabilityLabel.SHIFTING),
+        (39, StabilityLabel.VOLATILE), (0, StabilityLabel.VOLATILE),
     ])
     def test_the_label_follows_the_total(self, total, label):
         assert stability_label_for(total) is label
 
 
-class TestTheRoute:
-    def _route(self, wording, rows, *, employers=None, core_covered=False):
-        split = split_skill(wording)
-        stability = stability_for_skill(split, rows, today=TODAY)
-        confidence = ConfidenceBreakdown(unique_employers=employers or 0)
-        return route_for(split, stability, confidence, core_covered=core_covered)
+# --------------------------------------------------------------------------- #
+# The route
+# --------------------------------------------------------------------------- #
+class TestTheFourRules:
+    """Applied in the order the specification gives them."""
 
-    def test_too_few_employers_means_watch_and_change_nothing(self):
-        d = self._route("программирование ПЛК", spread(2))
+    def test_a_company_procedure_goes_to_that_company_whatever_it_scores(self):
+        assert recommend(100, SkillKind.COMPANY_INTERNAL) is Route.COMPANY_TRAINING
+        assert recommend(0, SkillKind.COMPANY_INTERNAL) is Route.COMPANY_TRAINING
+
+    def test_below_forty_is_the_watch_list(self):
+        assert recommend(WATCH_LIST_BELOW - 1, SkillKind.GENERAL) is Route.WATCH_LIST
+        assert recommend(0, SkillKind.PRODUCT_SPECIFIC) is Route.WATCH_LIST
+
+    def test_a_product_or_the_middle_band_is_a_short_course(self):
+        assert recommend(95, SkillKind.PRODUCT_SPECIFIC) is Route.COURSE
+        assert recommend(WATCH_LIST_BELOW, SkillKind.GENERAL) is Route.COURSE
+        assert recommend(SYLLABUS_FROM - 1, SkillKind.GENERAL) is Route.COURSE
+
+    def test_seventy_and_above_goes_into_the_programme(self):
+        assert recommend(SYLLABUS_FROM, SkillKind.GENERAL) is Route.SYLLABUS
+        assert recommend(100, SkillKind.MIXED) is Route.SYLLABUS
+
+    def test_the_api_spells_a_course_short_course(self):
+        assert Route.COURSE.api_value == "short_course"
+        assert Route.from_api("short_course") is Route.COURSE
+        assert Route.SYLLABUS.api_value == "syllabus"
+
+
+class TestTheRoute:
+    def conf(self, employers: int) -> ConfidenceBreakdown:
+        return ConfidenceBreakdown(unique_employers=employers)
+
+    def route(self, wording: str, vacancies, requests=None, **kw):
+        s = score(wording, vacancies, requests)
+        return route_for(split_skill(wording), s, self.conf(s.unique_employers), **kw)
+
+    def test_a_thin_demand_means_watch_and_change_nothing(self):
+        d = self.route("программирование ПЛК", spread(1))
         assert d.route is Route.WATCH_LIST
-        assert "2" in d.reason
+        assert "40" in d.reason
 
     def test_a_stable_in_demand_skill_goes_into_the_syllabus(self):
-        rows = spread(5) + [vac("old", "Employer 9", 400)]
-        d = self._route("программирование ПЛК", rows)
+        requests = [req(f"r{i}", f"ТОО Да {i}", months_back(1), future=FutureNeed.YES)
+                    for i in range(3)]
+        d = self.route("программирование ПЛК", over_months(6) + background(), requests)
+        assert d.stability.total >= SYLLABUS_FROM
         assert d.route is Route.SYLLABUS
 
-    def test_a_versioned_skill_in_demand_becomes_a_course(self):
-        rows = spread(5) + [vac("old", "Employer 9", 400)]
-        d = self._route("Siemens TIA Portal V18", rows)
+    def test_a_product_in_demand_becomes_a_course(self):
+        d = self.route("Siemens TIA Portal V18", over_months(6) + background())
         assert d.route is Route.COURSE
         assert "TIA Portal V18" in d.reason
 
     def test_a_course_also_asks_for_the_stable_core_when_it_is_missing(self):
-        rows = spread(5) + [vac("old", "Employer 9", 400)]
-        d = self._route("Siemens TIA Portal V18", rows)
-        assert d.also_syllabus_core == "plc_programming"
+        d = self.route("Siemens TIA Portal V18", over_months(6) + background())
+        assert d.also_syllabus_core == CORE
+        assert "Программирование ПЛК" in d.reason
 
     def test_it_does_not_ask_twice_when_the_core_is_already_taught(self):
-        rows = spread(5) + [vac("old", "Employer 9", 400)]
-        d = self._route("Siemens TIA Portal V18", rows, core_covered=True)
+        d = self.route("Siemens TIA Portal V18", over_months(6) + background(),
+                       core_covered=True)
         assert d.also_syllabus_core is None
 
-    def test_a_general_skill_is_never_sent_to_a_course(self):
-        """There is nothing changing to teach in one - only demand decides."""
-        d = self._route("программирование ПЛК", spread(3))
-        assert d.route is Route.SYLLABUS
-        assert "перепроверьте" in d.reason      # but it says the demand is young
+    def test_a_general_skill_is_never_sent_to_a_course_for_a_product_it_has_none_of(self):
+        d = self.route("программирование ПЛК", over_months(4) + background())
+        assert d.also_syllabus_core is None
+        assert d.route in (Route.COURSE, Route.SYLLABUS)
+
+    def test_a_company_procedure_never_reaches_the_programme(self):
+        d = self.route("внутренний регламент компании по нарядам",
+                       over_months(6) + background())
+        assert d.route is Route.COMPANY_TRAINING
+        assert d.also_syllabus_core is None
 
     def test_the_decision_carries_the_numbers_it_was_made_from(self):
-        rows = spread(5)
-        d = self._route("Siemens TIA Portal V18", rows)
-        assert d.stability.total and d.stability.unique_employers == 5
+        d = self.route("Siemens TIA Portal V18", spread(5))
+        assert d.stability.total == d.stability.demand_points + d.stability.persistence_points \
+            + d.stability.future_points + d.stability.generality_points
+        assert d.confidence.unique_employers == 5

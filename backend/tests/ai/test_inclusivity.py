@@ -111,3 +111,60 @@ class TestProtectedAttributesGuard:
             assert protected_attributes_in(
                 f"{suggestion.title} {suggestion.rationale}"
             ) == []
+
+
+class TestOneListForBothSides:
+    """The importer, the API and the AI pipelines flag the same requirements.
+
+    Two lists existed, and each held categories the other missed. These tests pin
+    the union, so a category cannot quietly go missing from one side again.
+    """
+
+    def test_every_category_has_a_code_and_an_explanation(self):
+        from app.ai.pipelines.inclusivity import (
+            _EXPLANATIONS, _PATTERNS, FLAG_CODES,
+        )
+
+        for category, _pattern, key in _PATTERNS:
+            assert category in FLAG_CODES, category
+            assert key in _EXPLANATIONS, key
+            assert set(_EXPLANATIONS[key]) == {Lang.RU, Lang.KK, Lang.EN}, key
+
+    @pytest.mark.parametrize("text,code", [
+        ("Требования: возраст до 35 лет.", "age_limit"),
+        ("Только мужчины.", "gender_requirement"),
+        ("Приятная внешность обязательна.", "appearance_requirement"),
+        ("Медицинских противопоказаний нет.", "health_requirement"),
+        ("Национальность указывать обязательно.", "nationality_requirement"),
+        ("Инвалидам предоставляется квота.", "disability_mention"),
+        ("Семейное положение: не женат.", "marital_status"),
+        ("Наличие личного автомобиля.", "own_car_requirement"),
+    ])
+    def test_the_union_of_both_lists_is_covered(self, text, code):
+        from app.services.inclusivity import scan_text
+
+        assert code in {f["code"] for f in scan_text(text)}
+
+    def test_an_ordinary_technical_requirement_is_not_flagged(self):
+        from app.services.inclusivity import scan_text
+
+        assert scan_text("Требуется опыт работы с ПЛК Siemens и знание Modbus.") == []
+
+    def test_both_sides_agree_on_what_a_vacancy_contains(self):
+        """The database side and the schema side read one text the same way."""
+        from app.ai.pipelines.inclusivity import find_exclusionary_requirements
+        from app.services.inclusivity import scan_text
+
+        text = ("Инженер КИПиА. Требования: возраст до 35 лет, только мужчины, "
+                "приятная внешность.")
+        from_db_side = {f["category"] for f in scan_text(text)}
+        from_schemas = {f.category for f in find_exclusionary_requirements(text, "v1")}
+        assert from_schemas <= from_db_side
+        assert {"age", "gender", "appearance"} <= from_db_side
+
+    def test_a_flag_never_rejects_anything_it_only_asks(self):
+        from app.services.inclusivity import scan_text
+
+        for flag in scan_text("Требования: возраст до 35 лет, только мужчины."):
+            assert flag["needs_human_review"] is True
+            assert flag["explanation"].strip()

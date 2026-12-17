@@ -76,6 +76,19 @@ class ProductRegistry:
             for s in payload.get("standards", [])
         ]
         self.vendors = {normalize_text(p.vendor) for p in self.products if p.vendor}
+        self.internal_markers = tuple(
+            normalize_text(m) for m in payload.get("internal_markers", [])
+        )
+
+    def looks_internal(self, text: str) -> bool:
+        """One company's own procedure, in any of the three languages.
+
+        A wording like "внутренний регламент компании" names nothing the college
+        could teach to a class; it belongs in that employer's own training. The
+        methodist can correct the type, and the score follows the correction.
+        """
+        hay = normalize_text(text)
+        return any(marker and marker in hay for marker in self.internal_markers)
 
     def find_product(self, text: str) -> tuple[Product, str] | None:
         """The longest product alias contained in the text, with that alias."""
@@ -142,6 +155,19 @@ def _strip(text: str, *parts: str) -> str:
     return re.sub(r"\s+", " ", out).strip()
 
 
+def _names_a_skill_too(leftover: str, detail: str | None) -> bool:
+    """Is there a skill left in the wording once the product and its release are out?
+
+    Short connecting words ("in", "в", "с"), the vendor and the bare digits of a
+    version are not a skill. Three characters is the shortest word that can be one.
+    """
+    rest = leftover
+    if detail:
+        rest = rest.replace(detail.lower(), " ")
+    words = [w for w in re.split(r"[^\w]+", rest) if w and not w.isdigit() and len(w) > 2]
+    return bool(words)
+
+
 def split_skill(raw_text: str, *, canonical: str | None = None) -> SkillSplit:
     """Split one demanded wording into its stable core and its changing part.
 
@@ -151,6 +177,16 @@ def split_skill(raw_text: str, *, canonical: str | None = None) -> SkillSplit:
     registry = get_registry()
     products = get_products()
     text = (raw_text or "").strip()
+
+    if products.looks_internal(text):
+        key = canonical or registry.resolve_or_new(text)
+        return SkillSplit(
+            raw_text=text,
+            stable_core=key,
+            stable_label=registry.labels(key),
+            changing="",
+            kind=SkillKind.COMPANY_INTERNAL,
+        )
 
     found = products.find_product(text)
     if found:
@@ -162,12 +198,20 @@ def split_skill(raw_text: str, *, canonical: str | None = None) -> SkillSplit:
         detail = _worded_version(leftover) or _model_in(leftover) or _version_in(leftover)
         version = detail
         changing = f"{product.product} {detail}".strip() if detail else product.product
+        # MIXED or PRODUCT_SPECIFIC is read from the wording, not from the product's
+        # declared core: "PLC programming in TIA Portal V18" names a skill as well as
+        # a product and keeps half its value when V19 lands, while a bare
+        # "Siemens TIA Portal V18" is the product and nothing else.
+        kind = (
+            SkillKind.MIXED if _names_a_skill_too(leftover, detail)
+            else SkillKind.PRODUCT_SPECIFIC
+        )
         return SkillSplit(
             raw_text=text,
             stable_core=product.stable_core,
             stable_label=registry.labels(product.stable_core),
             changing=changing,
-            kind=SkillKind.VERSIONED if version else SkillKind.PRODUCT_SPECIFIC,
+            kind=kind,
             vendor=product.vendor or None,
             product=product.product,
             version=version,

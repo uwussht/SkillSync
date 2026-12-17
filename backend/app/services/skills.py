@@ -2,6 +2,18 @@
 
 Matching is deterministic (no LLM): exact alias hit, then token-set similarity
 above a threshold. Unknown wordings become new Skill rows so nothing is lost.
+
+The string handling - normalizing, homoglyph folding, stemming and whole-token
+containment - comes from `app/ai/normalize/skills.py`, so both sides fold the
+same letters and the same endings.
+
+What stays here, deliberately, is the *scoring*. This module matches a wording
+against Skill rows, which the methodist and the importer can add at runtime; the
+AI layer matches against a fixed dictionary and can afford a stricter fuzzy
+threshold (0.88 on a plain ratio) because its candidate set is known. Here the
+candidates are whatever the database holds, so the blend below is deliberately
+more forgiving, at 0.72. Sharing a threshold between the two would make one of
+them wrong.
 """
 from __future__ import annotations
 
@@ -11,6 +23,8 @@ from difflib import SequenceMatcher
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
+
+from app.ai.normalize.skills import contains_tokens, stem_phrase
 
 from ..models import Skill
 from .text import normalize, stem_tokens, tokens
@@ -121,6 +135,7 @@ def skill_mentioned_in(text: str, skill: Skill) -> bool:
         return False
     hay_tokens = tokens(hay)
     hay_stems = stem_tokens(hay)
+    hay_phrase = stem_phrase(text)
     for form in _alias_forms(skill):
         if form and form in hay:
             return True
@@ -130,5 +145,10 @@ def skill_mentioned_in(text: str, skill: Skill) -> bool:
             return True
         fs = stem_tokens(form)
         if fs and fs <= hay_stems:
+            return True
+        # Whole-token containment on stems, the AI layer's own rule: an alias has
+        # to sit on token boundaries, so "плк" never matches inside another word.
+        stemmed_form = stem_phrase(form)
+        if len(stemmed_form) >= 7 and contains_tokens(hay_phrase, stemmed_form):
             return True
     return False

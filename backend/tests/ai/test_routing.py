@@ -13,6 +13,7 @@ from app.ai.pipelines.mentors import analyze_mentor_reviews
 from app.ai.pipelines.requests import analyze_requests
 from app.ai.pipelines.routing import decide, decide_all, summary
 from app.ai.pipelines.vacancies import analyze_vacancies
+from app.ai.scoring import WATCH_LIST_BELOW
 from app.ai.schemas import Route, SkillKind
 
 TODAY = date(2026, 6, 1)
@@ -41,7 +42,8 @@ class TestTheHeadlineResult:
     def test_because_the_demand_is_pinned_to_a_release(self, decisions):
         d = one(decisions, "plc_programming")
         assert d.split.changing == "TIA Portal V18"
-        assert d.split.kind is SkillKind.VERSIONED
+        assert d.split.kind is SkillKind.MIXED
+        assert d.split.version == "V18"
 
     def test_and_it_comes_with_a_course_to_look_at(self, decisions):
         d = one(decisions, "plc_programming")
@@ -56,7 +58,7 @@ class TestTheHeadlineResult:
         assert one(decisions, "plc_programming").asked_by == ["ТОО «Тенгизшевройл»"]
 
 
-class TestTheThreeRoutes:
+class TestTheFourRoutes:
     def test_every_skill_lands_on_exactly_one_route(self, decisions):
         counts = summary(decisions)
         assert sum(counts.values()) == len(decisions)
@@ -65,15 +67,17 @@ class TestTheThreeRoutes:
     def test_a_stable_skill_in_demand_goes_to_the_syllabus(self, decisions):
         assert one(decisions, "plc_diagnostics").route is Route.SYLLABUS
 
-    def test_a_skill_few_employers_ask_for_is_only_watched(self, decisions):
+    def test_a_skill_the_evidence_does_not_carry_is_only_watched(self, decisions):
+        # The watch list is decided by the total, not by the employer count alone:
+        # a skill can have employers and still be too new to be worth a programme.
         watched = [d for d in decisions if d.route is Route.WATCH_LIST]
         assert watched
-        assert all(d.gap.stability.unique_employers < 3 for d in watched)
+        assert all(d.gap.stability.total < WATCH_LIST_BELOW for d in watched)
 
     def test_what_needs_acting_on_is_listed_first(self, decisions):
         routes = [d.route for d in decisions]
-        assert routes == sorted(routes, key=lambda r: [Route.SYLLABUS, Route.COURSE,
-                                                       Route.WATCH_LIST].index(r))
+        order = [Route.SYLLABUS, Route.COURSE, Route.COMPANY_TRAINING, Route.WATCH_LIST]
+        assert routes == sorted(routes, key=order.index)
 
     def test_every_decision_explains_itself(self, decisions):
         for d in decisions:

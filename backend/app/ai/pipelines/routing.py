@@ -153,7 +153,10 @@ def decide_all(
         decide(gap, vacancies, requests=requests, courses=courses, lang=lang, today=today)
         for gap in gaps
     ]
-    order = {Route.SYLLABUS: 0, Route.COURSE: 1, Route.WATCH_LIST: 2}
+    # Act first, watch last. A company's own training sits between the two: there
+    # is something to do about it, but not by us.
+    order = {Route.SYLLABUS: 0, Route.COURSE: 1, Route.COMPANY_TRAINING: 2,
+             Route.WATCH_LIST: 3}
     decisions.sort(
         key=lambda d: (
             order[d.route],
@@ -166,7 +169,7 @@ def decide_all(
 
 
 def summary(decisions: list[Decision]) -> dict[str, int]:
-    """How many of each route - the three numbers on top of the screen."""
+    """How many of each route - the numbers on top of the screen."""
     return {
         route.value: sum(1 for d in decisions if d.route is route)
         for route in Route

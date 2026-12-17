@@ -91,7 +91,20 @@ _PATTERNS: list[tuple[str, str, str]] = [
     ("appearance", r"(?:приятн[а-я]*\s+внешност[ьи]|презентабельн[а-я]*\s+внешност[ьи]|"
                    r"\bpresentable\s+appearance\b)", "appearance"),
     ("citizenship", r"(?:только\s+граждан[а-я]*|\bcitizens?\s+only\b|"
-                    r"гражданство\s+(?:рк|кз)\s+обязательно)", "citizenship"),
+                    r"гражданство\s+(?:рк|кз)\s+обязательно|национальност[ьи]|"
+                    r"\bұлты\b|\bnationality\b|славянск[а-я]*\s+внешност[ьи])",
+     "citizenship"),
+    # The four below came from the database-side checker, which the API and the
+    # importer used. Each catches something this list did not.
+    ("disability", r"(?:\bинвалид[а-я]*|\bмүгедек\w*|\bdisabilit(?:y|ies)\b|"
+                   r"\bdisabled\b)", "disability"),
+    ("marital", r"(?:семейн[а-я]*\s+положени[ея]|не\s+замужем|не\s+женат|"
+                r"\bmarital\s+status\b)", "marital"),
+    ("driving", r"(?:личн[а-я]*\s+(?:авто|автомобил[ья])|собственн[а-я]*\s+авто|"
+                r"\bown\s+car\b)", "driving"),
+    ("health", r"(?:медицинск[а-я]*\s+противопоказани[йя]\s+нет|"
+               r"полностью\s+здоров[а-я]*|\bno\s+health\s+restrictions\b)",
+     "health"),
 ]
 
 _EXPLANATIONS = {
@@ -121,13 +134,79 @@ _EXPLANATIONS = {
         Lang.EN: "Appearance requirement. Usually unrelated to doing the job.",
     },
     "citizenship": {
-        Lang.RU: "Ограничение по гражданству. Проверьте правовое основание.",
-        Lang.KK: "Азаматтық бойынша шектеу. Құқықтық негізін тексеріңіз.",
-        Lang.EN: "Citizenship restriction. Check the legal basis.",
+        Lang.RU: "Ограничение по гражданству или национальности. Проверьте правовое основание.",
+        Lang.KK: "Азаматтық немесе ұлты бойынша шектеу. Құқықтық негізін тексеріңіз.",
+        Lang.EN: "Citizenship or nationality restriction. Check the legal basis.",
+    },
+    "disability": {
+        Lang.RU: "Упоминание инвалидности в требованиях. Проверьте, о чём идёт речь: "
+                 "это может быть и квота, и ограничение.",
+        Lang.KK: "Талаптарда мүгедектік туралы айтылған. Не айтылғанын тексеріңіз: "
+                 "бұл квота да, шектеу де болуы мүмкін.",
+        Lang.EN: "Disability is mentioned in the requirements. Check what is meant: "
+                 "this can be a quota as easily as a restriction.",
+    },
+    "marital": {
+        Lang.RU: "Требование к семейному положению. Обычно не связано с работой.",
+        Lang.KK: "Отбасы жағдайына қойылатын талап. Әдетте жұмысқа қатысы жоқ.",
+        Lang.EN: "Marital-status requirement. Usually unrelated to the work.",
+    },
+    "driving": {
+        Lang.RU: "Требование иметь личный автомобиль. Проверьте, нужен ли он для работы "
+                 "или это способ отсеять кандидатов.",
+        Lang.KK: "Жеке автокөлік болуы туралы талап. Ол жұмысқа қажет пе, әлде "
+                 "кандидаттарды іріктеу тәсілі ме, тексеріңіз.",
+        Lang.EN: "Requirement to own a car. Check whether the work needs one or it is "
+                 "a way of filtering candidates out.",
+    },
+    "health": {
+        Lang.RU: "Заявление об отсутствии ограничений по здоровью. Возможно, задача "
+                 "выполнима с адаптацией рабочего места.",
+        Lang.KK: "Денсаулық шектеулерінің жоқтығы туралы талап. Жұмыс орнын бейімдеу "
+                 "арқылы орындалуы мүмкін.",
+        Lang.EN: "A declaration of no health restrictions. The task may be achievable "
+                 "with an adapted workplace.",
     },
 }
 
 _LINE = re.compile(r"[^\n.;]+")
+
+# What the API's flags are keyed by. The two checkers grew different names for the
+# same categories (health / physical, nationality / citizenship); these are the
+# codes the database and the screens already store, mapped onto the categories
+# above so the two can never drift again.
+FLAG_CODES = {
+    "age": "age_limit",
+    "gender": "gender_requirement",
+    "physical": "health_requirement",
+    "health": "health_requirement",
+    "appearance": "appearance_requirement",
+    "citizenship": "nationality_requirement",
+    "disability": "disability_mention",
+    "marital": "marital_status",
+    "driving": "own_car_requirement",
+}
+
+
+def scan_requirements(text: str) -> list[tuple[str, str, str]]:
+    """Every exclusionary requirement in `text`, as (category, code, fragment).
+
+    The plain-value form of `find_exclusionary_requirements`, for callers that
+    store flags on a database row rather than building a verified Quote. Unlike
+    that function it reports every match, not the first per category, because the
+    methodist reviewing a vacancy wants to see each requirement.
+    """
+    found: list[tuple[str, str, str]] = []
+    seen: set[str] = set()
+    for category, pattern, _key in _PATTERNS:
+        for match in re.finditer(pattern, (text or "").lower(), re.IGNORECASE | re.UNICODE):
+            fragment = match.group(0).strip()
+            code = FLAG_CODES[category]
+            if (code, fragment) in seen:
+                continue
+            seen.add((code, fragment))
+            found.append((category, code, fragment))
+    return found
 
 
 def find_exclusionary_requirements(

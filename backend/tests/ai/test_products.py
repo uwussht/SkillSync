@@ -11,7 +11,9 @@ class TestTheHeadlineCase:
         s = split_skill("Siemens TIA Portal V18")
         assert s.stable_core == "plc_programming"
         assert s.changing == "TIA Portal V18"
-        assert s.kind is SkillKind.VERSIONED
+        # The wording is the product and nothing else, so it is PRODUCT_SPECIFIC;
+        # `version` records that it is pinned to a release on top of that.
+        assert s.kind is SkillKind.PRODUCT_SPECIFIC
         assert s.vendor == "Siemens" and s.version == "V18"
 
     def test_the_stable_core_carries_its_three_languages(self):
