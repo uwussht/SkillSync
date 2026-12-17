@@ -473,9 +473,11 @@ def cmd_decide(args) -> int:
         print(f"  [{decision.route.value}] {label}")
         print(f"    lasts    : {decision.split.stable_label.get(lang.value, decision.split.stable_core)}")
         print(f"    moves    : {decision.split.changing or '—'}  [{decision.split.kind.value}]")
-        print(f"    stability: {gap.stability.total} / 100 ({gap.stability.label.value})"
-              f"   demand: {gap.stability.unique_employers} employers"
-              f" over {gap.stability.demand_span_days} days")
+        st = gap.stability
+        print(f"    stability: {st.total} / 100 ({st.label.value})"
+              f"   demand {st.demand_points} + months {st.persistence_points}"
+              f" + future {st.future_points} + general {st.generality_points}"
+              f"   ({st.unique_employers} employers, {st.distinct_months} mo)")
         print(f"    why      : {decision.reason}")
         if decision.asked_by:
             print(f"    asked by : {', '.join(decision.asked_by)}")
@@ -497,12 +499,15 @@ def cmd_course(args) -> int:
     """The short course for one skill, in full."""
     from app.ai.normalize.products import split_skill
     from app.ai.pipelines.courses import recommend_course
+    from app.ai.pipelines.requests import analyze_requests
     from app.ai.scoring import confidence_for_skill, stability_for_skill
 
     lang = Lang(args.lang)
     vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
     split = split_skill(args.wording)
-    stability = stability_for_skill(split, vacancies, today=SAMPLE_TODAY, lang=lang)
+    requests = analyze_requests(load_sample_requests()).data["requests"]
+    stability = stability_for_skill(split, vacancies, requests=requests,
+                                    today=SAMPLE_TODAY, lang=lang)
     confidence = confidence_for_skill(split.stable_core, vacancies, today=SAMPLE_TODAY)
 
     print(f"asked for : {args.wording}")

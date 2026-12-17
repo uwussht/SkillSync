@@ -59,32 +59,61 @@ class SourceType(str, Enum):
 
 
 class SkillKind(str, Enum):
-    """Is this a skill, or one company's tooling?
+    """Is this a skill, one vendor's tooling, or one company's own way of working?
 
     GENERAL covers vendor-neutral knowledge and public standards: PID control,
-    IEC 61131-3, Modbus. PRODUCT_SPECIFIC covers a named commercial product, and
-    VERSIONED one pinned to a release - "Siemens TIA Portal V18". The difference
-    decides where the skill belongs: a four-year syllabus can carry the first,
-    a short course carries the others.
+    IEC 61131-3, Modbus. MIXED is a lasting skill asked for through a particular
+    product - "PLC programming in TIA Portal V18" - so part of it survives the
+    product. PRODUCT_SPECIFIC is the product and nothing else. COMPANY_INTERNAL
+    is one employer's internal procedure, which belongs in that company's own
+    training and not in a public programme at all.
+
+    The type decides where the skill goes, and it is the one thing here the
+    methodist may correct by hand; the score is then recalculated from it.
+    `version` on a split says whether the product is pinned to a release.
     """
 
     GENERAL = "general"
+    MIXED = "mixed"
     PRODUCT_SPECIFIC = "product_specific"
-    VERSIONED = "versioned"
+    COMPANY_INTERNAL = "company_internal"
 
 
 class Route(str, Enum):
     """Where a demanded skill should go. Decided in code, approved by people."""
 
-    SYLLABUS = "syllabus"      # stable enough for the programme itself
-    COURSE = "course"          # real demand, but it will change: a short course
-    WATCH_LIST = "watch_list"  # not enough demand yet; keep watching
+    SYLLABUS = "syllabus"                  # stable enough for the programme itself
+    COURSE = "course"                      # real demand, but it will change
+    WATCH_LIST = "watch_list"              # not enough demand yet; keep watching
+    COMPANY_TRAINING = "company_training"  # one company's own procedure, not ours
+
+    # The API and the screens call a short course "short_course"; the AI layer
+    # calls the same thing COURSE. `api_value` is the one spelling both use.
+    @property
+    def api_value(self) -> str:
+        return "short_course" if self is Route.COURSE else self.value
+
+    @classmethod
+    def from_api(cls, value: str) -> "Route":
+        return cls.COURSE if value == "short_course" else cls(value)
 
 
 class StabilityLabel(str, Enum):
     STABLE = "stable"
     SHIFTING = "shifting"
     VOLATILE = "volatile"
+
+
+class FutureNeed(str, Enum):
+    """A company's answer to "will you still need this in 2-3 years?".
+
+    Only YES feeds the future-need signal of the stability score. NOT_SURE is the
+    default, and it is worth nothing: silence is not a promise.
+    """
+
+    YES = "yes"
+    NO = "no"
+    NOT_SURE = "not_sure"
 
 
 class RequestStatus(str, Enum):
@@ -401,6 +430,7 @@ class CompanyRequest(Base):
     text: str
     lang: Lang | None = None
     urgency: str | None = None            # the company's own words, never a score
+    future_need: FutureNeed = FutureNeed.NOT_SURE
     status: RequestStatus = RequestStatus.NEW
     is_sample: bool = False
     skills: list[SkillMention] = Field(default_factory=list)
@@ -415,14 +445,19 @@ class StabilityBreakdown(Base):
     can argue with it.
     """
 
-    vendor_neutrality_points: float = 0   # max 40
-    demand_history_points: float = 0      # max 30
-    breadth_points: float = 0             # max 20
-    curriculum_fit_points: float = 0      # max 10
-    total: float = 0
+    demand_points: int = 0          # max 30: 6 per unique employer, full at 5
+    persistence_points: int = 0     # max 25: distinct months, full at 6
+    future_points: int = 0          # max 25: companies that answered "yes"
+    generality_points: int = 0      # max 20: straight from `kind`
+    total: int = 0
     label: StabilityLabel = StabilityLabel.VOLATILE
-    demand_span_days: int | None = None
+
+    # What the points were counted from, so the breakdown can be shown and argued with
     unique_employers: int = 0
+    distinct_months: int = 0
+    history_months: int = 0         # months the whole dataset covers
+    enough_history: bool = True     # False -> persistence is 0 and the UI says why
+    future_companies: int = 0
     kind: SkillKind = SkillKind.GENERAL
     reasons: list[str] = Field(default_factory=list)
 

@@ -2,57 +2,296 @@
   "note": "Named commercial products and public standards, for splitting a demanded skill into the part that lasts and the part that moves. Data, not code: extend per specialty.",
   "version_patterns_note": "Versions are detected in code (products.py), not listed here.",
   "products": [
-    { "key": "tia_portal", "vendor": "Siemens", "product": "TIA Portal", "stable_core": "plc_programming",
-      "aliases": ["tia portal", "тиа портал", "tia", "simatic manager", "step 7", "step7"] },
-    { "key": "codesys", "vendor": "3S", "product": "CODESYS", "stable_core": "plc_programming",
-      "aliases": ["codesys", "кодесис"] },
-    { "key": "simatic_s7", "vendor": "Siemens", "product": "SIMATIC S7", "stable_core": "plc_programming",
-      "aliases": ["simatic s7", "simatic", "s7-1200", "s7-1500", "s7-300", "s7-400", "s7 1200", "s7 1500", "симатик"] },
-    { "key": "controllogix", "vendor": "Rockwell", "product": "ControlLogix", "stable_core": "plc_programming",
-      "aliases": ["controllogix", "compactlogix", "rslogix", "studio 5000", "allen-bradley", "allen bradley"] },
-    { "key": "wincc", "vendor": "Siemens", "product": "WinCC", "stable_core": "scada",
-      "aliases": ["wincc", "винцц", "wincc oa", "wincc flexible"] },
-    { "key": "factorytalk", "vendor": "Rockwell", "product": "FactoryTalk View", "stable_core": "scada",
-      "aliases": ["factorytalk", "factory talk", "rsview"] },
-    { "key": "ignition", "vendor": "Inductive Automation", "product": "Ignition", "stable_core": "scada",
-      "aliases": ["ignition scada", "ignition"] },
-    { "key": "experion", "vendor": "Honeywell", "product": "Experion PKS", "stable_core": "dcs",
-      "aliases": ["experion", "experion pks", "honeywell dcs"] },
-    { "key": "deltav", "vendor": "Emerson", "product": "DeltaV", "stable_core": "dcs",
-      "aliases": ["deltav", "delta v", "дельтав"] },
-    { "key": "yokogawa_centum", "vendor": "Yokogawa", "product": "CENTUX VP", "stable_core": "dcs",
-      "aliases": ["centum", "centum vp", "yokogawa centum"] },
-    { "key": "sinamics", "vendor": "Siemens", "product": "SINAMICS", "stable_core": "vfd_drives",
-      "aliases": ["sinamics", "micromaster", "синамикс"] },
-    { "key": "danfoss_vlt", "vendor": "Danfoss", "product": "VLT", "stable_core": "vfd_drives",
-      "aliases": ["danfoss vlt", "vlt", "данфосс"] },
-    { "key": "fluke_calibrators", "vendor": "Fluke", "product": "Fluke calibrators", "stable_core": "instrumentation_calibration",
-      "aliases": ["fluke 754", "fluke 753", "fluke calibrator", "флюк"] },
-    { "key": "eplan", "vendor": "EPLAN", "product": "EPLAN Electric P8", "stable_core": "electrical_drawings",
-      "aliases": ["eplan", "eplan electric", "эплан"] },
-    { "key": "autocad_electrical", "vendor": "Autodesk", "product": "AutoCAD Electrical", "stable_core": "electrical_drawings",
-      "aliases": ["autocad electrical", "автокад"] },
-    { "key": "sap_pm", "vendor": "SAP", "product": "SAP PM", "stable_core": "maintenance_planning",
-      "aliases": ["sap pm", "sap pm/eam", "sap eam", "сап"] },
-    { "key": "maximo", "vendor": "IBM", "product": "Maximo", "stable_core": "maintenance_planning",
-      "aliases": ["maximo", "ibm maximo", "максимо"] }
+    {
+      "key": "tia_portal",
+      "vendor": "Siemens",
+      "product": "TIA Portal",
+      "stable_core": "plc_programming",
+      "aliases": [
+        "tia portal",
+        "тиа портал",
+        "tia",
+        "simatic manager",
+        "step 7",
+        "step7"
+      ]
+    },
+    {
+      "key": "codesys",
+      "vendor": "3S",
+      "product": "CODESYS",
+      "stable_core": "plc_programming",
+      "aliases": [
+        "codesys",
+        "кодесис"
+      ]
+    },
+    {
+      "key": "simatic_s7",
+      "vendor": "Siemens",
+      "product": "SIMATIC S7",
+      "stable_core": "plc_programming",
+      "aliases": [
+        "simatic s7",
+        "simatic",
+        "s7-1200",
+        "s7-1500",
+        "s7-300",
+        "s7-400",
+        "s7 1200",
+        "s7 1500",
+        "симатик"
+      ]
+    },
+    {
+      "key": "controllogix",
+      "vendor": "Rockwell",
+      "product": "ControlLogix",
+      "stable_core": "plc_programming",
+      "aliases": [
+        "controllogix",
+        "compactlogix",
+        "rslogix",
+        "studio 5000",
+        "allen-bradley",
+        "allen bradley"
+      ]
+    },
+    {
+      "key": "wincc",
+      "vendor": "Siemens",
+      "product": "WinCC",
+      "stable_core": "scada",
+      "aliases": [
+        "wincc",
+        "винцц",
+        "wincc oa",
+        "wincc flexible"
+      ]
+    },
+    {
+      "key": "factorytalk",
+      "vendor": "Rockwell",
+      "product": "FactoryTalk View",
+      "stable_core": "scada",
+      "aliases": [
+        "factorytalk",
+        "factory talk",
+        "rsview"
+      ]
+    },
+    {
+      "key": "ignition",
+      "vendor": "Inductive Automation",
+      "product": "Ignition",
+      "stable_core": "scada",
+      "aliases": [
+        "ignition scada",
+        "ignition"
+      ]
+    },
+    {
+      "key": "experion",
+      "vendor": "Honeywell",
+      "product": "Experion PKS",
+      "stable_core": "dcs",
+      "aliases": [
+        "experion",
+        "experion pks",
+        "honeywell dcs"
+      ]
+    },
+    {
+      "key": "deltav",
+      "vendor": "Emerson",
+      "product": "DeltaV",
+      "stable_core": "dcs",
+      "aliases": [
+        "deltav",
+        "delta v",
+        "дельтав"
+      ]
+    },
+    {
+      "key": "yokogawa_centum",
+      "vendor": "Yokogawa",
+      "product": "CENTUX VP",
+      "stable_core": "dcs",
+      "aliases": [
+        "centum",
+        "centum vp",
+        "yokogawa centum"
+      ]
+    },
+    {
+      "key": "sinamics",
+      "vendor": "Siemens",
+      "product": "SINAMICS",
+      "stable_core": "vfd_drives",
+      "aliases": [
+        "sinamics",
+        "micromaster",
+        "синамикс"
+      ]
+    },
+    {
+      "key": "danfoss_vlt",
+      "vendor": "Danfoss",
+      "product": "VLT",
+      "stable_core": "vfd_drives",
+      "aliases": [
+        "danfoss vlt",
+        "vlt",
+        "данфосс"
+      ]
+    },
+    {
+      "key": "fluke_calibrators",
+      "vendor": "Fluke",
+      "product": "Fluke calibrators",
+      "stable_core": "instrumentation_calibration",
+      "aliases": [
+        "fluke 754",
+        "fluke 753",
+        "fluke calibrator",
+        "флюк"
+      ]
+    },
+    {
+      "key": "eplan",
+      "vendor": "EPLAN",
+      "product": "EPLAN Electric P8",
+      "stable_core": "electrical_drawings",
+      "aliases": [
+        "eplan",
+        "eplan electric",
+        "эплан"
+      ]
+    },
+    {
+      "key": "autocad_electrical",
+      "vendor": "Autodesk",
+      "product": "AutoCAD Electrical",
+      "stable_core": "electrical_drawings",
+      "aliases": [
+        "autocad electrical",
+        "автокад"
+      ]
+    },
+    {
+      "key": "sap_pm",
+      "vendor": "SAP",
+      "product": "SAP PM",
+      "stable_core": "maintenance_planning",
+      "aliases": [
+        "sap pm",
+        "sap pm/eam",
+        "sap eam",
+        "сап"
+      ]
+    },
+    {
+      "key": "maximo",
+      "vendor": "IBM",
+      "product": "Maximo",
+      "stable_core": "maintenance_planning",
+      "aliases": [
+        "maximo",
+        "ibm maximo",
+        "максимо"
+      ]
+    }
   ],
   "standards": [
-    { "key": "iec_61131", "name": "IEC 61131-3", "stable_core": "plc_programming",
-      "aliases": ["iec 61131", "iec 61131-3", "мэк 61131"] },
-    { "key": "modbus", "name": "Modbus", "stable_core": "industrial_networks",
-      "aliases": ["modbus", "modbus rtu", "modbus tcp", "модбас"] },
-    { "key": "profibus", "name": "PROFIBUS", "stable_core": "industrial_networks",
-      "aliases": ["profibus", "профибас"] },
-    { "key": "profinet", "name": "PROFINET", "stable_core": "industrial_networks",
-      "aliases": ["profinet", "профинет"] },
-    { "key": "hart", "name": "HART", "stable_core": "instrumentation_calibration",
-      "aliases": ["hart", "харт протокол"] },
-    { "key": "opc_ua", "name": "OPC UA", "stable_core": "industrial_networks",
-      "aliases": ["opc ua", "opc", "опс юа"] },
-    { "key": "iec_61511", "name": "IEC 61511", "stable_core": "hse_industrial_safety",
-      "aliases": ["iec 61511", "iec 61508", "sil"] },
-    { "key": "atex", "name": "ATEX / IECEx", "stable_core": "ex_equipment",
-      "aliases": ["atex", "iecex", "ex-оборудование"] }
+    {
+      "key": "iec_61131",
+      "name": "IEC 61131-3",
+      "stable_core": "plc_programming",
+      "aliases": [
+        "iec 61131",
+        "iec 61131-3",
+        "мэк 61131"
+      ]
+    },
+    {
+      "key": "modbus",
+      "name": "Modbus",
+      "stable_core": "industrial_networks",
+      "aliases": [
+        "modbus",
+        "modbus rtu",
+        "modbus tcp",
+        "модбас"
+      ]
+    },
+    {
+      "key": "profibus",
+      "name": "PROFIBUS",
+      "stable_core": "industrial_networks",
+      "aliases": [
+        "profibus",
+        "профибас"
+      ]
+    },
+    {
+      "key": "profinet",
+      "name": "PROFINET",
+      "stable_core": "industrial_networks",
+      "aliases": [
+        "profinet",
+        "профинет"
+      ]
+    },
+    {
+      "key": "hart",
+      "name": "HART",
+      "stable_core": "instrumentation_calibration",
+      "aliases": [
+        "hart",
+        "харт протокол"
+      ]
+    },
+    {
+      "key": "opc_ua",
+      "name": "OPC UA",
+      "stable_core": "industrial_networks",
+      "aliases": [
+        "opc ua",
+        "opc",
+        "опс юа"
+      ]
+    },
+    {
+      "key": "iec_61511",
+      "name": "IEC 61511",
+      "stable_core": "hse_industrial_safety",
+      "aliases": [
+        "iec 61511",
+        "iec 61508",
+        "sil"
+      ]
+    },
+    {
+      "key": "atex",
+      "name": "ATEX / IECEx",
+      "stable_core": "ex_equipment",
+      "aliases": [
+        "atex",
+        "iecex",
+        "ex-оборудование"
+      ]
+    }
+  ],
+  "internal_markers": [
+    "внутренн",
+    "корпоратив",
+    "регламент компании",
+    "ішкі",
+    "корпоративт",
+    "internal",
+    "in-house",
+    "company-specific",
+    "our own system",
+    "наша система"
   ]
 }

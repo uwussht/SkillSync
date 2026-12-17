@@ -18,6 +18,7 @@ from app.ai.schemas import (
     ConfidenceBreakdown,
     ConfidenceLabel,
     Coverage,
+    FutureNeed,
     GapStatus,
     Lang,
     MatchScore,
@@ -253,28 +254,74 @@ def projected_test_readiness(tasks: list[TestTask], suggestions) -> TestReadines
 # --------------------------------------------------------------------------- #
 # Stability: is this safe to write into a four-year programme?
 # --------------------------------------------------------------------------- #
-# A syllabus change is expensive and slow; a short course is cheap and quick.
-# Stability decides which one a demanded skill deserves. Like every other number
-# here it is computed in Python and shown with its parts, so a methodist can
-# disagree with the reasoning rather than with a verdict.
-VENDOR_NEUTRALITY_MAX = 40.0
-DEMAND_HISTORY_MAX = 30.0
-BREADTH_MAX = 20.0
-CURRICULUM_FIT_MAX = 10.0
+# A syllabus change is expensive and slow; a short course is cheap and quick; one
+# company's internal procedure is neither of ours. Stability decides which a
+# demanded skill deserves.
+#
+# Four signals, 100 points, every one of them counted here and nowhere else:
+# app/services/stability.py reads the database and calls these functions, so the
+# API, the screens and the CLI cannot drift apart into different numbers.
+#
+#   demand       30  employers hiring for it right now
+#   persistence  25  months it has kept appearing
+#   future       25  companies that promised they will still need it
+#   generality   20  whether it outlives one vendor's product
+#
+# The model never contributes a point. All it may do is split a wording and
+# propose its type, and the methodist can correct that; the score is then
+# recalculated from the corrected type.
 
-HISTORY_FULL_DAYS = 365      # asked for over a year or more: it is not a fad
-HISTORY_ZERO_DAYS = 30       # first seen this month: no history at all
-BREADTH_FULL_AT = 5
+WINDOW_MONTHS = 12            # older evidence feeds no signal
 
-STABLE_FROM = 70.0
-SHIFTING_FROM = 40.0
+DEMAND_MAX = 30
+DEMAND_POINTS_PER_EMPLOYER = 6
+DEMAND_EMPLOYERS_FOR_FULL = 5
 
-# What each kind of skill is worth on vendor neutrality.
-NEUTRALITY_POINTS = {
-    SkillKind.GENERAL: VENDOR_NEUTRALITY_MAX,
-    SkillKind.PRODUCT_SPECIFIC: VENDOR_NEUTRALITY_MAX / 2,
-    SkillKind.VERSIONED: 0.0,
+PERSISTENCE_MAX = 25
+PERSISTENCE_MONTHS_FOR_FULL = 6
+MIN_HISTORY_MONTHS = 3        # under this much data the signal is 0 and we say so
+
+FUTURE_MAX = 25
+FUTURE_POINTS_BY_COMPANIES = {0: 0, 1: 9, 2: 17}   # 3 or more -> FUTURE_MAX
+
+GENERALITY_MAX = 20
+GENERALITY_POINTS = {
+    SkillKind.GENERAL: 20,
+    SkillKind.MIXED: 10,
+    SkillKind.PRODUCT_SPECIFIC: 0,
+    SkillKind.COMPANY_INTERNAL: 0,
 }
+
+TOTAL_MAX = DEMAND_MAX + PERSISTENCE_MAX + FUTURE_MAX + GENERALITY_MAX   # 100
+
+WATCH_LIST_BELOW = 40
+SYLLABUS_FROM = 70            # 40..69 -> a short course
+
+# The same two thresholds, read as a word for the badge on screen.
+STABLE_FROM = SYLLABUS_FROM
+SHIFTING_FROM = WATCH_LIST_BELOW
+
+
+def round_half_up(value: float) -> int:
+    """0.5 goes up, as the specification asks. Python's round() would give 8."""
+    return int(value + 0.5) if value >= 0 else -int(-value + 0.5)
+
+
+def month_of(day: date) -> tuple[int, int]:
+    return (day.year, day.month)
+
+
+def months_back(day: date, months: int) -> date:
+    month, year = day.month - months, day.year
+    while month <= 0:
+        month += 12
+        year -= 1
+    return date(year, month, 1)
+
+
+def window_start(today: date | None = None) -> date:
+    """First day of the window: WINDOW_MONTHS back, to the first of that month."""
+    return months_back(today or date.today(), WINDOW_MONTHS)
 
 
 def stability_label_for(total: float) -> StabilityLabel:
@@ -285,6 +332,42 @@ def stability_label_for(total: float) -> StabilityLabel:
     return StabilityLabel.VOLATILE
 
 
+# --------------------------------------------------------------------------- #
+# The four signals, each on its own, so the services layer can reuse one at a time
+# --------------------------------------------------------------------------- #
+def demand_points(unique_employer_count: int) -> int:
+    counted_employers = min(unique_employer_count, DEMAND_EMPLOYERS_FOR_FULL)
+    return min(round_half_up(counted_employers * DEMAND_POINTS_PER_EMPLOYER), DEMAND_MAX)
+
+
+def persistence_points(distinct_months: int, *, enough_history: bool = True) -> int:
+    """Months the skill appears in, out of six.
+
+    With less than MIN_HISTORY_MONTHS of data in the whole dataset there is nothing
+    to be persistent across, so the signal is 0 rather than a flattering fraction,
+    and `enough_history` tells the UI to say why.
+    """
+    if not enough_history:
+        return 0
+    capped = min(distinct_months, PERSISTENCE_MONTHS_FOR_FULL)
+    return min(
+        round_half_up(PERSISTENCE_MAX * capped / PERSISTENCE_MONTHS_FOR_FULL),
+        PERSISTENCE_MAX,
+    )
+
+
+def future_points(companies_saying_yes: int) -> int:
+    return FUTURE_POINTS_BY_COMPANIES.get(companies_saying_yes, FUTURE_MAX)
+
+
+def generality_points(kind: SkillKind) -> int:
+    return GENERALITY_POINTS.get(kind, 0)
+
+
+def stability_total(demand: int, persistence: int, future: int, generality: int) -> int:
+    return min(demand + persistence + future + generality, TOTAL_MAX)
+
+
 def stability_for_skill(
     split: SkillSplit,
     vacancies: list[Vacancy],
@@ -292,54 +375,80 @@ def stability_for_skill(
     requests: list[CompanyRequest] | None = None,
     today: date | None = None,
     lang: Lang = Lang.RU,
+    dataset_months: int | None = None,
 ) -> StabilityBreakdown:
-    """How stable this demand is (0-100), with every part of the number shown."""
+    """How safe this demand is to write into a programme (0-100), parts shown.
+
+    `dataset_months` is how many months the whole dataset covers; pass it when the
+    caller knows more than these vacancies (the database does). Left out, it is read
+    from the vacancies and requests given here.
+    """
     today = today or date.today()
     requests = requests or []
+    since = window_start(today)
     key = split.stable_core
 
     relevant = [
         v for v in counted(vacancies)
         if any(s.canonical == key for s in v.skills)
+        and v.posted_at is not None and v.posted_at >= since
     ]
-    employers = unique_employers(relevant)
-    reasons: list[str] = []
+    asking = [
+        r for r in requests
+        if any(s.canonical == key for s in r.skills)
+        and r.created_at is not None and r.created_at >= since
+    ]
 
-    neutrality = NEUTRALITY_POINTS[split.kind]
-    reasons.append(STABILITY_REASONS[lang][split.kind].format(
-        product=split.changing or split.product or ""))
+    # A company that asks is a company that needs it: requests count towards demand
+    # here, where the question is how lasting the need is. They still do not count
+    # towards the confidence score, where the question is how many employers hire.
+    employers = set(unique_employers(relevant))
+    employers |= {(r.company_key or r.company).strip().lower() for r in asking if r.company}
 
-    dates = sorted(v.posted_at for v in relevant if v.posted_at)
-    span = (dates[-1] - dates[0]).days if len(dates) >= 2 else 0
-    if span >= HISTORY_FULL_DAYS:
-        history = DEMAND_HISTORY_MAX
-    elif span <= HISTORY_ZERO_DAYS:
-        history = 0.0
+    dates = [v.posted_at for v in relevant] + [r.created_at for r in asking]
+    months = {month_of(d) for d in dates if d}
+
+    if dataset_months is None:
+        every_date = [v.posted_at for v in counted(vacancies) if v.posted_at and v.posted_at >= since]
+        every_date += [r.created_at for r in requests if r.created_at and r.created_at >= since]
+        dataset_months = len({month_of(d) for d in every_date})
+    enough = dataset_months >= MIN_HISTORY_MONTHS
+
+    promised = {
+        (r.company_key or r.company).strip().lower()
+        for r in asking
+        if r.future_need is FutureNeed.YES and r.company
+    }
+
+    demand = demand_points(len(employers))
+    persistence = persistence_points(len(months), enough_history=enough)
+    future = future_points(len(promised))
+    generality = generality_points(split.kind)
+    total = stability_total(demand, persistence, future, generality)
+
+    words = STABILITY_REASONS[lang]
+    reasons = [words[split.kind].format(product=split.changing or split.product or "")]
+    reasons.append(words["demand"].format(n=len(employers)))
+    if enough:
+        reasons.append(words["persistence"].format(n=len(months)))
     else:
-        width = HISTORY_FULL_DAYS - HISTORY_ZERO_DAYS
-        history = DEMAND_HISTORY_MAX * (span - HISTORY_ZERO_DAYS) / width
-    reasons.append(STABILITY_REASONS[lang]["history"].format(days=span))
+        reasons.append(words["short_history"].format(n=dataset_months, need=MIN_HISTORY_MONTHS))
+    reasons.append(
+        words["future_yes"].format(n=len(promised)) if promised else words["future_none"]
+    )
 
-    breadth = min(len(employers) / BREADTH_FULL_AT, 1.0) * BREADTH_MAX
-    reasons.append(STABILITY_REASONS[lang]["breadth"].format(n=len(employers)))
-
-    # A core the skill dictionary already knows is one the programme can teach;
-    # a key invented on the spot ("new:...") is not yet part of anyone's syllabus.
-    known = not key.startswith("new:")
-    fit = CURRICULUM_FIT_MAX if known else 0.0
-    if not known:
-        reasons.append(STABILITY_REASONS[lang]["unknown_core"])
-
-    total = round(neutrality + history + breadth + fit, 1)
     return StabilityBreakdown(
-        vendor_neutrality_points=round(neutrality, 1),
-        demand_history_points=round(history, 1),
-        breadth_points=round(breadth, 1),
-        curriculum_fit_points=fit,
+        demand_points=demand,
+        persistence_points=persistence,
+        future_points=future,
+        generality_points=generality,
         total=total,
         label=stability_label_for(total),
-        demand_span_days=span,
         unique_employers=len(employers),
+        distinct_months=len(months),
+        history_months=dataset_months,
+        enough_history=enough,
+        future_companies=len(promised),
         kind=split.kind,
         reasons=reasons,
     )
@@ -348,68 +457,91 @@ def stability_for_skill(
 STABILITY_REASONS: dict = {
     Lang.RU: {
         SkillKind.GENERAL: "Навык не привязан к продукту одного поставщика.",
-        SkillKind.PRODUCT_SPECIFIC: "Привязан к продукту «{product}».",
-        SkillKind.VERSIONED: "Привязан к версии продукта «{product}» — она сменится.",
-        "history": "Спрос прослеживается {days} дн.",
-        "breadth": "Запрашивают работодателей: {n}.",
-        "unknown_core": "Базовый навык пока не описан в справочнике.",
+        SkillKind.MIXED: "Базовый навык запрашивают через «{product}» — продукт сменится, навык останется.",
+        SkillKind.PRODUCT_SPECIFIC: "Это сам продукт «{product}», а не навык.",
+        SkillKind.COMPANY_INTERNAL: "Это внутренний порядок одной компании.",
+        "demand": "Запрашивают работодателей: {n}.",
+        "persistence": "Встречается в {n} мес. из 12.",
+        "short_history": "Данных всего за {n} мес., нужно {need} — устойчивость спроса пока не видна.",
+        "future_yes": "Компаний, подтвердивших потребность через 2–3 года: {n}.",
+        "future_none": "Ни одна компания не подтвердила потребность через 2–3 года.",
     },
     Lang.KK: {
         SkillKind.GENERAL: "Дағды бір жеткізушінің өніміне байланбаған.",
-        SkillKind.PRODUCT_SPECIFIC: "«{product}» өніміне байланған.",
-        SkillKind.VERSIONED: "«{product}» нұсқасына байланған — ол ауысады.",
-        "history": "Сұраныс {days} күн бойы байқалады.",
-        "breadth": "Сұрайтын жұмыс берушілер: {n}.",
-        "unknown_core": "Негізгі дағды анықтамалықта әзірге жоқ.",
+        SkillKind.MIXED: "Негізгі дағдыны «{product}» арқылы сұрайды — өнім ауысады, дағды қалады.",
+        SkillKind.PRODUCT_SPECIFIC: "Бұл дағды емес, «{product}» өнімінің өзі.",
+        SkillKind.COMPANY_INTERNAL: "Бұл бір компанияның ішкі тәртібі.",
+        "demand": "Сұрайтын жұмыс берушілер: {n}.",
+        "persistence": "12 айдың {n} айында кездеседі.",
+        "short_history": "Деректер небәрі {n} айға, {need} ай керек — сұраныстың тұрақтылығы әзірге көрінбейді.",
+        "future_yes": "2–3 жылдан кейін де қажет екенін растаған компаниялар: {n}.",
+        "future_none": "2–3 жылдан кейінгі қажеттілікті бірде-бір компания растамады.",
     },
     Lang.EN: {
         SkillKind.GENERAL: "Not tied to any one vendor's product.",
-        SkillKind.PRODUCT_SPECIFIC: "Tied to the product \u00ab{product}\u00bb.",
-        SkillKind.VERSIONED: "Tied to the release \u00ab{product}\u00bb, which will change.",
-        "history": "Demand has been visible for {days} days.",
-        "breadth": "Employers asking: {n}.",
-        "unknown_core": "The stable core is not in the skill dictionary yet.",
+        SkillKind.MIXED: "A lasting skill asked for through \u00ab{product}\u00bb: the product will move, the skill stays.",
+        SkillKind.PRODUCT_SPECIFIC: "This is the product \u00ab{product}\u00bb itself, not a skill.",
+        SkillKind.COMPANY_INTERNAL: "This is one company's internal procedure.",
+        "demand": "Employers asking: {n}.",
+        "persistence": "Appears in {n} of the last 12 months.",
+        "short_history": "Only {n} months of data, {need} needed - how lasting the demand is cannot be seen yet.",
+        "future_yes": "Companies that confirmed they will still need it in 2-3 years: {n}.",
+        "future_none": "No company has confirmed a need in 2-3 years.",
     },
 }
 
 
 # --------------------------------------------------------------------------- #
-# The route: syllabus, course or watch list
+# The route: programme, short course, watch list or the company's own training
 # --------------------------------------------------------------------------- #
-# Three outcomes, decided from two numbers that are already on screen:
+# Four outcomes, applied in this order, because the earlier rules are about what
+# the college may teach at all and the later ones only about how much to invest:
 #
-#   demand (unique employers)   ->  is it worth teaching at all?
-#   stability                   ->  will it still be true in four years?
-#
-#   not in demand                       -> WATCH_LIST: keep counting, change nothing
-#   in demand and stable                -> SYLLABUS:   the programme itself
-#   in demand and shifting/volatile     -> COURSE:     a short course that can be
-#                                                      rewritten when the release moves,
-#                                                      plus the stable core in the
-#                                                      syllabus when it is missing
+#   company_internal        -> COMPANY_TRAINING, whatever it scores. One employer's
+#                              procedure is not a public programme's business.
+#   total < 40              -> WATCH_LIST: keep counting, change nothing yet.
+#   product_specific, or
+#   total 40..69            -> COURSE: a short course that can be rewritten when the
+#                              release moves, plus the stable core in the syllabus
+#                              when the programme does not teach it yet.
+#   total >= 70             -> SYLLABUS: the programme itself.
 ROUTE_REASONS: dict = {
     Lang.RU: {
-        Route.WATCH_LIST: "Пока {n} работодателей из {need}. Наблюдаем, программу не меняем.",
+        Route.COMPANY_TRAINING: "Это внутренний порядок компании — обучение на стороне работодателя, не в программе.",
+        Route.WATCH_LIST: "Устойчивость {stability} из 100 (порог {need}). Наблюдаем, программу не меняем.",
         Route.SYLLABUS: "Устойчивый навык ({stability} из 100) и спрос от {n} работодателей — можно вносить в программу.",
-        Route.COURSE: "Спрос есть ({n} работодателей), но навык привязан к «{product}» ({stability} из 100) — короткий курс, а не программа.",
+        Route.COURSE: "Спрос есть ({n} работодателей), но устойчивость {stability} из 100 — короткий курс, а не программа.",
+        "product": "Навык привязан к «{product}»: версия сменится раньше программы.",
         "core": "Базовый навык «{core}» при этом стоит добавить в программу.",
-        "syllabus_young": "Навык не привязан к продукту, спрос от {n} работодателей — место в программе. Устойчивость пока {stability} из 100: спрос молодой, перепроверьте через семестр.",
     },
     Lang.KK: {
-        Route.WATCH_LIST: "Әзірге {need} жұмыс берушінің {n}-уі. Бақылаймыз, бағдарламаны өзгертпейміз.",
+        Route.COMPANY_TRAINING: "Бұл компанияның ішкі тәртібі — оқыту жұмыс беруші жағында, бағдарламада емес.",
+        Route.WATCH_LIST: "Тұрақтылық 100-ден {stability} (шегі {need}). Бақылаймыз, бағдарламаны өзгертпейміз.",
         Route.SYLLABUS: "Тұрақты дағды (100-ден {stability}) және {n} жұмыс берушінің сұранысы — бағдарламаға енгізуге болады.",
-        Route.COURSE: "Сұраныс бар ({n} жұмыс беруші), бірақ дағды «{product}» өніміне байланған (100-ден {stability}) — қысқа курс.",
+        Route.COURSE: "Сұраныс бар ({n} жұмыс беруші), бірақ тұрақтылық 100-ден {stability} — қысқа курс.",
+        "product": "Дағды «{product}» өніміне байланған: нұсқа бағдарламадан бұрын ауысады.",
         "core": "Негізгі «{core}» дағдысын бағдарламаға қосқан жөн.",
-        "syllabus_young": "Дағды өнімге байланбаған, {n} жұмыс беруші сұрайды — орны бағдарламада. Тұрақтылық әзірге 100-ден {stability}: сұраныс жас, бір семестрден кейін тексеріңіз.",
     },
     Lang.EN: {
-        Route.WATCH_LIST: "Only {n} of {need} employers so far. Keep watching; change nothing.",
+        Route.COMPANY_TRAINING: "This is one company's internal procedure - training on the employer's side, not in the programme.",
+        Route.WATCH_LIST: "Stability {stability} of 100 (the threshold is {need}). Keep watching; change nothing.",
         Route.SYLLABUS: "Stable ({stability} of 100) and asked for by {n} employers - it can go into the programme.",
-        Route.COURSE: "Real demand ({n} employers), but tied to \u00ab{product}\u00bb ({stability} of 100) - a short course, not the programme.",
+        Route.COURSE: "Real demand ({n} employers), but stability is {stability} of 100 - a short course, not the programme.",
+        "product": "Tied to \u00ab{product}\u00bb: the release will move before the programme does.",
         "core": "The stable core \u00ab{core}\u00bb is worth adding to the programme as well.",
-        "syllabus_young": "Not tied to a product and asked for by {n} employers, so it belongs in the programme. Stability is only {stability} of 100: the demand is young, re-check next term.",
     },
 }
+
+
+def recommend(total: int, kind: SkillKind) -> Route:
+    """The four rules, in the order the specification gives them."""
+    if kind is SkillKind.COMPANY_INTERNAL:
+        return Route.COMPANY_TRAINING
+    if total < WATCH_LIST_BELOW:
+        return Route.WATCH_LIST
+    if kind is SkillKind.PRODUCT_SPECIFIC or total < SYLLABUS_FROM:
+        return Route.COURSE
+    return Route.SYLLABUS
 
 
 def route_for(
@@ -423,48 +555,22 @@ def route_for(
     """Where this skill should go. Code decides; the methodist approves or overrides."""
     words = ROUTE_REASONS[lang]
     employers = max(stability.unique_employers, confidence.unique_employers)
+    route = recommend(stability.total, split.kind)
 
-    if employers < IN_DEMAND_MIN_EMPLOYERS:
-        return RouteDecision(
-            route=Route.WATCH_LIST,
-            reason=words[Route.WATCH_LIST].format(n=employers, need=IN_DEMAND_MIN_EMPLOYERS),
-            stability=stability,
-            confidence=confidence,
-        )
-
-    # Nothing is moving: there is no changing part to put in a course, so the only
-    # question left is whether to teach it, and demand has already answered that.
-    # A general skill can score below 70 simply for being young in the data; that is
-    # a reason to say so on screen, not a reason to invent a product course for it.
-    if not split.changing and split.kind is SkillKind.GENERAL:
-        reason = (
-            words[Route.SYLLABUS].format(stability=stability.total, n=employers)
-            if stability.label is StabilityLabel.STABLE
-            else words["syllabus_young"].format(stability=stability.total, n=employers)
-        )
-        return RouteDecision(
-            route=Route.SYLLABUS, reason=reason, stability=stability, confidence=confidence,
-        )
-
-    if stability.label is StabilityLabel.STABLE:
-        return RouteDecision(
-            route=Route.SYLLABUS,
-            reason=words[Route.SYLLABUS].format(stability=stability.total, n=employers),
-            stability=stability,
-            confidence=confidence,
-        )
-
-    reason = words[Route.COURSE].format(
-        n=employers,
-        product=split.changing or split.product or split.raw_text,
-        stability=stability.total,
+    reason = words[route].format(
+        stability=stability.total, n=employers, need=WATCH_LIST_BELOW,
     )
-    core = None if core_covered else split.stable_core
-    if core:
+    if route is Route.COURSE and (split.changing or split.product):
+        reason = f"{reason} {words['product'].format(product=split.changing or split.product)}"
+
+    core = None
+    if route is Route.COURSE and not core_covered and split.changing:
+        core = split.stable_core
         label = split.stable_label.get(lang.value, split.stable_core)
         reason = f"{reason} {words['core'].format(core=label)}"
+
     return RouteDecision(
-        route=Route.COURSE,
+        route=route,
         reason=reason,
         stability=stability,
         confidence=confidence,

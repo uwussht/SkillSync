@@ -7,17 +7,23 @@ Division of labour, as everywhere else in this app:
   which type it is, with a reason and a quote;
 * the quote is checked against the source text in code, and a split whose
   quote does not hold is marked "needs review";
-* every point, the total and the recommendation are computed here, in code;
+* every point, the total and the recommendation are computed in code, by
+  `app/ai/scoring.py` - the one module that holds every number in SkillSync, so
+  the API, the screens and the CLI cannot drift into different answers. This
+  module does the database work: which evidence counts, and storing the result;
 * the methodist can correct the split and the type, and the score is then
   recalculated from the corrected type.
 """
 from __future__ import annotations
 
 import datetime as dt
-import re
 from dataclasses import dataclass, field
 
 from sqlalchemy.orm import Session
+
+from app.ai import scoring as ai_scoring
+from app.ai.normalize.products import split_skill as ai_split
+from app.ai.schemas import SkillKind
 
 from ..models import (
     CompanyRequest,
@@ -36,20 +42,8 @@ from .text import employer_key, normalize
 # --------------------------------------------------------------------------- #
 # Helpers
 # --------------------------------------------------------------------------- #
-def round_half_up(value: float) -> int:
-    """0.5 goes up, as the specification asks."""
-    return int(value + 0.5) if value >= 0 else -int(-value + 0.5)
-
-
-def window_start(today: dt.date | None = None) -> dt.date:
-    """First day of the window: WINDOW_MONTHS back, to the first of that month."""
-    today = today or dt.date.today()
-    month = today.month - cfg.WINDOW_MONTHS
-    year = today.year
-    while month <= 0:
-        month += 12
-        year -= 1
-    return dt.date(year, month, 1)
+round_half_up = ai_scoring.round_half_up
+window_start = ai_scoring.window_start
 
 
 @dataclass
@@ -153,52 +147,54 @@ def compute_signals(db: Session, skill: Skill, *, skill_type: str | None = None,
     evidence = _vacancy_mentions(db, skill, since) + _request_mentions(db, skill, since)
     s = Signals(evidence=evidence)
 
+    # This module decides what counts; app/ai/scoring.py turns it into points.
+
     # 1. Demand - unique employers, never unique vacancies
     employers = {e.employer_key for e in evidence if e.employer_key}
     s.unique_employers = len(employers)
-    counted = min(s.unique_employers, cfg.DEMAND_EMPLOYERS_FOR_FULL)
-    s.demand_points = min(round_half_up(counted * cfg.DEMAND_POINTS_PER_EMPLOYER),
-                          cfg.DEMAND_MAX)
+    s.demand_points = ai_scoring.demand_points(s.unique_employers)
 
     # 2. Persistence - distinct months the skill appears in
     months = {(e.date.year, e.date.month) for e in evidence if e.date}
     s.distinct_months = len(months)
     s.history_months = len(_dataset_months(db, since))
     s.enough_history = s.history_months >= cfg.MIN_HISTORY_MONTHS
-    if s.enough_history:
-        capped = min(s.distinct_months, cfg.PERSISTENCE_MONTHS_FOR_FULL)
-        s.persistence_points = min(
-            round_half_up(cfg.PERSISTENCE_MAX * capped / cfg.PERSISTENCE_MONTHS_FOR_FULL),
-            cfg.PERSISTENCE_MAX,
-        )
-    else:
-        s.persistence_points = 0
+    s.persistence_points = ai_scoring.persistence_points(
+        s.distinct_months, enough_history=s.enough_history
+    )
 
     # 3. Future need - companies that answered "yes"
     future = {e.employer_key for e in evidence
               if e.kind == "company_request" and e.future_need == cfg.FUTURE_NEED_YES}
     s.future_companies = len(future)
-    s.future_points = cfg.FUTURE_POINTS_BY_COMPANIES.get(s.future_companies, cfg.FUTURE_MAX)
+    s.future_points = ai_scoring.future_points(s.future_companies)
 
     # 4. Generality - straight from the (possibly corrected) type
     s.skill_type = skill_type or classification_type(db, skill)
-    s.generality_points = cfg.GENERALITY_POINTS.get(s.skill_type, 0)
+    s.generality_points = ai_scoring.generality_points(_kind(s.skill_type))
 
-    s.total = min(s.demand_points + s.persistence_points
-                  + s.future_points + s.generality_points, cfg.TOTAL_MAX)
+    s.total = ai_scoring.stability_total(
+        s.demand_points, s.persistence_points, s.future_points, s.generality_points
+    )
     s.recommendation = recommend(s.total, s.skill_type)
     return s
 
 
+def _kind(skill_type: str) -> SkillKind:
+    """The stored type as the AI layer spells it. An unknown value reads as mixed."""
+    try:
+        return SkillKind(skill_type)
+    except ValueError:
+        return SkillKind.MIXED
+
+
 def recommend(total: int, skill_type: str) -> str:
-    """The four rules, in the order the specification gives them."""
-    if skill_type == "company_internal":
-        return "company_training"
-    if total < cfg.WATCH_LIST_BELOW:
-        return "watch_list"
-    if skill_type == "product_specific" or total < cfg.SYLLABUS_FROM:
-        return "short_course"
-    return "syllabus"
+    """The four rules, in the order the specification gives them.
+
+    Decided by `app.ai.scoring.recommend`; `api_value` is the spelling the API and
+    the screens use ("short_course" for what the AI layer calls a course).
+    """
+    return ai_scoring.recommend(total, _kind(skill_type)).api_value
 
 
 def classification_type(db: Session, skill: Skill) -> str:
@@ -210,68 +206,22 @@ def classification_type(db: Session, skill: Skill) -> str:
 # --------------------------------------------------------------------------- #
 # Splitting (the only AI step)
 # --------------------------------------------------------------------------- #
-_PRODUCT_WORDS = (
-    "siemens", "tia portal", "tia", "simatic", "step 7", "wincc", "allen bradley",
-    "rockwell", "rslogix", "studio 5000", "schneider", "unity pro", "codesys",
-    "omron", "mitsubishi", "delta", "abb", "fanuc", "festo", "weintek",
-    "ignition", "wonderware", "zenon", "1c", "sap", "oracle", "autocad", "eplan",
-)
-_COMPANY_WORDS = ("внутренн", "корпоратив", "ішкі", "internal", "in-house", "company-specific")
-_VERSION = re.compile(r"\b(v\s?\d+(\.\d+)*|\d+\.\d+(\.\d+)*|20\d{2})\b")
-
-
 def rule_based_split(name: str) -> SkillSplit:
     """Deterministic fallback, used when no LLM answer is available.
 
-    It keeps DEMO_MODE working offline and gives the methodist something to
-    correct rather than an empty row.
+    It reads `app/ai/data/products.json` through `app.ai.normalize.products`, the
+    same dictionary the vacancy pipeline splits with, so one wording always splits
+    the same way wherever it appears. It keeps DEMO_MODE working offline and gives
+    the methodist something to correct rather than an empty row.
     """
-    low = normalize(name)
-    if any(w in low for w in _COMPANY_WORDS):
-        return SkillSplit(stable_part=name, changing_part=None,
-                          skill_type="company_internal",
-                          reason="stability.reason_company", quote="")
-
-    product_hits = [w for w in _PRODUCT_WORDS if w in low]
-    # The version is read from the raw wording: normalize() drops the dot, so
-    # "7.5" would otherwise be invisible.
-    version = _VERSION.search(name.lower())
-    if not product_hits and not version:
-        return SkillSplit(stable_part=name, changing_part=None, skill_type="general",
-                          reason="stability.reason_general", quote="")
-
-    # Keep the longest hit of each overlapping group ("tia portal" swallows
-    # "tia"), then read them left to right as they appear in the wording.
-    spans: list[tuple[int, int, str]] = []
-    for word in sorted(set(product_hits), key=len, reverse=True):
-        start = low.find(word)
-        if start < 0:
-            continue
-        end = start + len(word)
-        if any(start >= a and end <= b for a, b, _ in spans):
-            continue
-        spans.append((start, end, word))
-    spans.sort()
-    changing_bits = [w for _, _, w in spans]
-    if version:
-        changing_bits.append(version.group(0))
-    changing = " ".join(changing_bits).strip()
-
-    stable = low
-    for bit in changing_bits:
-        stable = stable.replace(bit, " ")
-    # What is left of a version after normalize() ("7 5"), and the short
-    # preposition a product name hung off, are not part of the stable skill.
-    kept = [tok for tok in stable.split() if not tok.isdigit()]
-    while kept and len(kept[-1]) <= 2:
-        kept.pop()
-    stable = " ".join(kept)
-    if len(stable) < 3:
-        return SkillSplit(stable_part=name, changing_part=changing,
-                          skill_type="product_specific",
-                          reason="stability.reason_product_only", quote="")
-    return SkillSplit(stable_part=stable, changing_part=changing, skill_type="mixed",
-                      reason="stability.reason_mixed", quote="")
+    split = ai_split(name)
+    return SkillSplit(
+        stable_part=split.stable_label.get("ru") or split.stable_core,
+        changing_part=split.changing or None,
+        skill_type=split.kind.value,
+        reason=f"stability.reason_{split.kind.value}",
+        quote="",
+    )
 
 
 def _source_text(db: Session, skill: Skill, since: dt.date) -> str:

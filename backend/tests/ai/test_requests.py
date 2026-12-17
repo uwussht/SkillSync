@@ -38,7 +38,10 @@ class TestReadingARequest:
         split = next(s for s in r.splits if s.changing)
         assert split.stable_core == "plc_programming"
         assert split.changing == "TIA Portal V18"
-        assert split.kind is SkillKind.VERSIONED
+        # The sentence names the skill as well as the product, so it is MIXED:
+        # the ability to programme a PLC survives the move to V19.
+        assert split.kind is SkillKind.MIXED
+        assert split.version == "V18"
 
     def test_the_same_ask_twice_is_one_split(self):
         r = analyze_request(request("Нужен TIA Portal V18. Повторяю: нужен TIA Portal V18."))

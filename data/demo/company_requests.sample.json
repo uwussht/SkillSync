@@ -1,5 +1,5 @@
 {
-  "note": "SAMPLE DATA. Fictional requests from real-sounding companies in the Atyrau region. Three shapes on purpose: a versioned product with wide demand, a general skill, and a request only one company has made.",
+  "note": "SAMPLE DATA. Fictional requests from real-sounding companies in the Atyrau region. Three shapes on purpose: a versioned product with wide demand, a general skill, and a request only one company has made. Each request answers \"will you still need this in 2-3 years?\" - the future-need signal of the stability score counts only a yes.",
   "label": "sample data",
   "specialty": "Industrial Automation",
   "region": "Атырау",
@@ -16,7 +16,8 @@
       "lang": "ru",
       "urgency": "нужно к осеннему набору",
       "status": "new",
-      "is_sample": true
+      "is_sample": true,
+      "future_need": "yes"
     },
     {
       "id": "r02",
@@ -29,7 +30,8 @@
       "lang": "ru",
       "urgency": "в течение учебного года",
       "status": "new",
-      "is_sample": true
+      "is_sample": true,
+      "future_need": "yes"
     },
     {
       "id": "r03",
@@ -42,7 +44,8 @@
       "lang": "kk",
       "urgency": "келесі жылы",
       "status": "new",
-      "is_sample": true
+      "is_sample": true,
+      "future_need": "not_sure"
     }
   ]
 }

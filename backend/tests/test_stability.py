@@ -9,6 +9,7 @@ import datetime as dt
 
 import pytest
 
+from app.ai import scoring as ai_scoring
 from app.models import CompanyRequest, Skill, SkillClassification, Vacancy
 from app.services import stability, stability_config as cfg
 from app.services.text import employer_key
@@ -229,10 +230,14 @@ def test_a_quote_that_stands_word_for_word_is_kept(db, monkeypatch):
 
 
 def test_the_rule_based_split_keeps_the_general_part(db):
+    # The split now comes from app/ai/data/products.json, the same dictionary the
+    # vacancy pipeline uses, so both halves keep the wording a person would write:
+    # "TIA Portal V18", not the lowercased "tia portal v 18" the first draft of this
+    # function produced. The assertions ignore case for that reason.
     split = stability.rule_based_split("Программирование ПЛК в TIA Portal V18")
     assert split.skill_type == "mixed"
-    assert "tia portal" in (split.changing_part or "")
-    assert "плк" in split.stable_part
+    assert "tia portal" in (split.changing_part or "").lower()
+    assert "плк" in split.stable_part.lower()
 
 
 # --------------------------------------------------------------------------- #
@@ -307,3 +312,56 @@ def test_the_company_request_form_records_the_future_need(client):
     body = res.json()
     assert body["future_need"] == "yes"
     assert any(s["skill"] and s["skill"]["key"] == "plc_diagnostics" for s in body["skills"])
+
+
+# --------------------------------------------------------------------------- #
+# One implementation
+# --------------------------------------------------------------------------- #
+def test_the_database_and_the_ai_layer_give_the_same_number(db):
+    """The whole point of the reconciliation, asserted on one shared example.
+
+    This module scores from the database; `app/ai/scoring.py` scores from the
+    sample schemas the CLI and the pipelines use. Both call the same four signal
+    functions, so the same evidence must produce the same breakdown - otherwise
+    the review screen and the CLI would argue in front of the methodist.
+    """
+    from app.ai.scoring import (
+        demand_points, future_points, generality_points, persistence_points,
+        recommend, stability_total,
+    )
+    from app.ai.schemas import SkillKind
+
+    skill = make_skill(db, key="same_number", name="Диагностика ПЛК")
+    for m in range(4):                                   # 4 employers, 4 months
+        add_vacancy(db, skill, f"ТОО Компания {m}", months_back(m + 1))
+    add_request(db, skill, "ТОО Обещали", months_back(1), future_need="yes")
+    db.commit()
+
+    s = stability.compute_signals(db, skill, skill_type="general", today=TODAY)
+
+    # The same evidence, counted by hand against the AI layer's own functions.
+    assert s.demand_points == demand_points(s.unique_employers)
+    assert s.persistence_points == persistence_points(
+        s.distinct_months, enough_history=s.enough_history)
+    assert s.future_points == future_points(s.future_companies)
+    assert s.generality_points == generality_points(SkillKind.GENERAL)
+    assert s.total == stability_total(s.demand_points, s.persistence_points,
+                                      s.future_points, s.generality_points)
+    assert s.recommendation == recommend(s.total, SkillKind.GENERAL).api_value
+
+
+def test_the_weights_are_not_defined_twice(db):
+    """app/services/stability_config.py re-exports; it never holds its own number."""
+    import inspect
+
+    from app.services import stability_config as config_module
+
+    source = inspect.getsource(config_module)
+    assert "_s." in source
+    # Every weight traces back to the AI layer, so a change there changes both.
+    assert cfg.DEMAND_MAX == ai_scoring.DEMAND_MAX
+    assert cfg.PERSISTENCE_MAX == ai_scoring.PERSISTENCE_MAX
+    assert cfg.FUTURE_MAX == ai_scoring.FUTURE_MAX
+    assert cfg.GENERALITY_MAX == ai_scoring.GENERALITY_MAX
+    assert cfg.WATCH_LIST_BELOW == ai_scoring.WATCH_LIST_BELOW
+    assert cfg.SYLLABUS_FROM == ai_scoring.SYLLABUS_FROM

@@ -341,12 +341,16 @@ split_skill("Siemens TIA Portal V18")
 #   stable_part="plc_programming",        # the core that outlives the product
 #   changing_part="TIA Portal V18",       # vendor + product + version
 #   vendor="Siemens", product="TIA Portal", version="V18",
-#   kind=SkillKind.VERSIONED,
+#   kind=SkillKind.PRODUCT_SPECIFIC,   # version="V18" says it is pinned
 # )
 ```
 
-`kind` is `GENERAL` (no vendor at all), `PRODUCT_SPECIFIC` (a named product, no
-version) or `VERSIONED` (a product with a version or model number). Versions are read
+`kind` is one of the four types the API and the screens use: `GENERAL` (no vendor at
+all), `MIXED` (a lasting skill asked for through a product - the wording names both),
+`PRODUCT_SPECIFIC` (the product and nothing else) or `COMPANY_INTERNAL` (one employer's
+own procedure). `version` records separately whether the product is pinned to a
+release, so "Siemens TIA Portal V18" is `PRODUCT_SPECIFIC` with `version="V18"` while
+"programming PLCs in TIA Portal V18" is `MIXED`. Versions are read
 in order: an explicit `V18` / `7.5`, then a model such as `1756-L83E`, then a bare
 release number. Trailing sentence punctuation is stripped, so `"TIA Portal V18."`
 splits the same way as `"TIA Portal V18"`.
@@ -371,27 +375,66 @@ decision, so the screen can say *who* asked.
 `stability_for_skill` in `app/ai/scoring.py`, next to the other scores, because this is
 the fifth number the UI shows and it must come from the same place:
 
-| part | max | full marks when |
+| signal | max | full marks when |
 |---|---|---|
-| vendor neutrality | 40 | the wording names no product at all (a version scores 0) |
-| demand history | 30 | the oldest posting naming it is a year or more old |
-| breadth | 20 | 5 or more employers name it |
-| curriculum fit | 10 | the stable core is a skill the syllabus already teaches |
+| demand | 30 | 5 or more employers ask for it (6 points each) |
+| persistence | 25 | it appears in 6 or more distinct months |
+| future need | 25 | 3 or more companies answered "yes, in 2-3 years too" |
+| generality | 20 | the wording is vendor-neutral (`general`) |
 
-`>= 70` is `STABLE`, `>= 40` is `SHIFTING`, below that `VOLATILE`. Every score carries
-its reasons in kk/ru/en.
+Points are whole numbers and halves round up, as the specification asks. The window is
+12 months; older evidence feeds nothing. With fewer than 3 months of data in the whole
+dataset, persistence is 0 rather than a flattering fraction, and `enough_history` tells
+the screen to say why. `>= 70` is `STABLE`, `>= 40` is `SHIFTING`, below that
+`VOLATILE`. Every score carries its reasons in kk/ru/en.
+
+Generality follows the type, which is the one thing here a methodist may correct by
+hand; the score is then recalculated from the correction:
+`general` 20, `mixed` 10 (a lasting skill asked for through a product),
+`product_specific` 0, `company_internal` 0.
 
 ### The route
 
-`route_for` turns stability into one of three answers:
+`recommend` turns stability into one of four answers, applied in this order, because
+the earlier rules are about what a public programme may teach at all and the later ones
+only about how much to invest:
 
-- **fewer than 3 employers** → `WATCH_LIST`. Not enough demand to act on yet.
-- **nothing changing, general skill** → `SYLLABUS`. (With a "the demand is still young"
-  sentence when the score is under 70, so a 67 is never described as "stable".)
-- **`STABLE`** → `SYLLABUS`.
-- **otherwise** → `COURSE`, and when the syllabus does not yet teach the stable core,
-  `also_syllabus_core` is set: the core goes in the syllabus, the product goes in the
+- **`company_internal`** → `COMPANY_TRAINING`, whatever it scores. One employer's
+  internal procedure is not a state programme's business.
+- **under 40** → `WATCH_LIST`. Keep counting, change nothing yet.
+- **`product_specific`, or 40-69** → `COURSE`: a short course that can be rewritten
+  when the release moves. When the syllabus does not yet teach the stable core,
+  `also_syllabus_core` is set, so the core goes in the syllabus and the product in the
   course.
+- **70 and above** → `SYLLABUS`: the programme itself.
+
+The API and the screens spell a short course `short_course`; the AI layer calls the
+same thing `Route.COURSE`. `Route.api_value` and `Route.from_api` are the one place
+that translates, so neither side does it by hand.
+
+### One implementation, two callers
+
+This score exists on both sides of the app, and for a while it existed **twice**:
+`app/services/stability.py` scored from the database for the API and the screens, and
+`app/ai/scoring.py` scored from the sample schemas for the CLI and the pipelines, with
+different signals and different thresholds. Two numbers for one skill is exactly what
+the methodist cannot be shown.
+
+Reconciled the way the confidence score was: the signals, weights, thresholds and the
+four rules above are the services version, because they are the API contract, the
+screen and the methodist's decision flow. The split, the product dictionary and the
+trilingual reasons are the AI layer's, because `products.json` knows 17 products and 8
+standards where the first draft knew 28 hardcoded words. Every number now lives in
+`app/ai/scoring.py`; `app/services/stability_config.py` only re-exports it, and
+`app/services/stability.py` does the database work - which evidence counts, and storing
+the result - then calls `demand_points`, `persistence_points`, `future_points`,
+`generality_points`, `stability_total` and `recommend`. `tests/test_stability.py`
+asserts that both paths give the same breakdown on the same evidence.
+
+One deliberate asymmetry between the two scores: a company that asks **does** count
+towards stability's demand signal, because there the question is how lasting the need
+is, and it does **not** count towards the confidence score, because there the question
+is how many employers are hiring. One email must not look like five.
 
 ### The course
 
@@ -408,11 +451,12 @@ company's own test tasks.
 $ python -m app.ai.cli course "Siemens TIA Portal V18"
 asked for : Siemens TIA Portal V18
   lasts   : Программирование ПЛК
-  moves   : TIA Portal V18  [versioned]
-  stability 32.9 / 100 (volatile)
-    - Привязан к версии продукта «TIA Portal V18» — она сменится.
-    - Спрос прослеживается 62 дн.
-    - Запрашивают работодателей: 5.
+  moves   : TIA Portal V18  [product_specific]
+  stability 52 / 100 (shifting)
+    - Это сам продукт «TIA Portal V18», а не навык.
+    - Запрашивают работодателей: 6.
+    - Встречается в 3 мес. из 12.
+    - Компаний, подтвердивших потребность через 2–3 года: 1.
   Курс «Программирование ПЛК в TIA Portal V15» близок, но он про другую версию,
   обновлялся 3 г. назад — предлагаем обновить его, а не писать новый.
   proposed: TIA Portal V18: короткий курс (24 h, middle, 4 sessions)
@@ -429,10 +473,12 @@ from app.ai.pipelines import analyze_requests, decide_all, summary, recommend_co
 
 reqs = analyze_requests(raw_requests, lang=Lang.RU)      # -> requests, companies, quotes_verified
 decisions = decide_all(gaps, vacancies, reqs["requests"], syllabus, courses, lang=Lang.RU)
-summary(decisions)   # {"syllabus": 7, "course": 4, "watch_list": 9}
+summary(decisions)   # {"syllabus": 2, "course": 12, "watch_list": 6, "company_training": 0}
 ```
 
-- **P1 (backend):** store `CompanyRequest` with its `RequestStatus`
+- **P1 (backend):** `app/services/stability.py` already calls these functions; a weight
+  or a threshold changes in `app/ai/scoring.py` and nowhere else. Store `CompanyRequest`
+  with its `RequestStatus`
   (`NEW → IN_REVIEW → ACCEPTED_BY_COLLEGE → APPROVED_BY_BOTH`, or `DECLINED`). The AI
   layer never sets that status; joint approval is a database transition, not a model
   call. `decide_all` is pure and takes no session.
@@ -442,9 +488,13 @@ summary(decisions)   # {"syllabus": 7, "course": 4, "watch_list": 9}
 - **P4 (course page):** `CourseRecommendation` holds either `existing` (update this one,
   with the reason it fell short) or `outline` (a new course), and always the practical
   test.
-- **P5:** sample data is in `data/demo/company_requests.sample.json` (3 requests) and
-  `data/demo/courses.sample.json` (5 courses). Nothing in step 13 calls the model, so
-  none of it needs a recorded answer for DEMO_MODE.
+- **P5:** sample data is in `data/demo/company_requests.sample.json` (3 requests, each
+  with its future-need answer) and `data/demo/courses.sample.json` (5 courses). Nothing
+  in step 13 calls the model, so none of it needs a recorded answer for DEMO_MODE.
+  The sample vacancy dates were stretched over ten months, because persistence counts
+  distinct months and the original six-month cluster made the syllabus route
+  unreachable in the demo; the freshest advert is unchanged, so the confidence score's
+  recency reads exactly as before.
 
 See it: `python -m app.ai.cli requests`, `python -m app.ai.cli decide --all`,
 `python -m app.ai.cli course "Siemens TIA Portal V18"`.
