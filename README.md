@@ -212,6 +212,9 @@ Everything below runs with **no API key and no network**:
 .venv/bin/python -m app.ai.cli syllabus               # DOCX/PDF extraction
 .venv/bin/python -m app.ai.cli history                # approve, version, diff, restore
 .venv/bin/python -m app.ai.cli flags                  # requirements for human review
+.venv/bin/python -m app.ai.cli requests               # company requests, verified quotes, splits
+.venv/bin/python -m app.ai.cli decide --all           # syllabus / course / watch list per skill
+.venv/bin/python -m app.ai.cli course "Siemens TIA Portal V18"  # stability, course match, outline
 .venv/bin/python -m app.ai.cli demo                   # DEMO_MODE readiness
 ```
 

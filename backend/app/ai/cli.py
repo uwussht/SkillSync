@@ -13,7 +13,9 @@ from pathlib import Path
 
 from app.ai.config import get_settings
 from app.ai.fixtures import (
+    load_sample_courses,
     load_sample_employer_test,
+    load_sample_requests,
     load_sample_mentor_reviews,
     load_sample_syllabus,
     load_sample_teachers,
@@ -417,6 +419,136 @@ def cmd_demo(args) -> int:
     return 0
 
 
+def cmd_requests(args) -> int:
+    """What companies have written in, and what each ask splits into."""
+    from app.ai.pipelines.requests import analyze_requests
+
+    lang = Lang(args.lang)
+    result = analyze_requests(load_sample_requests())
+    requests = result.data["requests"]
+
+    print(f"{len(requests)} company request(s), {result.data['quotes_verified']} "
+          "verified quote(s)\n")
+    for request in requests:
+        print(f"  [{request.id}] {request.company} — {request.title}")
+        print(f"    status   : {request.status.value}   ({request.created_at})")
+        for split in request.splits:
+            core = split.stable_label.get(lang.value, split.stable_core)
+            changing = split.changing or "—"
+            print(f"    asks for : {core}")
+            print(f"      lasts  : {core}")
+            print(f"      moves  : {changing}   [{split.kind.value}]")
+        for quote in request.quotes:
+            print(f"    quote    : «{quote.text.strip()[:90]}»")
+        print()
+    print("  a request is evidence, not demand: one company never makes a skill in-demand")
+    return 0
+
+
+def cmd_decide(args) -> int:
+    """The decision screen: syllabus, course or watch list, for every skill."""
+    from app.ai.pipelines.requests import analyze_requests
+    from app.ai.pipelines.routing import decide_all, summary
+
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    requests = analyze_requests(load_sample_requests()).data["requests"]
+    reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+    gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+    decisions = decide_all(gaps, vacancies, requests=requests,
+                           courses=load_sample_courses(), lang=lang, today=SAMPLE_TODAY)
+
+    counts = summary(decisions)
+    print(f"{syllabus.specialty} — {syllabus.region}")
+    print(f"  into the syllabus : {counts['syllabus']}")
+    print(f"  short course      : {counts['course']}")
+    print(f"  watch list        : {counts['watch_list']}\n")
+
+    for decision in decisions:
+        if decision.route.value == "watch_list" and not args.all:
+            continue
+        gap = decision.gap
+        label = gap.label.get(lang.value, gap.skill_key)
+        print(f"  [{decision.route.value}] {label}")
+        print(f"    lasts    : {decision.split.stable_label.get(lang.value, decision.split.stable_core)}")
+        print(f"    moves    : {decision.split.changing or '—'}  [{decision.split.kind.value}]")
+        print(f"    stability: {gap.stability.total} / 100 ({gap.stability.label.value})"
+              f"   demand: {gap.stability.unique_employers} employers"
+              f" over {gap.stability.demand_span_days} days")
+        print(f"    why      : {decision.reason}")
+        if decision.asked_by:
+            print(f"    asked by : {', '.join(decision.asked_by)}")
+        if decision.course:
+            print(f"    course   : {decision.course.recommendation}")
+            if decision.course.build_new:
+                outline = decision.course.build_new
+                print(f"               {outline.title} — {outline.hours_total:g} h, "
+                      f"{len(outline.sessions)} sessions, "
+                      f"{len(outline.practical_test.tasks)} new practical tasks")
+        for item in decision.evidence[:2]:
+            who = item.quote.employer or item.quote.source_id
+            print(f"    evidence : {who}: «{item.quote.text.strip()[:80]}»")
+        print()
+    return 0
+
+
+def cmd_course(args) -> int:
+    """The short course for one skill, in full."""
+    from app.ai.normalize.products import split_skill
+    from app.ai.pipelines.courses import recommend_course
+    from app.ai.scoring import confidence_for_skill, stability_for_skill
+
+    lang = Lang(args.lang)
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    split = split_skill(args.wording)
+    stability = stability_for_skill(split, vacancies, today=SAMPLE_TODAY, lang=lang)
+    confidence = confidence_for_skill(split.stable_core, vacancies, today=SAMPLE_TODAY)
+
+    print(f"asked for : {args.wording}")
+    print(f"  lasts   : {split.stable_label.get(lang.value, split.stable_core)}")
+    print(f"  moves   : {split.changing or '—'}  [{split.kind.value}]")
+    print(f"  stability {stability.total} / 100 ({stability.label.value})")
+    for reason in stability.reasons:
+        print(f"    - {reason}")
+    print()
+
+    recommendation = recommend_course(
+        split, load_sample_courses(), lang=lang,
+        employers=stability.unique_employers, stability=stability.total,
+        today=SAMPLE_TODAY,
+    )
+    print(f"  {recommendation.recommendation}\n")
+    print("  existing courses, closest first:")
+    for match in recommendation.matches[:3]:
+        print(f"    {match.score:>5}  {match.course.title}")
+        if match.covers:
+            print(f"           covers : {', '.join(match.covers)}")
+        if match.missing:
+            print(f"           missing: {', '.join(match.missing)}")
+
+    outline = recommendation.build_new
+    if outline:
+        print(f"\n  proposed: {outline.title}  ({outline.hours_total:g} h, "
+              f"{outline.level.value})")
+        print(f"    {outline.subtitle}")
+        for session in outline.sessions:
+            print(f"    {session.number}. {session.title} — {session.hours:g} h "
+                  f"(theory {session.theory_hours:g} / practice {session.practice_hours:g})")
+            print(f"       outcome: {session.outcome}")
+        print(f"    assessment  : {outline.assessment}")
+        print(f"    prerequisite: {', '.join(outline.prerequisites)}")
+        print(f"    re-check by : {outline.review_after}")
+        print(f"    why         : {outline.rationale}")
+        print(f"\n    practical test ({len(outline.practical_test.tasks)} new tasks):")
+        for task in outline.practical_test.tasks:
+            print(f"      {task.number}. {task.text}")
+        print(f"      {outline.practical_test.disclaimer}")
+        for warning in outline.warnings:
+            print(f"    ! {warning.code}: {warning.message}")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -435,6 +567,17 @@ def main(argv: list[str] | None = None) -> int:
     gaps.add_argument("--ai", action="store_true",
                       help="let the model reword the proposals (guards still apply)")
     gaps.set_defaults(func=cmd_gaps)
+    requests = sub.add_parser("requests", help="company requests and what they split into")
+    requests.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    requests.set_defaults(func=cmd_requests)
+    decide = sub.add_parser("decide", help="syllabus / course / watch list per skill")
+    decide.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    decide.add_argument("--all", action="store_true", help="include the watch list")
+    decide.set_defaults(func=cmd_decide)
+    course = sub.add_parser("course", help="the short course for one demanded wording")
+    course.add_argument("wording", help='e.g. "Siemens TIA Portal V18"')
+    course.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    course.set_defaults(func=cmd_course)
     employer = sub.add_parser("test", help="employer test coverage and readiness")
     employer.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
     employer.set_defaults(func=cmd_test)

@@ -317,3 +317,134 @@ suggestions, warnings = enrich_suggestions(
   always work.
 
 See it: `python -m app.ai.cli gaps --ai --show 1`.
+
+---
+
+## Step 13 — Company requests, the stable/changing split, stability and courses (done)
+
+The plan changed: a company can now **ask** for something, and the answer is no longer
+only "change the syllabus". A versioned product is a bad thing to put in a state
+syllabus that lives for years, and a good thing to put in a short course that can be
+rewritten every year. So the AI layer now decides *where* a skill goes.
+
+### The split
+
+`app/ai/normalize/products.py` reads `app/ai/data/products.json` (17 products, 8
+standards) and splits one wording into two halves:
+
+```python
+from app.ai.normalize.products import split_skill
+
+split_skill("Siemens TIA Portal V18")
+# SkillSplit(
+#   raw_text="Siemens TIA Portal V18",
+#   stable_part="plc_programming",        # the core that outlives the product
+#   changing_part="TIA Portal V18",       # vendor + product + version
+#   vendor="Siemens", product="TIA Portal", version="V18",
+#   kind=SkillKind.VERSIONED,
+# )
+```
+
+`kind` is `GENERAL` (no vendor at all), `PRODUCT_SPECIFIC` (a named product, no
+version) or `VERSIONED` (a product with a version or model number). Versions are read
+in order: an explicit `V18` / `7.5`, then a model such as `1756-L83E`, then a bare
+release number. Trailing sentence punctuation is stripped, so `"TIA Portal V18."`
+splits the same way as `"TIA Portal V18"`.
+
+Nothing here calls the model. It is a dictionary and three regexes, so it is the same
+answer every run.
+
+### Company requests
+
+`app/ai/pipelines/requests.py` reads a company's free text, matches skills sentence by
+sentence with the same alias dictionary as vacancies, and keeps a **verified quote** for
+each. A request is `SourceType.COMPANY_REQUEST` evidence.
+
+**A request is evidence, never a demand.** `request_employers` exists and is
+deliberately *not* wired into the unique-employer count: one company asking is not five
+companies hiring, and letting a request inflate the confidence score would let a single
+email rewrite a syllabus. Requests travel as `gap.request_ids` and as `asked_by` on a
+decision, so the screen can say *who* asked.
+
+### Stability (0-100, in code)
+
+`stability_for_skill` in `app/ai/scoring.py`, next to the other scores, because this is
+the fifth number the UI shows and it must come from the same place:
+
+| part | max | full marks when |
+|---|---|---|
+| vendor neutrality | 40 | the wording names no product at all (a version scores 0) |
+| demand history | 30 | the oldest posting naming it is a year or more old |
+| breadth | 20 | 5 or more employers name it |
+| curriculum fit | 10 | the stable core is a skill the syllabus already teaches |
+
+`>= 70` is `STABLE`, `>= 40` is `SHIFTING`, below that `VOLATILE`. Every score carries
+its reasons in kk/ru/en.
+
+### The route
+
+`route_for` turns stability into one of three answers:
+
+- **fewer than 3 employers** → `WATCH_LIST`. Not enough demand to act on yet.
+- **nothing changing, general skill** → `SYLLABUS`. (With a "the demand is still young"
+  sentence when the score is under 70, so a 67 is never described as "stable".)
+- **`STABLE`** → `SYLLABUS`.
+- **otherwise** → `COURSE`, and when the syllabus does not yet teach the stable core,
+  `also_syllabus_core` is set: the core goes in the syllabus, the product goes in the
+  course.
+
+### The course
+
+`app/ai/pipelines/courses.py` matches the college's existing courses first
+(`COVERS_CORE=50`, `COVERS_PRODUCT=30`, `RIGHT_LEVEL=10`, `IS_CURRENT=10`; a course is
+only "good enough" if it scores 70+ **and** is neither on the wrong version nor stale),
+and only then drafts a new one: 16/24/32 hours over four sessions, theory front-loaded,
+a prerequisite, a re-check date one year out, and **new** practical tasks — never the
+company's own test tasks.
+
+### The plan's headline result
+
+```
+$ python -m app.ai.cli course "Siemens TIA Portal V18"
+asked for : Siemens TIA Portal V18
+  lasts   : Программирование ПЛК
+  moves   : TIA Portal V18  [versioned]
+  stability 32.9 / 100 (volatile)
+    - Привязан к версии продукта «TIA Portal V18» — она сменится.
+    - Спрос прослеживается 62 дн.
+    - Запрашивают работодателей: 5.
+  Курс «Программирование ПЛК в TIA Portal V15» близок, но он про другую версию,
+  обновлялся 3 г. назад — предлагаем обновить его, а не писать новый.
+  proposed: TIA Portal V18: короткий курс (24 h, middle, 4 sessions)
+    practical test (3 new tasks) · re-check by 2027-06-01
+```
+
+So "Siemens TIA Portal V18" becomes **one syllabus change** (PLC programming, the stable
+core) **and one course** (the product), which is exactly what the plan asks for.
+
+### Ready to call
+
+```python
+from app.ai.pipelines import analyze_requests, decide_all, summary, recommend_course
+
+reqs = analyze_requests(raw_requests, lang=Lang.RU)      # -> requests, companies, quotes_verified
+decisions = decide_all(gaps, vacancies, reqs["requests"], syllabus, courses, lang=Lang.RU)
+summary(decisions)   # {"syllabus": 7, "course": 4, "watch_list": 9}
+```
+
+- **P1 (backend):** store `CompanyRequest` with its `RequestStatus`
+  (`NEW → IN_REVIEW → ACCEPTED_BY_COLLEGE → APPROVED_BY_BOTH`, or `DECLINED`). The AI
+  layer never sets that status; joint approval is a database transition, not a model
+  call. `decide_all` is pure and takes no session.
+- **P3 (review screen):** a decision carries `route`, `reason` (one sentence, already in
+  the chosen language), `asked_by` and `evidence`. Acting items sort first, the watch
+  list last.
+- **P4 (course page):** `CourseRecommendation` holds either `existing` (update this one,
+  with the reason it fell short) or `outline` (a new course), and always the practical
+  test.
+- **P5:** sample data is in `data/demo/company_requests.sample.json` (3 requests) and
+  `data/demo/courses.sample.json` (5 courses). Nothing in step 13 calls the model, so
+  none of it needs a recorded answer for DEMO_MODE.
+
+See it: `python -m app.ai.cli requests`, `python -m app.ai.cli decide --all`,
+`python -m app.ai.cli course "Siemens TIA Portal V18"`.
