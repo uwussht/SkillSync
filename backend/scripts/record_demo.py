@@ -51,6 +51,11 @@ def main() -> int:
     set_client(None)
     print(f"recording with model {settings.llm_model} at {settings.llm_base_url}")
     print(f"writing to {CACHE_DIR}")
+    worst = settings.llm_timeout_s * (settings.llm_max_retries + 1)
+    print(f"about 35 calls, one at a time; each waits up to {settings.llm_timeout_s:.0f}s "
+          f"and retries {settings.llm_max_retries}x,\nso a single bad call can sit "
+          f"quiet for {worst:.0f}s before it reports. Ctrl+C is safe -\nevery answer is "
+          "written as it arrives, and re-running fetches only what is missing.\n")
 
     recorded = failed = skipped = 0
     before = demo_status()
@@ -58,6 +63,17 @@ def main() -> int:
 
     def on_disk() -> set[str]:
         return {p.name for p in CACHE_DIR.glob("*.json")} if CACHE_DIR.exists() else set()
+
+    def announce(label: str) -> None:
+        """Name the item before the call, not after it.
+
+        Each line was printed once its call came back, so the first model call
+        left the screen silent for as long as it took - and with a 60s timeout
+        and two retries that is three minutes of nothing, which reads exactly
+        like a hang. The label goes out first now and the outcome finishes the
+        line.
+        """
+        print(f"  {label:<34} ", end="", flush=True)
 
     def wrote(seen_before: set[str]) -> bool:
         """Did this item actually leave an answer in the cache?
@@ -79,16 +95,17 @@ def main() -> int:
                 skipped += 1
                 continue
             seen = on_disk()
+            announce(vacancy.id)
             result = extract_vacancy(vacancy)
             if result.meta.error:
                 failed += 1
-                print(f"  FAILED  {vacancy.id}: {result.meta.error}")
+                print(f"FAILED: {result.meta.error}")
             elif not wrote(seen):
                 failed += 1
-                print(f"  NOT SAVED  {vacancy.id}: the call left no answer in the cache")
+                print("NOT SAVED: the call left no answer in the cache")
             else:
                 recorded += 1
-                print(f"  ok      {vacancy.id}  {vacancy.employer}")
+                print(f"ok  {vacancy.employer}")
 
     if args.only in (None, "syllabus"):
         from app.ai.documents import read_path
@@ -100,17 +117,18 @@ def main() -> int:
             if not path.exists():
                 continue
             seen = on_disk()
+            announce(name)
             result = parse_syllabus(read_path(path), use_llm=True)
             if result.meta.error:
                 failed += 1
-                print(f"  FAILED  {name}: {result.meta.error}")
+                print(f"FAILED: {result.meta.error}")
             elif not wrote(seen):
                 # Not a failure: this document parsed without needing the model.
                 skipped += 1
-                print(f"  skipped {name}: parsed structurally, no model call to record")
+                print("skipped: parsed structurally, no model call to record")
             else:
                 recorded += 1
-                print(f"  ok      {name}")
+                print("ok")
 
     if args.only in (None, "wording"):
         from app.ai.demo import SAMPLE_TODAY
@@ -132,6 +150,7 @@ def main() -> int:
 
         for suggestion in suggest_changes(syllabus, gaps):
             seen = on_disk()
+            announce(suggestion.id)
             _, meta, warnings = enrich_suggestion(
                 suggestion,
                 by_skill.get(suggestion.skill_key or ""),
@@ -139,19 +158,20 @@ def main() -> int:
             )
             if meta.cache_key in cached_keys and not args.force:
                 skipped += 1
+                print("already recorded")
                 continue
             if meta.error:
                 failed += 1
-                print(f"  FAILED  {suggestion.id}: {meta.error}")
+                print(f"FAILED: {meta.error}")
             elif not wrote(seen):
                 failed += 1
-                print(f"  NOT SAVED  {suggestion.id}: the call left no answer in the cache")
+                print("NOT SAVED: the call left no answer in the cache")
             else:
                 recorded += 1
                 rejected = len([w for w in warnings
                                 if w.code == "ai_wording_rejected"])
                 note = f"  ({rejected} field(s) rejected by the guards)" if rejected else ""
-                print(f"  ok      {suggestion.id}{note}")
+                print(f"ok{note}")
 
     if args.only in (None, "explain"):
         from app.ai.demo import SAMPLE_TODAY
@@ -181,6 +201,7 @@ def main() -> int:
                 skipped += 1
                 continue
             seen = on_disk()
+            announce(name)
             result = explain_gap_with_ai(
                 decision.gap, decision.split,
                 asked_by=list(decision.asked_by), today=SAMPLE_TODAY)
@@ -188,12 +209,12 @@ def main() -> int:
             if not wrote(seen):
                 failed += 1
                 why = result.warnings[0].message if result.warnings else "no answer"
-                print(f"  NOT SAVED  {name}: {why}")
+                print(f"NOT SAVED: {why}")
             else:
                 recorded += 1
                 note = f"  ({len(rejected)} field(s) rejected by the guards)" \
                     if rejected else ""
-                print(f"  ok      {name}{note}")
+                print(f"ok{note}")
 
     files, size = cache_size()
     print(f"\nrecorded {recorded}, skipped {skipped}, failed {failed}")
