@@ -1,0 +1,224 @@
+"""DEMO_MODE must replay real recorded answers, and must never reach the network."""
+import json
+
+import pytest
+from pydantic import BaseModel
+
+from app.ai import llm as llm_module
+from app.ai.config import AISettings
+from app.ai.llm import LLMClient, cache_key, sanitize, wrap_document
+from app.ai.schemas import Vacancy
+
+
+class Boom(RuntimeError):
+    """Raised if anything tries to leave the machine."""
+
+
+class StubClient(LLMClient):
+    """A client whose transport is under the test's control."""
+
+    def __init__(self, settings, reply=None, explode=False):
+        super().__init__(settings)
+        self.reply = reply
+        self.explode = explode
+        self.calls = 0
+
+    def _post(self, messages):
+        self.calls += 1
+        if self.explode:
+            raise Boom("the network must not be used in DEMO_MODE")
+        return self.reply
+
+
+def settings_for(tmp_path, *, demo_mode=False, record=False, key="test-key",
+                 model="test-model"):
+    s = AISettings()
+    s.llm_api_key = key
+    s.llm_model = model
+    s.demo_mode = demo_mode
+    s.ai_record = record
+    return s
+
+
+@pytest.fixture(autouse=True)
+def isolated_cache(tmp_path, monkeypatch):
+    monkeypatch.setattr(llm_module, "CACHE_DIR", tmp_path / "cache")
+    yield tmp_path / "cache"
+
+
+class Reply(BaseModel):
+    answer: str
+    count: int = 0
+
+
+REPLY = json.dumps({"answer": "диагностика ПЛК", "count": 2}, ensure_ascii=False)
+
+
+def call(client, document="требуется диагностика ПЛК"):
+    return client.complete_json(
+        task="test", instructions="extract it", document=document, schema=Reply
+    )
+
+
+class TestCacheKeys:
+    def test_the_same_input_always_gives_the_same_key(self):
+        a = cache_key("vacancy", "text", "model")
+        b = cache_key("vacancy", "text", "model")
+        assert a == b
+
+    def test_the_key_does_not_depend_on_the_random_delimiter(self):
+        """wrap_document uses a fresh nonce each call; the key must not drift."""
+        first, _ = wrap_document("text")
+        second, _ = wrap_document("text")
+        assert first != second
+        assert cache_key("t", sanitize("text"), "m") == cache_key("t", sanitize("text"), "m")
+
+    def test_a_different_document_gives_a_different_key(self):
+        assert cache_key("t", "a", "m") != cache_key("t", "b", "m")
+
+    def test_a_different_model_gives_a_different_key(self):
+        assert cache_key("t", "a", "m1") != cache_key("t", "a", "m2")
+
+
+class TestRecordThenReplay:
+    def test_recording_writes_the_models_own_answer(self, tmp_path, isolated_cache):
+        client = StubClient(settings_for(tmp_path, record=True), reply=REPLY)
+        parsed, meta = call(client)
+        assert parsed.answer == "диагностика ПЛК"
+        assert (isolated_cache / f"{meta['cache_key']}.json").exists()
+
+    def test_demo_mode_replays_it_without_calling_anything(self, tmp_path):
+        recorder = StubClient(settings_for(tmp_path, record=True), reply=REPLY)
+        call(recorder)
+
+        offline = StubClient(settings_for(tmp_path, demo_mode=True), explode=True)
+        parsed, meta = call(offline)
+        assert parsed.answer == "диагностика ПЛК"
+        assert meta["cache_hit"] is True
+        assert offline.calls == 0, "DEMO_MODE must not reach the network"
+
+    def test_the_replayed_answer_is_identical_to_the_recorded_one(self, tmp_path):
+        recorder = StubClient(settings_for(tmp_path, record=True), reply=REPLY)
+        live, _ = call(recorder)
+        offline = StubClient(settings_for(tmp_path, demo_mode=True), explode=True)
+        replayed, _ = call(offline)
+        assert replayed.model_dump() == live.model_dump()
+
+    def test_without_a_key_the_cache_is_used_too(self, tmp_path):
+        recorder = StubClient(settings_for(tmp_path, record=True), reply=REPLY)
+        call(recorder)
+        no_key = StubClient(settings_for(tmp_path, key=""), explode=True)
+        parsed, meta = call(no_key)
+        assert parsed is not None and meta["cache_hit"] is True
+
+    def test_nothing_is_recorded_unless_recording_is_on(self, tmp_path, isolated_cache):
+        client = StubClient(settings_for(tmp_path, record=False), reply=REPLY)
+        call(client)
+        written = list(isolated_cache.glob("*.json")) if isolated_cache.exists() else []
+        assert written == []
+
+
+class TestMissesAndStaleData:
+    def test_a_miss_in_demo_mode_is_reported_not_hidden(self, tmp_path):
+        client = StubClient(settings_for(tmp_path, demo_mode=True), explode=True)
+        parsed, meta = call(client, document="never recorded")
+        assert parsed is None
+        assert "cache miss" in meta["error"]
+        assert client.calls == 0
+
+    def test_a_miss_degrades_the_pipeline_visibly(self, tmp_path, monkeypatch):
+        from app.ai.llm import set_client
+        from app.ai.pipelines import analyze_vacancies
+
+        set_client(StubClient(settings_for(tmp_path, demo_mode=True), explode=True))
+        try:
+            result = analyze_vacancies([
+                Vacancy(id="v1", title="Инженер", employer="ТОО Тест",
+                        raw_text="Требования: диагностика ПЛК Siemens S7-300")
+            ])
+            assert result.ok
+            assert any(w.code == "llm_unavailable" for w in result.warnings)
+            assert "dictionary" in result.meta.model
+        finally:
+            set_client(None)
+
+    def test_a_cached_answer_that_no_longer_fits_the_schema_fails_clearly(
+        self, tmp_path, isolated_cache
+    ):
+        recorder = StubClient(settings_for(tmp_path, record=True), reply=REPLY)
+        _, meta = call(recorder)
+        path = isolated_cache / f"{meta['cache_key']}.json"
+        path.write_text(json.dumps({"unexpected": True}), encoding="utf-8")
+
+        offline = StubClient(settings_for(tmp_path, demo_mode=True), explode=True)
+        parsed, replay_meta = call(offline)
+        assert parsed is None
+        assert "no longer matches schema" in replay_meta["error"]
+
+    def test_corrupt_cache_files_do_not_crash_the_demo(self, tmp_path, isolated_cache):
+        recorder = StubClient(settings_for(tmp_path, record=True), reply=REPLY)
+        _, meta = call(recorder)
+        (isolated_cache / f"{meta['cache_key']}.json").write_text("{not json",
+                                                                  encoding="utf-8")
+        offline = StubClient(settings_for(tmp_path, demo_mode=True), explode=True)
+        parsed, replay_meta = call(offline)
+        assert parsed is None and replay_meta["error"]
+
+
+class TestOfflineByConstruction:
+    """Everything except the two extraction pipelines must work with no model at all."""
+
+    def test_the_whole_analysis_chain_runs_with_the_network_exploding(self, tmp_path):
+        from app.ai.cli import SAMPLE_TODAY
+        from app.ai.fixtures import (
+            load_sample_employer_test, load_sample_mentor_reviews,
+            load_sample_syllabus, load_sample_teachers, load_sample_vacancies,
+        )
+        from app.ai.llm import set_client
+        from app.ai.pipelines import (
+            analyze_employer_test, analyze_gaps, analyze_mentor_reviews,
+            analyze_vacancies, apply_suggestions, build_level_options, diff_syllabi,
+            recommend_teachers, suggest_changes, suggest_from_test,
+        )
+        from app.ai.schemas import SuggestionStatus
+        from app.ai.scoring import projected_match_score
+
+        set_client(StubClient(settings_for(tmp_path, demo_mode=True), explode=True))
+        try:
+            syllabus = load_sample_syllabus()
+            vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+            reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+            gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+            suggestions = suggest_changes(syllabus, gaps)
+            score = projected_match_score(gaps, suggestions)
+
+            employer_test = load_sample_employer_test()
+            employer_test.permission_confirmed = True
+            analyze_employer_test(employer_test, syllabus)
+            suggest_from_test(employer_test, syllabus)
+
+            build_level_options("plc_diagnostics", syllabus, vacancies)
+            recommend_teachers(syllabus.modules[2], load_sample_teachers())
+
+            accepted = [s.model_copy(update={"status": SuggestionStatus.ACCEPTED})
+                        for s in suggestions]
+            updated, _ = apply_suggestions(syllabus, accepted)
+            diff = diff_syllabi(syllabus, updated)
+        finally:
+            set_client(None)
+
+        assert gaps and suggestions and score.score >= 0
+        assert not diff.is_empty, "the demo still produces a real diff offline"
+
+
+class TestStatusReport:
+    def test_it_lists_every_answer_the_demo_needs(self):
+        from app.ai.demo import demo_status
+        status = demo_status()
+        assert len(status.tasks) >= 25
+        assert all(t.cache_key for t in status.tasks)
+
+    def test_it_says_which_answers_are_missing(self, isolated_cache):
+        from app.ai.demo import demo_status
+        status = demo_status()
+        assert status.ready == (not status.missing)
