@@ -618,7 +618,35 @@ The gaps and history screens deliberately **do not** take requests: they run
 `suggest_changes`, which proposes syllabus edits, and a company's internal procedure
 must not become one. Routing is where a request's ask is weighed.
 
-### Still two of some things
+## 16. DEMO_MODE, verified offline
 
-The DEMO_MODE answers are not recorded (0 of 35): that needs `scripts/record_demo.py`
-run once with `LLM_API_KEY` set.
+The recording itself still needs a key (`scripts/record_demo.py`, 0 of 35 answers), but
+the thing that actually matters on demo day — that **nothing breaks without one** — is
+now measured rather than assumed. With `DEMO_MODE=1`, no key, and `LLM_BASE_URL` pointed
+at a dead port: all 15 CLI commands, all API endpoints (dashboard, vacancies, skills,
+teachers, company-requests, stability config and recalculate, gaps, versions, analyze),
+and all four exports (syllabus .docx/.pdf, justification .docx/.pdf after accepting a
+change) work, and the server log shows **zero attempted model calls**. The `--ai` flag
+degrades visibly rather than failing: `ai_wording_unavailable: ИИ-формулировки недоступны
+для 8 из 8 изменений — показаны шаблонные.`
+
+The key buys **wording quality, not capability**. Every number, every route, every quote
+check and the whole decision chain are code, and the dictionary alone finds all 64 of the
+sample's labelled skill mentions.
+
+### The recorder's blind spot
+
+`scripts/record_demo.py` and `demo_status()` both enumerate the model-calling work by
+hand, in three groups. A fourth pipeline that started calling the model would be invisible
+to both — the readiness screen would say "offline ready: yes" while that pipeline silently
+fell back in front of the jury. `TestTheRecorderCoversEveryModelCall` now fails if any
+module outside `pipelines/{vacancies,syllabus,enrich}.py` calls `complete_json` or
+`get_client()`, and checks that the status screen counts exactly the groups the recorder
+records.
+
+### Still open
+
+Recording the 35 answers, which needs `LLM_API_KEY` — a key cannot be taken in this
+session, so it is a one-command job for whoever holds it:
+`LLM_API_KEY=... .venv/bin/python scripts/record_demo.py`, then
+`.venv/bin/python -m app.ai.cli demo --check` to confirm, then commit `app/ai/cache/`.

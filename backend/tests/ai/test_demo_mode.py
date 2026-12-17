@@ -222,3 +222,50 @@ class TestStatusReport:
         from app.ai.demo import demo_status
         status = demo_status()
         assert status.ready == (not status.missing)
+
+
+class TestTheRecorderCoversEveryModelCall:
+    """DEMO_MODE is only as complete as the recorder's list of tasks.
+
+    Both `scripts/record_demo.py` and `demo_status()` enumerate the model-calling
+    work by hand, in three groups: vacancies, syllabus, wording. A fourth pipeline
+    that calls the model would be invisible to both - the readiness screen would
+    say "offline ready: yes" while that pipeline silently fell back on demo day.
+    """
+
+    def _modules_that_call_the_model(self) -> set[str]:
+        import pathlib
+
+        root = pathlib.Path(__file__).resolve().parents[2] / "app" / "ai"
+        found = set()
+        for path in root.rglob("*.py"):
+            if path.name == "llm.py" or "__pycache__" in path.parts:
+                continue
+            text = path.read_text(encoding="utf-8")
+            if "complete_json" in text or "get_client()" in text:
+                found.add(path.relative_to(root).as_posix())
+        return found
+
+    def test_only_the_three_recorded_pipelines_call_the_model(self):
+        assert self._modules_that_call_the_model() == {
+            "pipelines/vacancies.py",
+            "pipelines/syllabus.py",
+            "pipelines/enrich.py",
+        }, (
+            "a pipeline started calling the model - add it to scripts/record_demo.py "
+            "and to demo_status(), or DEMO_MODE will quietly fall back on demo day"
+        )
+
+    def test_the_recorder_records_every_group_the_status_screen_counts(self):
+        import pathlib
+
+        from app.ai.demo import _syllabus_tasks, _vacancy_tasks, _wording_tasks, demo_status
+
+        script = (
+            pathlib.Path(__file__).resolve().parents[2] / "scripts" / "record_demo.py"
+        ).read_text(encoding="utf-8")
+        for group in ("vacancies", "syllabus", "wording"):
+            assert f'"{group}"' in script, group
+
+        counted = len(_vacancy_tasks()) + len(_syllabus_tasks()) + len(_wording_tasks())
+        assert len(demo_status().tasks) == counted
