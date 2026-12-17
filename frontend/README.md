@@ -1,32 +1,38 @@
-# React + TypeScript + Vite
+# SkillSync frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + TypeScript + Vite. Two parts behind one hash router:
 
-Currently, two official plugins are available:
+| Route | What it is |
+| --- | --- |
+| `#` (and `#home`, `#about`, `#how`, `#colleges`, `#companies`) | the public landing page, `src/landing/` |
+| `#/dashboard`, `#/syllabus`, `#/vacancies`, `#/gaps`, `#/review`, `#/teachers`, `#/versions` | the methodist's workspace, `src/screens/` |
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+The language (kk / ru / en) and the text size are chosen once and apply to
+both, so whatever a visitor picks on the landing page follows them into the
+workspace.
 
-## React Compiler
+## Run
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+npm install
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+```bash
+npm run dev
+```
+
+The dev server proxies `/api` to `http://localhost:8000`, so start the backend
+too. The landing page works without it: the figures under "Platform impact"
+fall back to the demo numbers and the badge says they are samples. They turn
+into live figures from this installation once a syllabus has been analysed.
+
+## The landing page
+
+- Texts: `src/landing/dict/{en,ru,kk}.json`. They live in the frontend, not in
+  the backend i18n files, because the front door has to render before (and
+  without) any API call.
+- Palette: the brand green (`pine`, `sage`, `mist`) in `tailwind.config.js`.
+  The workspace screens still use the blue `brand` tokens - the two have not
+  been unified yet.
+- Icons are inline SVG in `src/landing/icons.tsx`, so the build needs no icon
+  package and works offline.
