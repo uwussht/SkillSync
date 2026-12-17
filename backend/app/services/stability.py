@@ -176,7 +176,9 @@ def compute_signals(db: Session, skill: Skill, *, skill_type: str | None = None,
     s.total = ai_scoring.stability_total(
         s.demand_points, s.persistence_points, s.future_points, s.generality_points
     )
-    s.recommendation = recommend(s.total, s.skill_type)
+    s.recommendation = recommend(s.total, s.skill_type,
+                                 employers=s.unique_employers,
+                                 enough_history=s.enough_history)
     return s
 
 
@@ -188,13 +190,23 @@ def _kind(skill_type: str) -> SkillKind:
         return SkillKind.MIXED
 
 
-def recommend(total: int, skill_type: str) -> str:
-    """The four rules, in the order the specification gives them.
+def recommend(total: int, skill_type: str, *, employers: int | None = None,
+              enough_history: bool = True) -> str:
+    """Where the skill goes, by the methodist's table: a stable skill to the
+    syllabus, a product version to a short course, a company's own system to
+    training there, and a skill nothing much has said yet to the watch list.
 
     Decided by `app.ai.scoring.recommend`; `api_value` is the spelling the API and
     the screens use ("short_course" for what the AI layer calls a course).
+
+    `employers` and `enough_history` are what makes a skill *unclear*. Without
+    them this returned a destination on the score alone, so a general skill one
+    company had asked for - 20 generality + 25 future, over the threshold on two
+    signals while only one employer had ever mentioned it - went to the syllabus
+    here and to the watch list in the AI layer. Pass them.
     """
-    return ai_scoring.recommend(total, _kind(skill_type)).api_value
+    return ai_scoring.recommend(total, _kind(skill_type), employers=employers,
+                                enough_history=enough_history).api_value
 
 
 def classification_type(db: Session, skill: Skill) -> str:

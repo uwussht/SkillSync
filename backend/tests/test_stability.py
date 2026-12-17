@@ -447,3 +447,19 @@ def test_both_sides_route_the_same_skills_the_same_way(db, seeded):
         if key not in from_db:
             continue
         assert from_db[key] == decision.route.api_value, key
+
+
+def test_one_employer_is_unclear_however_well_it_scores(db, seeded):
+    """A skill one company asked for is a watch-list item, not a syllabus change.
+
+    Generality 20 and future need 25 clear the watch-list threshold between them,
+    so a general skill with a single employer behind it scored its way into the
+    syllabus on this side while the AI layer called it unclear. The number of
+    employers is what makes a skill unclear, and it has to reach `recommend`.
+    """
+    from app.services.stability import recommend
+
+    assert recommend(45, "general", employers=1) == "watch_list"
+    assert recommend(45, "general", employers=5) == "syllabus"
+    # Too little history to judge is the same kind of not-knowing.
+    assert recommend(45, "general", employers=5, enough_history=False) == "watch_list"
