@@ -32,12 +32,15 @@ if (-not (Test-Path $envFile)) {
 
 if (-not $BaseUrl) {
     Write-Host ''
-    Write-Host 'Which endpoint? Press Enter for xAI / Grok.' -ForegroundColor Cyan
+    Write-Host 'Which endpoint? Press Enter for Google Gemini (free key, no card).' -ForegroundColor Cyan
+    Write-Host '  Gemini      https://generativelanguage.googleapis.com/v1beta/openai'
+    Write-Host '  Groq        https://api.groq.com/openai/v1'
+    Write-Host '  OpenRouter  https://openrouter.ai/api/v1'
     Write-Host '  xAI / Grok  https://api.x.ai/v1'
     Write-Host '  alem.ai     https://llm.alem.ai/v1'
     Write-Host '  OpenAI      https://api.openai.com/v1'
     $BaseUrl = Read-Host 'LLM_BASE_URL'
-    if (-not $BaseUrl) { $BaseUrl = 'https://api.x.ai/v1' }
+    if (-not $BaseUrl) { $BaseUrl = 'https://generativelanguage.googleapis.com/v1beta/openai' }
 }
 
 Write-Host ''
