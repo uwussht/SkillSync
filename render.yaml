@@ -42,7 +42,7 @@ services:
     name: skillsync-web
     runtime: static
     plan: free
-    region: frankfurt
+    # No region: a static site is served from Render's CDN, not one region.
     rootDir: ./frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
