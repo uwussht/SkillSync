@@ -1,0 +1,36 @@
+# Put this file on the server (e.g. /opt/skillsync) next to a .env file.
+# The deploy job sets IMAGE_TAG and runs:
+#   docker compose -f docker-compose.prod.yml pull && up -d
+services:
+  api:
+    image: ${REGISTRY_IMAGE:?set REGISTRY_IMAGE}/api:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      DEMO_MODE: "${DEMO_MODE:-true}"
+      LLM_PROVIDER: "${LLM_PROVIDER:-openai_compatible}"
+      LLM_BASE_URL: "${LLM_BASE_URL:-https://llm.alem.ai/v1}"
+      LLM_API_KEY: "${LLM_API_KEY:-}"
+      LLM_MODEL: "${LLM_MODEL:-gpt-4o-mini}"
+      DEFAULT_REGION: "${DEFAULT_REGION:-Atyrau}"
+      DEFAULT_SPECIALTY: "${DEFAULT_SPECIALTY:-Industrial Automation}"
+      DEFAULT_LANGUAGE: "${DEFAULT_LANGUAGE:-ru}"
+      SEED_ON_STARTUP: "${SEED_ON_STARTUP:-true}"
+      CORS_ORIGINS: ""
+    volumes:
+      - skillsync-data:/data
+    expose:
+      - "8000"
+
+  web:
+    image: ${REGISTRY_IMAGE:?set REGISTRY_IMAGE}/web:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    environment:
+      API_UPSTREAM: http://api:8000
+    ports:
+      - "${WEB_PORT:-80}:80"
+    depends_on:
+      api:
+        condition: service_healthy
+
+volumes:
+  skillsync-data:

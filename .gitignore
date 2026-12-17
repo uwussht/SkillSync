@@ -9,3 +9,5 @@ backend/storage/*
 node_modules/
 dist/
 .pytest_cache/
+
+.env.docker

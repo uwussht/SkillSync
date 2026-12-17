@@ -38,13 +38,14 @@ app = FastAPI(
     ),
 )
 
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173"],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+if settings.cors_origin_list:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origin_list,
+        allow_credentials=True,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
 for module in (catalog, syllabus, vacancies, gaps, teachers,
                employer_tests, exports, dashboard, versions):
@@ -55,6 +56,9 @@ app.include_router(vacancies.mentors)
 @app.on_event("startup")
 def on_startup() -> None:
     Base.metadata.create_all(engine)
+    if not settings.seed_on_startup:
+        log.info("SEED_ON_STARTUP=false - no sample data")
+        return
     db = SessionLocal()
     try:
         result = seed_all(db)

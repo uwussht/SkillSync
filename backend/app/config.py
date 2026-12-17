@@ -35,6 +35,16 @@ class Settings(BaseSettings):
     default_specialty: str = "Industrial Automation"
     default_language: str = "ru"
 
+    # --- serving ---
+    # Comma-separated browser origins allowed to call the API. Behind the
+    # bundled nginx the frontend is same-origin, so this stays empty there.
+    cors_origins: str = "http://localhost:5173,http://127.0.0.1:5173"
+    seed_on_startup: bool = True
+
+    @property
+    def cors_origin_list(self) -> list[str]:
+        return [o.strip() for o in self.cors_origins.split(",") if o.strip()]
+
     @property
     def resolved_database_url(self) -> str:
         """Make a relative sqlite path absolute, so the DB does not depend on cwd."""
