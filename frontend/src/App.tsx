@@ -17,11 +17,13 @@ import SyllabusScreen from "./screens/Syllabus";
 import TeachersScreen from "./screens/Teachers";
 import VacanciesScreen from "./screens/Vacancies";
 import VersionsScreen from "./screens/Versions";
+import WorkflowScreen, { STEP_COUNT } from "./screens/Workflow";
 import Landing from "./landing/Landing";
 import { Badge, Loading, useAsync } from "./ui";
 
 const SCREENS = [
   { id: "dashboard", labelKey: "nav.dashboard", Component: DashboardScreen },
+  { id: "workflow", labelKey: "nav.workflow", Component: null },
   { id: "syllabus", labelKey: "nav.syllabus", Component: SyllabusScreen },
   { id: "vacancies", labelKey: "nav.vacancies", Component: VacanciesScreen },
   { id: "gaps", labelKey: "nav.gaps", Component: GapsScreen },
@@ -35,30 +37,41 @@ type ScreenId = (typeof SCREENS)[number]["id"];
 
 const TEXT_SIZES = ["normal", "large", "xlarge"] as const;
 
-/** `null` means "show the landing page": the hash is empty or a page anchor. */
-function useHashRoute(): [ScreenId | null, (id: ScreenId) => void] {
-  const read = (): ScreenId | null => {
+/** `null` means "show the landing page": the hash is empty or a page anchor.
+ *  `#/workflow-<n>` is the guided eight-step flow; it is a route rather than a
+ *  screen id so the step survives a reload and can be linked to. */
+type Route = { screen: ScreenId; step?: number } | null;
+
+function useHashRoute(): [Route, (id: ScreenId) => void] {
+  const read = (): Route => {
     const hash = window.location.hash;
     if (!hash.startsWith("#/")) return null;
-    const id = hash.slice(2).split("?")[0] as ScreenId;
-    return SCREENS.some((s) => s.id === id) ? id : "dashboard";
+    const path = hash.slice(2).split("?")[0];
+    const wf = /^workflow-(\d+)$/.exec(path);
+    if (wf) {
+      const step = Math.min(STEP_COUNT, Math.max(1, Number(wf[1])));
+      return { screen: "workflow", step };
+    }
+    const id = path as ScreenId;
+    return { screen: SCREENS.some((s) => s.id === id) ? id : "dashboard" };
   };
-  const [screen, setScreen] = useState<ScreenId | null>(read);
+  const [screen, setScreen] = useState<Route>(read);
   useEffect(() => {
     const onChange = () => setScreen(read());
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
   const navigate = (id: ScreenId) => {
-    window.location.hash = `#/${id}`;
-    setScreen(id);
+    window.location.hash = id === "workflow" ? "#/workflow-1" : `#/${id}`;
+    setScreen(id === "workflow" ? { screen: id, step: 1 } : { screen: id });
   };
   return [screen, navigate];
 }
 
 export default function App() {
   const { t, lang, setLang, ready } = useI18n();
-  const [screen, navigate] = useHashRoute();
+  const [route, navigate] = useHashRoute();
+  const screen = route?.screen ?? null;
   const [textSize, setTextSize] = useState<(typeof TEXT_SIZES)[number]>(
     () => (localStorage.getItem("skillsync.textsize") as "normal") ?? "normal",
   );
@@ -92,7 +105,7 @@ export default function App() {
   }
 
   const syllabusId = dash.data?.syllabus?.id ?? null;
-  const Current = SCREENS.find((s) => s.id === screen)!.Component;
+  const Current = SCREENS.find((s) => s.id === screen)?.Component;
 
   if (!ready) return <Loading />;
 
@@ -184,7 +197,18 @@ export default function App() {
       </div>
 
       <main id="main" className="mx-auto max-w-7xl px-4 py-6">
-        <Current syllabusId={syllabusId} dashboard={dash.data} reloadDashboard={dash.reload} />
+        {route?.screen === "workflow" ? (
+          <WorkflowScreen
+            step={route.step ?? 1}
+            syllabusId={syllabusId}
+            dashboard={dash.data}
+            reloadDashboard={dash.reload}
+          />
+        ) : (
+          Current && (
+            <Current syllabusId={syllabusId} dashboard={dash.data} reloadDashboard={dash.reload} />
+          )
+        )}
       </main>
     </div>
   );

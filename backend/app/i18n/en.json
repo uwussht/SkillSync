@@ -14,7 +14,8 @@
     "review": "Review changes",
     "teachers": "Teachers",
     "versions": "Version history",
-    "stability": "Stability"
+    "stability": "Stability",
+    "workflow": "Workflow"
   },
   "common": {
     "accept": "Accept",
@@ -50,7 +51,12 @@
     "specialty": "Specialty",
     "upload": "Upload",
     "file": "File",
-    "upload_hint": "Text from the file is used as data only. A scanned PDF with no text layer is not accepted."
+    "upload_hint": "Text from the file is used as data only. A scanned PDF with no text layer is not accepted.",
+    "back": "Back",
+    "next": "Next",
+    "default": "Default",
+    "saving": "Saving…",
+    "confidence": "Confidence"
   },
   "levels": {
     "Beginner": "Beginner",
@@ -65,7 +71,9 @@
     "learned_in_practice": "Learned in practice",
     "not_for_specialty": "Not for this specialty",
     "exclusion_reason": "Reason for exclusion",
-    "in_demand_note": "In demand = requested by at least 3 unique employers"
+    "in_demand_note": "In demand = requested by at least 3 unique employers",
+    "none": "No gaps",
+    "why": "Why?"
   },
   "scores": {
     "confidence": "Confidence",
@@ -81,7 +89,8 @@
     "recency": "Vacancy recency",
     "mentor": "Mentor confirmation",
     "evidence": "Clear evidence",
-    "covered_of": "in-demand skills covered"
+    "covered_of": "in-demand skills covered",
+    "projected_match": "After the changes"
   },
   "vacancies": {
     "import": "Import vacancies",
@@ -164,7 +173,11 @@
     "diff": "Changes",
     "rerun": "Re-run analysis",
     "applied": "Applied",
-    "approved": "Changes approved and written into the syllabus"
+    "approved": "Changes approved and written into the syllabus",
+    "ai_original": "As proposed",
+    "status_pending": "Pending",
+    "status_accepted": "Accepted",
+    "status_rejected": "Rejected"
   },
   "plan": {
     "lesson_plan": "Lesson plan",
@@ -254,5 +267,58 @@
     "latest_version": "Latest version",
     "draft": "Draft",
     "modules_count": "modules"
+  },
+  "why": {
+    "quotes": "Quotes from the sources",
+    "skill": "Skill",
+    "missing_outcome": "Missing learning outcome",
+    "change": "Proposed change",
+    "employers": "Unique employers",
+    "no_quotes": "No verified quote for this skill.",
+    "covered": "The syllabus already covers this skill.",
+    "no_change": "No change proposed yet.",
+    "no_outcome": "No learning outcome in the syllabus covers this skill"
+  },
+  "workflow": {
+    "title": "Workflow",
+    "step_of": "Step {n} of {total}",
+    "step1_title": "Set up",
+    "step1_hint": "Region, specialty, language",
+    "step2_title": "Upload syllabus",
+    "step2_hint": "Parse and confirm the draft",
+    "step3_title": "Collect demand",
+    "step3_hint": "Vacancies, mentors, company requests",
+    "step4_title": "Analyse",
+    "step4_hint": "Gaps and stability",
+    "step5_title": "Understand",
+    "step5_hint": "Verified evidence",
+    "step6_title": "Decide",
+    "step6_hint": "Accept, edit or reject",
+    "step7_title": "Approve",
+    "step7_hint": "A new version of the programme",
+    "step8_title": "Export",
+    "step8_hint": "Documents and practice tasks",
+    "scope": "Scope for the next upload",
+    "scope_hint": "Region and specialty are data rows, not settings baked into the app. What you pick here is used for the syllabus you upload next.",
+    "active_scope": "What the workspace is showing now",
+    "no_syllabus": "No syllabus yet — step 2 uploads one.",
+    "read": "Read",
+    "counted": "Counted",
+    "counted_hint": "Only relevant, non-duplicate vacancies feed the counts and the scores.",
+    "by_rules": "Calculated by rules",
+    "pick_gap": "Pick a gap",
+    "match_now": "Match now",
+    "match_after": "After the accepted changes",
+    "to_apply": "Accepted changes to apply",
+    "nothing_accepted": "Nothing accepted yet — go back to step 6.",
+    "version_reason": "Reason for this version",
+    "version_reason_hint": "Why the programme is changing",
+    "approved": "Approved — version",
+    "documents": "Documents",
+    "updated_syllabus": "Updated syllabus",
+    "justification": "Justification document",
+    "justification_hint": "Each change with the verified quotes behind it and who approved it.",
+    "practice_tasks": "Practice tasks",
+    "practice_hint": "New tasks, never a copy of the employer's test. Generated on the employer tests screen, where the company's permission is recorded."
   }
 }

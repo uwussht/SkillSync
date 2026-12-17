@@ -98,12 +98,21 @@ export default function Landing({ lang, setLang, textSizeLabel, cycleTextSize }:
         >
           <Dots />
           <Container className="relative">
-            <h1 className="mx-auto max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl">
-              {t.hero.title1}
-              <br />
-              {t.hero.title2}
+            <h1
+              aria-label={`${t.hero.title1} ${t.hero.title2}`}
+              className="mx-auto max-w-3xl text-3xl font-bold leading-tight tracking-tight sm:text-5xl"
+            >
+              {/* The letters are decoration; the accessible name above is the
+                  whole sentence, so a screen reader never spells it out. */}
+              <span aria-hidden="true">
+                <HeroLetters text={t.hero.title1} />
+                <br />
+                <HeroLetters text={t.hero.title2} startOrder={t.hero.title1.length} />
+              </span>
             </h1>
-            <p className="mx-auto mt-5 max-w-2xl text-muted">{t.hero.text}</p>
+            <p className="hero-reveal hero-reveal-delay-1 mx-auto mt-5 max-w-2xl text-muted">
+              {t.hero.text}
+            </p>
             <form
               role="search"
               onSubmit={(e) => {
@@ -111,7 +120,7 @@ export default function Landing({ lang, setLang, textSizeLabel, cycleTextSize }:
                 const q = new FormData(e.currentTarget).get("q");
                 window.location.hash = q ? `#/vacancies?q=${encodeURIComponent(String(q))}` : "#/vacancies";
               }}
-              className="mx-auto mt-8 flex max-w-xl items-center gap-2 rounded-full border border-line bg-white p-1.5 pl-4 shadow-sm transition-shadow focus-within:border-gray-400 focus-within:shadow-lg"
+              className="hero-reveal hero-reveal-delay-2 mx-auto mt-8 flex max-w-xl items-center gap-2 rounded-full border border-line bg-white p-1.5 pl-4 shadow-sm transition-shadow focus-within:border-gray-400 focus-within:shadow-lg"
             >
               <Search className="size-4 text-muted" />
               <input
@@ -125,7 +134,7 @@ export default function Landing({ lang, setLang, textSizeLabel, cycleTextSize }:
                 {t.nav.start}
               </Button>
             </form>
-            <ul className="mt-5 flex flex-wrap justify-center gap-2">
+            <ul className="hero-reveal hero-reveal-delay-3 mt-5 flex flex-wrap justify-center gap-2">
               {t.hero.chips.map((chip, i) => (
                 <li key={chip}>
                   <Button
@@ -312,6 +321,50 @@ export default function Landing({ lang, setLang, textSizeLabel, cycleTextSize }:
           </button>
         </form>
       </dialog>
+    </>
+  );
+}
+
+/** The title's letters, revealed from the middle of each word outwards.
+ *  Taken from the design kit; purely visual, and switched off by
+ *  `prefers-reduced-motion` in the stylesheet. */
+function HeroLetters({ text, startOrder = 0 }: { text: string; startOrder?: number }) {
+  const characters = Array.from(text);
+  const order = new Array<number>(characters.length);
+  let cursor = startOrder;
+  let i = 0;
+  while (i < characters.length) {
+    if (/\s/.test(characters[i])) {
+      order[i] = cursor++;
+      i += 1;
+      continue;
+    }
+    const wordStart = i;
+    while (i < characters.length && !/\s/.test(characters[i])) i += 1;
+    let left = wordStart + Math.floor((i - wordStart - 1) / 2);
+    let right = wordStart + Math.ceil((i - wordStart - 1) / 2);
+    while (left >= wordStart || right < i) {
+      if (left === right) {
+        order[left] = cursor++;
+      } else {
+        if (left >= wordStart) order[left] = cursor++;
+        if (right < i) order[right] = cursor++;
+      }
+      left -= 1;
+      right += 1;
+    }
+  }
+  return (
+    <>
+      {characters.map((ch, index) => (
+        <span
+          key={`${ch}-${index}`}
+          className="hero-letter"
+          style={{ animationDelay: `${260 + order[index] * 18}ms` }}
+        >
+          {ch}
+        </span>
+      ))}
     </>
   );
 }

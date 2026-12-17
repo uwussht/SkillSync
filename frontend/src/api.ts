@@ -116,7 +116,7 @@ export interface Evidence {
   vacancies_counted: number;
   duplicates_excluded: { vacancy_id: number; employer: string; reason: string }[];
   confidence: Confidence;
-  missing_outcome: { detail: string; skill_key: string } | null;
+  missing_outcome: { detail: string; detail_key?: string; skill_key: string } | null;
   covered_by_module: { id: number; code: string; title: string } | null;
   changes?: { id: number; title: string; status: string; level: string; hours: number }[];
 }
@@ -342,7 +342,7 @@ export interface Version {
 }
 
 export interface Dashboard {
-  syllabus: { id: number; title: string; is_sample: boolean; region: string | null; specialty: string | null; modules: number; total_hours: number } | null;
+  syllabus: { id: number; title: string; is_sample: boolean; region: string | null; specialty: string | null; modules: number; versions: number; total_hours: number } | null;
   vacancies: { total: number; counted: number; duplicates: number; irrelevant: number; unique_employers: number; samples: number; inclusivity_flags: number };
   mentor_reviews: number;
   teachers: number;

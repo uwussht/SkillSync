@@ -67,3 +67,26 @@ input[type="search"]:focus-visible { outline: none; }
            text-sm text-white transition focus:translate-y-0;
   }
 }
+
+/* The hero reveal from the design kit: the title appears letter by letter from
+   the middle of each word outwards, and the placeholder types itself. Both are
+   decoration, so a reader who asks for less motion gets the finished text. */
+.hero-reveal { animation: hero-reveal 700ms ease-out both; }
+.hero-reveal-delay-1 { animation-delay: 180ms; }
+.hero-reveal-delay-2 { animation-delay: 360ms; }
+.hero-reveal-delay-3 { animation-delay: 520ms; }
+.hero-letter {
+  display: inline-block;
+  white-space: pre;
+  opacity: 0;
+  animation: hero-letter 1ms steps(1, end) forwards;
+}
+@keyframes hero-reveal {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes hero-letter { to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .hero-reveal { animation: none; }
+  .hero-letter { opacity: 1; animation: none; }
+}

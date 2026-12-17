@@ -148,7 +148,10 @@ def build_evidence(db: Session, syllabus: Syllabus, skill: Skill) -> dict:
     missing_outcome = None
     if covered_by is None:
         missing_outcome = {
+            # `detail` stays for callers that have no translations; the UI
+            # shows `detail_key` so the sentence follows the chosen language.
             "detail": "no learning outcome in the syllabus covers this skill",
+            "detail_key": "why.no_outcome",
             "skill_key": skill.key,
         }
 

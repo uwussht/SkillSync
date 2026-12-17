@@ -12,6 +12,7 @@ from ..models import (
     MentorReview,
     SkillGap,
     Syllabus,
+    SyllabusVersion,
     Teacher,
     Vacancy,
 )
@@ -62,6 +63,10 @@ def dashboard(syllabus_id: int | None = None, lang: str = "ru",
                       "specialty": (syllabus.specialty.localized(lang)
                                     if syllabus.specialty else None),
                       "modules": len(syllabus.modules),
+                      # Version 1 is written when the syllabus is confirmed, so
+                      # more than one version means a change was approved.
+                      "versions": db.query(SyllabusVersion).filter(
+                          SyllabusVersion.syllabus_id == syllabus.id).count(),
                       "total_hours": sum(m.total_hours for m in syllabus.modules)}
                      if syllabus else None),
         "vacancies": {
