@@ -37,3 +37,11 @@ def load_sample_employer_test(path: Path | None = None) -> "EmployerTest":
     source = path or DEMO_DIR / "employer_test.sample.json"
     payload = json.loads(source.read_text(encoding="utf-8"))
     return EmployerTest.model_validate(payload["test"])
+
+
+def load_sample_teachers(path: Path | None = None) -> list["Teacher"]:
+    from app.ai.schemas import Teacher
+
+    source = path or DEMO_DIR / "teachers.sample.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    return [Teacher.model_validate(row) for row in payload["teachers"]]

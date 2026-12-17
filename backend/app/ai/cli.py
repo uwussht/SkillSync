@@ -15,6 +15,7 @@ from app.ai.fixtures import (
     load_sample_employer_test,
     load_sample_mentor_reviews,
     load_sample_syllabus,
+    load_sample_teachers,
     load_sample_vacancies,
 )
 from app.ai.normalize.skills import get_registry
@@ -22,6 +23,7 @@ from app.ai.pipelines import (
     analyze_employer_test,
     build_level_options,
     level_summary,
+    recommend_teachers,
     analyze_gaps,
     generate_practice_test,
     readiness_with_suggestions,
@@ -247,6 +249,35 @@ def cmd_flags(_args) -> int:
     return 0
 
 
+def cmd_teachers(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    teachers = load_sample_teachers()
+    modules = [m for m in syllabus.modules if not args.module or m.id == args.module]
+    registry = get_registry()
+
+    print(f"{len(teachers)} teachers in the database "
+          f"(free hours: {sum(t.free_hours for t in teachers):g})\n")
+    for module in modules:
+        extra = ["plc_diagnostics"] if module.id == "m3" else None
+        result = recommend_teachers(module, teachers, lang=lang, extra_skills=extra)
+        print(f"{module.id}  {module.title}  ({module.hours_total:g} h)")
+        print(f"  needs: "
+              f"{', '.join(registry.label(k, lang) for k in result.required_skills)}")
+        for rank, rec in enumerate(result.recommendations, start=1):
+            print(f"   {rank}. {rec.score:>5}  {rec.full_name}")
+            print(f"        skills {rec.skill_fit}/40  level {rec.level_fit}/25  "
+                  f"language {rec.language_fit}/15  hours {rec.hours_fit}/20")
+            for reason in rec.reasons:
+                print(f"        - {reason}")
+            for warning in rec.warnings:
+                print(f"        ! {warning.severity}/{warning.code}: {warning.message}")
+        if result.training_needed:
+            print(f"   !! {result.training_note}")
+        print("   The methodist makes the assignment.\n")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -274,6 +305,10 @@ def main(argv: list[str] | None = None) -> int:
     levels.set_defaults(func=cmd_levels)
     flags = sub.add_parser("flags", help="vacancy requirements flagged for review")
     flags.set_defaults(func=cmd_flags)
+    teachers = sub.add_parser("teachers", help="teacher recommendations per module")
+    teachers.add_argument("--module", default=None, help="only this module id")
+    teachers.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    teachers.set_defaults(func=cmd_teachers)
     args = parser.parse_args(argv)
     return args.func(args)
 

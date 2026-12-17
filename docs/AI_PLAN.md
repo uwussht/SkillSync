@@ -165,3 +165,26 @@ use gender, age, ethnicity or disability; it is asserted over generated text in 
 
 Status of the steps: 1-9 done except syllabus extraction (5) and teachers (9-teachers);
 10-12 to go.
+
+### Teachers (step 9, done)
+
+```python
+from app.ai.pipelines import recommend_teachers, assign_teacher, module_required_skills
+
+result = recommend_teachers(module, teachers, lang=Lang.RU,
+                            extra_skills=["plc_diagnostics"])   # skills a new topic adds
+# result.recommendations -> top 3, each with score, the four sub-scores, reasons[], warnings[]
+# result.training_needed / result.training_note -> "nobody fits yet"
+assign_teacher(teacher, hours)   # the methodist's decision; warns on overload, never refuses
+```
+
+Score out of 100: skills 40, level 25, language 15, free hours 20. Hours default to the
+module's own `hours_total`. Nothing else enters the score — `protected_attributes_in`
+guards every reason and the tests assert it across all modules and languages.
+
+P1: teacher add/edit/delete is plain CRUD over the `Teacher` schema; call
+`recommend_teachers` on read. P4: show the four sub-scores, not just the total — that is
+what makes the shortlist arguable.
+
+Status of the steps: 1-4, 6-9 done. Left: syllabus extraction (5), version history (and
+its diffing), DOCX/PDF hand-off, and the DEMO_MODE recording pass.

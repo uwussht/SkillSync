@@ -26,3 +26,10 @@ from app.ai.pipelines.inclusivity import (  # noqa: F401
     find_exclusionary_requirements,
     protected_attributes_in,
 )
+from app.ai.pipelines.teachers import (  # noqa: F401
+    assign_teacher,
+    module_required_skills,
+    recommend_teachers,
+    required_level_for,
+    score_teacher,
+)
