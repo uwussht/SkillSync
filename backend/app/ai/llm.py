@@ -133,8 +133,17 @@ class LLMClient:
             try:
                 with httpx.Client(timeout=s.llm_timeout_s) as client:
                     resp = client.post(url, json=body, headers=headers)
-                    resp.raise_for_status()
+                    if resp.status_code >= 400:
+                        raise LLMError(_http_message(resp, s.llm_model, url))
                     return resp.json()["choices"][0]["message"]["content"]
+            except LLMError as exc:
+                # A wrong model name, a wrong key or a wrong endpoint answers the
+                # same way however many times it is asked. Retrying one hid the
+                # provider's explanation behind two more minutes of waiting.
+                if not _worth_retrying(exc):
+                    raise
+                last = exc
+                time.sleep(0.6 * (attempt + 1))
             except Exception as exc:  # noqa: BLE001 - retried, then surfaced
                 last = exc
                 time.sleep(0.6 * (attempt + 1))
@@ -226,6 +235,47 @@ class LLMClient:
         if s.ai_record:
             write_cache(key, parsed.model_dump(mode="json"))
         return parsed, meta
+
+
+RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+
+
+def _http_message(resp, model: str, url: str) -> str:
+    """The provider's own words, not just the status line.
+
+    httpx's raise_for_status() reports "Client error '404 Not Found'" and throws
+    the body away - and the body is where the provider says *why*. Google answers
+    404 for a model name it does not have, so the status alone sent us looking at
+    the URL when the model was the problem.
+    """
+    detail = ""
+    try:
+        payload = resp.json()
+        err = payload.get("error", payload)
+        detail = err.get("message") or err.get("status") or ""
+    except Exception:  # noqa: BLE001 - a non-JSON error page
+        detail = (resp.text or "").strip()[:300]
+    hint = ""
+    if resp.status_code == 404:
+        hint = (f" - the endpoint answered, so check the model name "
+                f"({model!r}) before the URL ({url})")
+    elif resp.status_code in (401, 403):
+        hint = " - the key was refused; it may belong to a different provider"
+    elif resp.status_code == 429:
+        hint = " - rate limited; re-running fetches only what is still missing"
+    return f"HTTP {resp.status_code}: {detail}{hint}"
+
+
+def _worth_retrying(exc: Exception) -> bool:
+    """Only a transient answer is worth asking again."""
+    text = str(exc)
+    if not text.startswith("HTTP "):
+        return True                       # a timeout or a dropped connection
+    try:
+        status = int(text[5:8])
+    except ValueError:
+        return True
+    return status in RETRYABLE_STATUS
 
 
 _planning_depth = 0
