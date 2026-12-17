@@ -19,6 +19,7 @@ from .routers import (
     employer_tests,
     exports,
     gaps,
+    stability,
     syllabus,
     teachers,
     vacancies,
@@ -48,9 +49,10 @@ if settings.cors_origin_list:
     )
 
 for module in (catalog, syllabus, vacancies, gaps, teachers,
-               employer_tests, exports, dashboard, versions):
+               employer_tests, exports, dashboard, versions, stability):
     app.include_router(module.router)
 app.include_router(vacancies.mentors)
+app.include_router(stability.requests_router)
 
 
 @app.on_event("startup")

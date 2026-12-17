@@ -128,3 +128,20 @@ class AnalyzedTest(BaseModel):
     date: str | None = None
     passing_score: float | None = None
     tasks: list[AnalyzedTask] = Field(default_factory=list)
+
+
+# --- skill splitting (stability score) ------------------------------------- #
+SkillType = Literal["general", "mixed", "product_specific", "company_internal"]
+
+
+class SkillSplit(BaseModel):
+    """One skill split into the part that lasts and the part that changes.
+
+    "Siemens TIA Portal V18" -> stable "PLC programming",
+    changing "TIA Portal V18". No points here: the app scores it.
+    """
+    stable_part: str = ""
+    changing_part: str | None = None
+    skill_type: SkillType = "mixed"
+    reason: str = ""
+    quote: str = ""

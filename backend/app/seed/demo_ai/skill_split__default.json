@@ -1,0 +1,7 @@
+{
+  "stable_part": "{{stable}}",
+  "changing_part": null,
+  "skill_type": "general",
+  "reason": "{{reason}}",
+  "quote": "{{quote}}"
+}

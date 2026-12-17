@@ -6,6 +6,7 @@ import { LANGUAGE_NAMES, useI18n } from "./i18n";
 import DashboardScreen from "./screens/Dashboard";
 import GapsScreen from "./screens/Gaps";
 import ReviewScreen from "./screens/Review";
+import StabilityScreen from "./screens/Stability";
 import SyllabusScreen from "./screens/Syllabus";
 import TeachersScreen from "./screens/Teachers";
 import VacanciesScreen from "./screens/Vacancies";
@@ -18,6 +19,7 @@ const SCREENS = [
   { id: "vacancies", labelKey: "nav.vacancies", Component: VacanciesScreen },
   { id: "gaps", labelKey: "nav.gaps", Component: GapsScreen },
   { id: "review", labelKey: "nav.review", Component: ReviewScreen },
+  { id: "stability", labelKey: "nav.stability", Component: StabilityScreen },
   { id: "teachers", labelKey: "nav.teachers", Component: TeachersScreen },
   { id: "versions", labelKey: "nav.versions", Component: VersionsScreen },
 ] as const;

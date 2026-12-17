@@ -112,6 +112,41 @@ ring, `aria-pressed` / `aria-current` / `role="meter"` on scores, adjustable
 text size, and every coloured element also carries a text label — colour never
 carries meaning on its own.
 
+## Stability score
+
+How lasting each skill is, and where it belongs. The AI only splits a skill
+into a stable and a changing part ("Siemens TIA Portal V18" -> "PLC
+programming" + "TIA Portal V18") and says which type it is. Every point, the
+total and the recommendation are computed in code.
+
+Four signals, over the last 12 months, duplicates and irrelevant vacancies
+excluded, each rounded with halves up:
+
+| Signal | Max | How |
+| --- | --- | --- |
+| Demand | 30 | 6 per unique employer, full at 5 |
+| Persistence | 25 | 25 x distinct months / 6, full at 6; 0 and "not enough history" under 3 months of data |
+| Future need | 25 | companies answering "yes" to "Will you need this skill in 2-3 years?": 1 = 9, 2 = 17, 3+ = 25 |
+| Generality | 20 | general 20, mixed 10, product-specific 0, company-internal 0 |
+
+The recommendation applies in this order: company-internal → company
+training; below 40 → watch list; product-specific or 40-69 → short course;
+70 or more → syllabus. A decision that differs from the suggestion needs a
+reason, and the API refuses it without one.
+
+Every weight and threshold is in `backend/app/services/stability_config.py`;
+the scoring itself is in `services/stability.py`, the screen is
+`frontend/src/screens/Stability.tsx`.
+
+A split whose quote does not stand word for word in the source is stored
+without the quote and marked **Needs review**. Correcting the split or the
+type recalculates the score, and a correction is never overwritten by a
+later run.
+
+Company requests are the source of the future-need signal:
+`POST /api/company-requests` with `future_need` of `yes`, `no` or
+`not_sure` — only `yes` counts.
+
 ## Running with Docker
 
 Two images: `api` (FastAPI + LibreOffice + DejaVu fonts, for DOCX/PDF export)

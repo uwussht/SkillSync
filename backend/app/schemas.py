@@ -170,3 +170,33 @@ class PracticeResultIn(BaseModel):
 # --- versions ----------------------------------------------------------------- #
 class RestoreIn(BaseModel):
     author: str = "methodist"
+
+
+# --- stability score ---------------------------------------------------------- #
+FutureNeed = Literal["yes", "no", "not_sure"]
+SkillTypeIn = Literal["general", "mixed", "product_specific", "company_internal"]
+RecommendationIn = Literal["company_training", "watch_list", "short_course", "syllabus"]
+
+
+class CompanyRequestIn(BaseModel):
+    company: str
+    position: str | None = None
+    region: str | None = None
+    date: dt.date | None = None
+    text: str = ""
+    language: Lang = "ru"
+    future_need: FutureNeed = "not_sure"
+    relevant: bool = True
+
+
+class ClassificationIn(BaseModel):
+    """The methodist's correction of a split. The score is recalculated after."""
+    stable_part: str
+    changing_part: str | None = None
+    skill_type: SkillTypeIn
+    reason: str | None = None
+
+
+class StabilityDecisionIn(BaseModel):
+    decision: RecommendationIn
+    reason: str | None = None

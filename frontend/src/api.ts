@@ -354,3 +354,57 @@ export interface Dashboard {
   employer_tests: { id: number; company: string; tasks: number; readiness: Readiness }[];
   ai: { demo_mode: boolean; provider: string; model: string | null; api_key_configured: boolean; cached_tasks: string[] };
 }
+
+// --- stability score --------------------------------------------------------- //
+export type SkillType = "general" | "mixed" | "product_specific" | "company_internal";
+export type Recommendation = "company_training" | "watch_list" | "short_course" | "syllabus";
+export type FutureNeed = "yes" | "no" | "not_sure";
+
+export interface SkillClassification {
+  id: number;
+  skill_id: number;
+  stable_part: string;
+  changing_part: string | null;
+  skill_type: SkillType;
+  reason: string | null;
+  reason_key: string | null;
+  quote: string | null;
+  quote_verified: boolean;
+  needs_review: boolean;
+  source: string;
+  methodist_override: boolean;
+}
+
+export interface Stability {
+  skill: { id: number; key: string; name: string } | null;
+  classification: SkillClassification | null;
+  points: { demand: number; persistence: number; future: number; generality: number };
+  max_points: { demand: number; persistence: number; future: number; generality: number; total: number };
+  total: number;
+  signals: {
+    unique_employers: number;
+    distinct_months: number;
+    history_months: number;
+    enough_history: boolean;
+    future_companies: number;
+    skill_type: SkillType;
+  };
+  recommendation: Recommendation;
+  decision: Recommendation | null;
+  override_reason: string | null;
+  calculated_at: string | null;
+  not_enough_history_key: string | null;
+}
+
+export interface CompanyRequest {
+  id: number;
+  company: string;
+  position: string | null;
+  region: string | null;
+  date: string | null;
+  text: string;
+  future_need: FutureNeed;
+  relevant: boolean;
+  is_sample: boolean;
+  skills: { skill: { id: number; key: string; name: string } | null; quote: string | null; quote_verified: boolean }[];
+}
