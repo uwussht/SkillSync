@@ -19,6 +19,7 @@ import VacanciesScreen from "./screens/Vacancies";
 import VersionsScreen from "./screens/Versions";
 import WorkflowScreen, { STEP_COUNT } from "./screens/Workflow";
 import Landing from "./landing/Landing";
+import Portal from "./portal/app/Portal";
 import { Badge, Loading, useAsync } from "./ui";
 
 const SCREENS = [
@@ -36,6 +37,9 @@ const SCREENS = [
 type ScreenId = (typeof SCREENS)[number]["id"];
 
 const TEXT_SIZES = ["normal", "large", "xlarge"] as const;
+
+/** Route prefixes the uploaded design owns. */
+const PORTAL_AREAS = ["college", "company", "login", "register"] as const;
 
 /** `null` means "show the landing page": the hash is empty or a page anchor.
  *  `#/workflow-<n>` is the guided eight-step flow; it is a route rather than a
@@ -72,6 +76,14 @@ export default function App() {
   const { t, lang, setLang, ready } = useI18n();
   const [route, navigate] = useHashRoute();
   const screen = route?.screen ?? null;
+  // The uploaded design lives under its own routes, so it can be opened and
+  // worked on without disturbing the screens that run on the API.
+  const [portalRoute, setPortalRoute] = useState(() => window.location.hash);
+  useEffect(() => {
+    const onChange = () => setPortalRoute(window.location.hash);
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
   const [textSize, setTextSize] = useState<(typeof TEXT_SIZES)[number]>(
     () => (localStorage.getItem("skillsync.textsize") as "normal") ?? "normal",
   );
@@ -108,6 +120,18 @@ export default function App() {
   const Current = SCREENS.find((s) => s.id === screen)?.Component;
 
   if (!ready) return <Loading />;
+
+  if (PORTAL_AREAS.some((a) => portalRoute.startsWith(`#/${a}`))) {
+    return (
+      <Portal
+        route={portalRoute.slice(1)}
+        lang={lang}
+        setLang={setLang}
+        size={TEXT_SIZES.indexOf(textSize)}
+        setSize={(n) => setTextSize(TEXT_SIZES[Math.min(TEXT_SIZES.length - 1, Math.max(0, n))])}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen">
