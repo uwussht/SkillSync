@@ -63,6 +63,25 @@ def cmd_doctor(_args) -> int:
     print(f"  live calls   : {'yes' if s.enabled else 'no (cache / dictionary fallback)'}")
     print(f"  skills known : {len(registry.skills)}")
     print(f"  sample ads   : {len(load_sample_vacancies())}")
+
+    # There are two LLM clients: this layer's, and the API's own in
+    # app/services/llm.py, which serves lesson plans, practice tests and skill
+    # splits from app/seed/demo_ai/. They read the same LLM_* variables but keep
+    # separate caches, so one key configured and one not is a state worth seeing
+    # in one place rather than discovering on demo day.
+    try:
+        from app.services.llm import status as api_status
+    except Exception as exc:                      # pragma: no cover - import guard
+        print(f"\n  API layer    : could not be read ({exc})")
+        return 0
+    api = api_status()
+    print("\nSkillSync API layer (app/services/llm.py)")
+    print(f"  provider     : {api['provider']}")
+    print(f"  model        : {api['model'] or '(DEMO_MODE: no model)'}")
+    print(f"  api key      : {'set' if api['api_key_configured'] else 'NOT SET'}")
+    print(f"  DEMO_MODE    : {'on' if api['demo_mode'] else 'off'}")
+    print(f"  demo answers : {len(api['cached_tasks'])} "
+          f"({', '.join(api['cached_tasks'])})")
     return 0
 
 
@@ -396,18 +415,26 @@ def cmd_demo(args) -> int:
     print(f"  model        : {status.model}")
     print(f"  DEMO_MODE    : {'on' if status.demo_mode else 'off'}")
     print(f"  API key      : {'set' if status.api_key_set else 'NOT SET'}")
-    print(f"  recorded     : {status.recorded} of {len(status.tasks)} answers "
+    print(f"  recorded     : {status.recorded} of {len(status.required)} needed "
           f"({files} files, {size / 1024:.0f} KB)")
     print(f"  offline ready: {'yes' if status.ready else 'no'}\n")
 
-    if status.missing:
-        print(f"  {len(status.missing)} answer(s) not recorded — each falls back to a "
-              "deterministic result, which the UI labels:")
-        for task in status.missing[: args.limit]:
+    optional_missing = [t for t in status.missing if t.optional]
+    if optional_missing:
+        print(f"  {len(optional_missing)} answer(s) are optional and not recorded — "
+              "the deterministic path already does this work:")
+        for task in optional_missing:
+            print(f"    - {task.name}  ({task.detail})")
+        print()
+
+    if status.missing_required:
+        print(f"  {len(status.missing_required)} answer(s) not recorded — each falls "
+              "back to a deterministic result, which the UI labels:")
+        for task in status.missing_required[: args.limit]:
             suffix = f"  ({task.detail})" if task.detail else ""
             print(f"    - {task.name}{suffix}")
-        if len(status.missing) > args.limit:
-            print(f"    … and {len(status.missing) - args.limit} more")
+        if len(status.missing_required) > args.limit:
+            print(f"    … and {len(status.missing_required) - args.limit} more")
         print("\n  record them with:")
         print("    LLM_API_KEY=... .venv/bin/python scripts/record_demo.py\n")
 
@@ -417,6 +444,61 @@ def cmd_demo(args) -> int:
 
     if args.check:
         return 0 if status.ready else 1
+    return 0
+
+
+def cmd_why(args) -> int:
+    """The review screen's "Why?" button, in words."""
+    from app.ai.pipelines.explain import explain_decision, explain_gap_with_ai
+    from app.ai.pipelines.requests import analyze_requests
+    from app.ai.pipelines.routing import decide_all
+
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies(),
+                                  region=sample_region()).data["vacancies"]
+    requests = analyze_requests(load_sample_requests()).data["requests"]
+    reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+    gaps = analyze_gaps(syllabus, vacancies, reviews,
+                        requests=requests, today=SAMPLE_TODAY)
+    decisions = decide_all(gaps, vacancies, requests=requests,
+                           courses=load_sample_courses(), lang=lang,
+                           today=SAMPLE_TODAY)
+
+    wanted = [d for d in decisions if not args.skill or d.gap.skill_key == args.skill]
+    if not wanted:
+        print(f"no skill '{args.skill}'. Known: "
+              f"{', '.join(sorted(d.gap.skill_key for d in decisions))}")
+        return 1
+
+    for decision in wanted[: args.limit]:
+        if args.ai:
+            result = explain_gap_with_ai(
+                decision.gap, decision.split, asked_by=list(decision.asked_by),
+                lang=lang, today=SAMPLE_TODAY)
+        else:
+            result = explain_decision(decision, lang=lang, today=SAMPLE_TODAY)
+        explanation = result.data["explanation"]
+
+        print(f"\n[{decision.route.value}] {decision.gap.skill_key}")
+        print(f"  {explanation.headline}")
+        if explanation.paragraph:
+            print(f"  {explanation.paragraph}")
+        print("  why:")
+        for point in explanation.why:
+            print(f"    - {point.text}")
+        print("  what changes:")
+        for line in explanation.what_changes:
+            print(f"    - {line}")
+        print("  what does not:")
+        for line in explanation.what_does_not_change:
+            print(f"    - {line}")
+        print(f"  sources      : {len(explanation.sources)} verified quote(s)")
+        print(f"  look again by: {explanation.recheck_after} "
+              f"(stability: {explanation.stability_label})")
+        print(f"  wording from : {explanation.wording_from}")
+        for warning in result.warnings:
+            print(f"    ! {warning.code}: {warning.message}")
     return 0
 
 
@@ -582,6 +664,15 @@ def main(argv: list[str] | None = None) -> int:
     decide.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
     decide.add_argument("--all", action="store_true", help="include the watch list")
     decide.set_defaults(func=cmd_decide)
+
+    why = sub.add_parser("why", help='the "Why?" answer for one skill, in words')
+    why.add_argument("skill", nargs="?", default=None,
+                     help="skill key; omit for every decided skill")
+    why.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    why.add_argument("--limit", type=int, default=3)
+    why.add_argument("--ai", action="store_true",
+                     help="let the model word it (guards still apply)")
+    why.set_defaults(func=cmd_why)
     course = sub.add_parser("course", help="the short course for one demanded wording")
     course.add_argument("wording", help='e.g. "Siemens TIA Portal V18"')
     course.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])

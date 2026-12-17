@@ -253,6 +253,28 @@ Everything below runs with **no API key and no network**:
 .venv/bin/python -m app.ai.cli demo                   # DEMO_MODE readiness
 ```
 
+## Setting up on Windows
+
+One command does the virtualenv, the dependencies, `.env`, the database and the
+tests. Run it from the repository folder:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+```
+
+Add `-Frontend` to install the npm packages too. It is safe to run again: it skips
+what is already done and never overwrites `.env`.
+
+Then put a model key in, without it appearing on screen or in your shell history:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts\set-key.ps1
+```
+
+It asks the provider which models your key can use and writes `LLM_BASE_URL`,
+`LLM_API_KEY` and `LLM_MODEL` into `.env`, which `.gitignore` covers. If the provider
+rejects the key it writes nothing and says so, rather than leaving you to debug a 401.
+
 ## Enabling the AI
 
 Copy `.env.example` to `.env` and set the key:
@@ -270,6 +292,19 @@ cd backend
 .venv/bin/python scripts/record_demo.py --only wording   # just the proposal wording
 .venv/bin/python -m app.ai.cli demo --check  # exits 0 when everything is recorded
 git add app/ai/cache && git commit -m "record AI answers for the demo"
+```
+
+It is idempotent — an answer already cached is skipped unless you pass `--force` — and
+it counts **answers actually written to the cache**, not calls that returned without an
+error, so its summary cannot disagree with `cli demo --check`. The target is 33, not 35:
+the two sample syllabi parse structurally, so `use_llm=True` never reaches the model and
+there is nothing to record for them. `cli demo` lists those separately as optional.
+
+To rehearse the run without a key, point `LLM_BASE_URL` at your own stub and send the
+answers somewhere harmless:
+
+```bash
+AI_CACHE_DIR=/tmp/rehearsal LLM_API_KEY=stub LLM_BASE_URL=http://127.0.0.1:8765/v1 .venv/bin/python scripts/record_demo.py
 ```
 
 On demo day set `DEMO_MODE=1`: recorded answers are replayed with no network.

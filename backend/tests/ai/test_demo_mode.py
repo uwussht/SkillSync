@@ -251,6 +251,7 @@ class TestTheRecorderCoversEveryModelCall:
             "pipelines/vacancies.py",
             "pipelines/syllabus.py",
             "pipelines/enrich.py",
+            "pipelines/explain.py",
         }, (
             "a pipeline started calling the model - add it to scripts/record_demo.py "
             "and to demo_status(), or DEMO_MODE will quietly fall back on demo day"
@@ -259,13 +260,87 @@ class TestTheRecorderCoversEveryModelCall:
     def test_the_recorder_records_every_group_the_status_screen_counts(self):
         import pathlib
 
-        from app.ai.demo import _syllabus_tasks, _vacancy_tasks, _wording_tasks, demo_status
+        from app.ai.demo import (
+            _explain_tasks, _syllabus_tasks, _vacancy_tasks, _wording_tasks,
+            demo_status,
+        )
 
         script = (
             pathlib.Path(__file__).resolve().parents[2] / "scripts" / "record_demo.py"
         ).read_text(encoding="utf-8")
-        for group in ("vacancies", "syllabus", "wording"):
+        for group in ("vacancies", "syllabus", "wording", "explain"):
             assert f'"{group}"' in script, group
 
-        counted = len(_vacancy_tasks()) + len(_syllabus_tasks()) + len(_wording_tasks())
+        counted = (len(_vacancy_tasks()) + len(_syllabus_tasks())
+                   + len(_wording_tasks()) + len(_explain_tasks()))
         assert len(demo_status().tasks) == counted
+
+
+class TestReadinessIsReachable:
+    """`cli demo --check` must be able to pass, or it is a target nobody can hit.
+
+    The two sample syllabi parse structurally, so `parse_syllabus(use_llm=True)`
+    never reaches the model and there is no answer to record for them. While they
+    counted as required, `recorded` could never reach the total, `ready` was false
+    forever, and the recorder reported "ok" for work that wrote nothing.
+    """
+
+    def test_the_sample_syllabi_are_optional(self):
+        from app.ai.demo import _syllabus_tasks
+
+        tasks = _syllabus_tasks()
+        assert tasks, "the sample documents should be listed"
+        assert all(t.optional for t in tasks)
+
+    def test_recording_every_required_answer_makes_the_demo_ready(self, isolated_cache):
+        from app.ai.demo import demo_status
+        from app.ai.llm import write_cache
+
+        status = demo_status()
+        assert not status.ready
+        assert status.missing_required
+
+        for task in status.required:
+            write_cache(task.cache_key, {"stub": True})
+
+        after = demo_status()
+        assert after.ready, "every required answer is cached, so the demo is ready"
+        assert after.missing_required == []
+        assert [t.name for t in after.missing] == [t.name for t in after.tasks if t.optional]
+
+    def test_an_optional_answer_alone_never_makes_it_ready(self, isolated_cache):
+        from app.ai.demo import demo_status
+        from app.ai.llm import write_cache
+
+        for task in demo_status().tasks:
+            if task.optional:
+                write_cache(task.cache_key, {"stub": True})
+        assert not demo_status().ready
+
+
+class TestBothLayersAgree:
+    """Two LLM clients read the same LLM_* variables; they must not disagree.
+
+    app/services/llm.py serves the API's lesson plans, practice tests and skill
+    splits from app/seed/demo_ai/; app/ai/llm.py serves this layer from
+    app/ai/cache/. With no .env their DEMO_MODE defaults differed - this layer
+    would call the model while the API replayed recorded answers, which on demo day
+    reads as "the AI works on one screen and not the other".
+    """
+
+    def test_the_demo_mode_default_is_the_same_on_both_sides(self):
+        from app.ai.config import AISettings
+        from app.config import Settings
+
+        assert AISettings.model_fields["demo_mode"].default is True
+        assert Settings.model_fields["demo_mode"].default is True
+
+    def test_both_read_the_same_variable_names(self, monkeypatch):
+        from app.ai.config import AISettings
+        from app.config import Settings
+
+        for name in ("llm_api_key", "llm_base_url", "llm_model", "demo_mode"):
+            ai_field = AISettings.model_fields[name]
+            alias = ai_field.alias or name.upper()
+            assert alias.lower() == name, (name, alias)
+            assert name in Settings.model_fields, name

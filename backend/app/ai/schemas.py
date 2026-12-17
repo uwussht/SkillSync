@@ -66,7 +66,10 @@ class SkillKind(str, Enum):
     product - "PLC programming in TIA Portal V18" - so part of it survives the
     product. PRODUCT_SPECIFIC is the product and nothing else. COMPANY_INTERNAL
     is one employer's internal procedure, which belongs in that company's own
-    training and not in a public programme at all.
+    training and not in a public programme at all. UNCLEAR is the honest answer
+    for a skill seen once, or one the dictionary does not know: there is not
+    enough evidence to call it anything yet, so it goes on the watch list rather
+    than being guessed into the programme.
 
     The type decides where the skill goes, and it is the one thing here the
     methodist may correct by hand; the score is then recalculated from it.
@@ -77,6 +80,7 @@ class SkillKind(str, Enum):
     MIXED = "mixed"
     PRODUCT_SPECIFIC = "product_specific"
     COMPANY_INTERNAL = "company_internal"
+    UNCLEAR = "unclear"
 
 
 class Route(str, Enum):
@@ -767,6 +771,41 @@ class AIMeta(Base):
     latency_ms: int | None = None
     repaired: bool = False
     error: str | None = None
+
+
+class ExplanationPoint(Base):
+    """One sentence of the answer, with the fact it rests on.
+
+    `fact` is what code computed; `text` is how it is worded. Keeping them together
+    means the screen can show the number beside the sentence, and a reviewer can
+    see that the sentence did not invent it.
+    """
+
+    code: str                              # demand | coverage | confidence | stability | route | hours | locked
+    text: str
+    fact: str = ""
+
+
+class Explanation(Base):
+    """The answer to "Why?" - in sentences, grounded in verified evidence.
+
+    Every number in it is computed in code; the model may only choose the wording,
+    and a guard rejects wording that introduces a number the facts do not contain.
+    With no model the templates below answer just as completely, which is why the
+    "Why?" button never depends on the network.
+    """
+
+    skill_key: str
+    headline: str = ""
+    paragraph: str = ""                    # the same answer as prose, when a model wrote it
+    why: list[ExplanationPoint] = Field(default_factory=list)
+    what_changes: list[str] = Field(default_factory=list)
+    what_does_not_change: list[str] = Field(default_factory=list)
+    sources: list[Evidence] = Field(default_factory=list)
+    stability_label: str = ""
+    recheck_after: str = ""                # ISO date: when to look at this again
+    lang: Lang = Lang.RU
+    wording_from: str = "template"         # template | model
 
 
 class AIResult(Base):

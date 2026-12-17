@@ -60,6 +60,10 @@ def demo_answer(task: str) -> Any | None:
     return None
 
 
+class SchemaModeRejected(RuntimeError):
+    """The provider would not accept response_format: json_schema."""
+
+
 def _post_chat(messages: list[dict], *, json_schema: dict | None) -> str:
     url = settings.llm_base_url.rstrip("/") + "/chat/completions"
     headers = {"Content-Type": "application/json"}
@@ -79,6 +83,12 @@ def _post_chat(messages: list[dict], *, json_schema: dict | None) -> str:
         body["response_format"] = {"type": "json_object"}
     with httpx.Client(timeout=settings.llm_timeout) as client:
         r = client.post(url, headers=headers, json=body)
+        # Not every OpenAI-compatible provider takes structured outputs. One that
+        # does not answers 400 (sometimes 422) to every single call, and retrying
+        # the same body cannot help: without this the whole feature would fall back
+        # to the demo answers while the key looked fine.
+        if json_schema and r.status_code in (400, 422):
+            raise SchemaModeRejected(r.text[:300])
         r.raise_for_status()
         data = r.json()
     return data["choices"][0]["message"]["content"]
@@ -117,12 +127,23 @@ def ask(
         {"role": "system", "content": SYSTEM_PROMPT},
         {"role": "user", "content": user_content},
     ]
-    json_schema = schema.model_json_schema()
+    json_schema: dict | None = schema.model_json_schema()
     last_error: Exception | None = None
     for attempt in range(settings.llm_max_retries + 1):
         try:
             raw = _post_chat(messages, json_schema=json_schema)
             return schema.model_validate(_parse_json(raw)), "llm"
+        except SchemaModeRejected as exc:
+            last_error = exc
+            log.warning(
+                "provider rejected response_format=json_schema (%s); asking for "
+                "plain JSON instead and validating it here", exc
+            )
+            json_schema = None
+            messages.append({"role": "user", "content":
+                             "Answer with JSON only, matching this schema:\n"
+                             + json.dumps(schema.model_json_schema(),
+                                          ensure_ascii=False)})
         except (ValidationError, json.JSONDecodeError) as exc:
             last_error = exc
             log.warning("LLM answer failed validation (attempt %s): %s", attempt + 1, exc)

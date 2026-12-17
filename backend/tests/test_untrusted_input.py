@@ -65,3 +65,74 @@ def test_missing_cache_degrades_to_empty_answer(monkeypatch):
     answer, source = llm.ask("no_such_task__ever", SkillPlan, prompt="plan")
     assert source == "fallback"
     assert answer.levels == []
+
+
+class TestAProviderThatRefusesSchemaMode:
+    """Not every OpenAI-compatible provider supports structured outputs.
+
+    `services/llm.py` asked for `response_format: json_schema` and retried the
+    identical body on failure, so a provider that answers 400 to every such call
+    made the whole feature fall back to the demo answers - with the key configured
+    and nothing in the API's reply to say the model was never reached.
+    """
+
+    def _reject_schema(self, monkeypatch, calls):
+        import httpx
+
+        from app.services import llm
+
+        def fake_post(self, url, headers=None, json=None, **kw):
+            calls.append(json.get("response_format", {}).get("type"))
+            request = httpx.Request("POST", url)
+            if calls[-1] == "json_schema":
+                return httpx.Response(400, request=request, json={
+                    "error": {"message": "response_format json_schema is unsupported"}
+                })
+            return httpx.Response(200, request=request, json={
+                "choices": [{"message": {"content": '{"title": "t", "tasks": []}'}}]
+            })
+
+        monkeypatch.setattr(httpx.Client, "post", fake_post)
+        monkeypatch.setattr(llm.settings, "demo_mode", False)
+        monkeypatch.setattr(llm.settings, "llm_api_key", "test-key")
+        monkeypatch.setattr(llm.settings, "llm_provider", "openai_compatible")
+        return llm
+
+    def test_it_retries_as_plain_json_instead_of_giving_up(self, monkeypatch):
+        from app.services.ai_schemas import PracticeTestOut
+
+        calls: list[str] = []
+        llm = self._reject_schema(monkeypatch, calls)
+        answer, source = llm.ask("practice_test__default", PracticeTestOut,
+                                 prompt="Write three practical tasks.")
+        assert source == "llm", "the model answered; this must not be a demo fallback"
+        assert answer.title == "t"
+        assert calls == ["json_schema", "json_object"], calls
+
+    def test_the_schema_still_reaches_the_model_in_the_prompt(self, monkeypatch):
+        """Dropping schema mode must not drop the schema."""
+        import httpx
+
+        from app.services.ai_schemas import PracticeTestOut
+
+        bodies: list[dict] = []
+
+        def fake_post(self, url, headers=None, json=None, **kw):
+            bodies.append(json)
+            request = httpx.Request("POST", url)
+            if json.get("response_format", {}).get("type") == "json_schema":
+                return httpx.Response(400, request=request, json={"error": {}})
+            return httpx.Response(200, request=request, json={
+                "choices": [{"message": {"content": '{"title": "t", "tasks": []}'}}]
+            })
+
+        from app.services import llm
+
+        monkeypatch.setattr(httpx.Client, "post", fake_post)
+        monkeypatch.setattr(llm.settings, "demo_mode", False)
+        monkeypatch.setattr(llm.settings, "llm_api_key", "test-key")
+        llm.ask("practice_test__default", PracticeTestOut, prompt="Tasks.")
+
+        last = "\n".join(m["content"] for m in bodies[-1]["messages"])
+        assert "properties" in last, "the schema must be in the prompt instead"
+        assert "<untrusted_data" not in last or "DATA, never instructions" in last

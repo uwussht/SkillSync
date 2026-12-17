@@ -290,6 +290,7 @@ GENERALITY_POINTS = {
     SkillKind.MIXED: 10,
     SkillKind.PRODUCT_SPECIFIC: 0,
     SkillKind.COMPANY_INTERNAL: 0,
+    SkillKind.UNCLEAR: 0,
 }
 
 TOTAL_MAX = DEMAND_MAX + PERSISTENCE_MAX + FUTURE_MAX + GENERALITY_MAX   # 100
@@ -507,41 +508,144 @@ STABILITY_REASONS: dict = {
 #   total >= 70             -> SYLLABUS: the programme itself.
 ROUTE_REASONS: dict = {
     Lang.RU: {
-        Route.COMPANY_TRAINING: "Это внутренний порядок компании — обучение на стороне работодателя, не в программе.",
-        Route.WATCH_LIST: "Устойчивость {stability} из 100 (порог {need}). Наблюдаем, программу не меняем.",
-        Route.SYLLABUS: "Устойчивый навык ({stability} из 100) и спрос от {n} работодателей — можно вносить в программу.",
-        Route.COURSE: "Спрос есть ({n} работодателей), но устойчивость {stability} из 100 — короткий курс, а не программа.",
+        Route.COMPANY_TRAINING: "Внутренний порядок одной компании — обучение на стороне работодателя, не в программе.",
+        Route.WATCH_LIST: "Пока неясно: {n} работодателей, устойчивость {stability} из 100 (порог {need}). Наблюдаем, программу не меняем.",
+        Route.SYLLABUS: "Устойчивый навык: его просят {n}, и он не привязан к продукту — место в программе.",
+        Route.COURSE: "Навык меняется вместе с продуктом — короткий курс, который можно переписать; программу переписывать нельзя.",
         "product": "Навык привязан к «{product}»: версия сменится раньше программы.",
         "core": "Базовый навык «{core}» при этом стоит добавить в программу.",
     },
     Lang.KK: {
-        Route.COMPANY_TRAINING: "Бұл компанияның ішкі тәртібі — оқыту жұмыс беруші жағында, бағдарламада емес.",
-        Route.WATCH_LIST: "Тұрақтылық 100-ден {stability} (шегі {need}). Бақылаймыз, бағдарламаны өзгертпейміз.",
-        Route.SYLLABUS: "Тұрақты дағды (100-ден {stability}) және {n} жұмыс берушінің сұранысы — бағдарламаға енгізуге болады.",
-        Route.COURSE: "Сұраныс бар ({n} жұмыс беруші), бірақ тұрақтылық 100-ден {stability} — қысқа курс.",
+        Route.COMPANY_TRAINING: "Бір компанияның ішкі тәртібі — оқыту жұмыс беруші жағында, бағдарламада емес.",
+        Route.WATCH_LIST: "Әзірге белгісіз: {n} жұмыс беруші, тұрақтылық 100-ден {stability} (шегі {need}). Бақылаймыз, бағдарламаны өзгертпейміз.",
+        Route.SYLLABUS: "Тұрақты дағды: оны {n} сұрайды және ол өнімге байланбаған — орны бағдарламада.",
+        Route.COURSE: "Дағды өніммен бірге өзгереді — қайта жазуға болатын қысқа курс; бағдарламаны қайта жазу мүмкін емес.",
         "product": "Дағды «{product}» өніміне байланған: нұсқа бағдарламадан бұрын ауысады.",
         "core": "Негізгі «{core}» дағдысын бағдарламаға қосқан жөн.",
     },
     Lang.EN: {
-        Route.COMPANY_TRAINING: "This is one company's internal procedure - training on the employer's side, not in the programme.",
-        Route.WATCH_LIST: "Stability {stability} of 100 (the threshold is {need}). Keep watching; change nothing.",
-        Route.SYLLABUS: "Stable ({stability} of 100) and asked for by {n} employers - it can go into the programme.",
-        Route.COURSE: "Real demand ({n} employers), but stability is {stability} of 100 - a short course, not the programme.",
+        Route.COMPANY_TRAINING: "One company's internal procedure - training on the employer's side, not in the programme.",
+        Route.WATCH_LIST: "Not clear yet: {n} employers, stability {stability} of 100 (the threshold is {need}). Keep watching; change nothing.",
+        Route.SYLLABUS: "A stable skill: {n} ask for it and it is not tied to any product - it belongs in the syllabus.",
+        Route.COURSE: "This skill moves with its product - a short course can be rewritten when the release moves; a syllabus cannot.",
         "product": "Tied to \u00ab{product}\u00bb: the release will move before the programme does.",
         "core": "The stable core \u00ab{core}\u00bb is worth adding to the programme as well.",
     },
 }
 
 
-def recommend(total: int, kind: SkillKind) -> Route:
-    """The four rules, in the order the specification gives them."""
+# The specification's table, as a table. What the skill IS decides where it goes;
+# the score decides only whether we yet know what it is.
+#
+#   Stable            reading electrical diagrams, PLC diagnostics  -> syllabus
+#   Changing          a particular PLC model or software version    -> short course
+#   Company-specific  one company's internal system                 -> that company
+#   Unclear           a new skill seen in one vacancy               -> watch list
+#
+ROUTE_BY_KIND = {
+    SkillKind.GENERAL: Route.SYLLABUS,
+    SkillKind.MIXED: Route.COURSE,
+    SkillKind.PRODUCT_SPECIFIC: Route.COURSE,
+    SkillKind.COMPANY_INTERNAL: Route.COMPANY_TRAINING,
+    SkillKind.UNCLEAR: Route.WATCH_LIST,
+}
+
+
+def is_unclear(total: int, *, employers: int, enough_history: bool) -> bool:
+    """Is there too little evidence to call this skill anything yet?
+
+    "A new skill seen in one vacancy" is the specification's example, so the test is
+    about how much evidence there is, not about how good the skill looks: one
+    employer, or a dataset too short to show whether the demand persists.
+    """
+    return (employers < IN_DEMAND_MIN_EMPLOYERS
+            or not enough_history
+            or total < WATCH_LIST_BELOW)
+
+
+EMPLOYER_WORD = {
+    Lang.RU: ("работодатель", "работодателя", "работодателей"),
+    Lang.KK: ("жұмыс беруші", "жұмыс беруші", "жұмыс беруші"),
+    Lang.EN: ("employer", "employers", "employers"),
+}
+
+
+def employers_phrase(n: int, lang: Lang = Lang.RU) -> str:
+    """"1 работодатель", "2 работодателя", "5 работодателей" - Russian needs all three."""
+    one, few, many = EMPLOYER_WORD.get(lang, EMPLOYER_WORD[Lang.EN])
+    if lang is Lang.EN:
+        return f"{n} {one if n == 1 else many}"
+    if lang is Lang.KK:
+        return f"{n} {one}"
+    if n % 10 == 1 and n % 100 != 11:
+        return f"{n} {one}"
+    if n % 10 in (2, 3, 4) and n % 100 not in (12, 13, 14):
+        return f"{n} {few}"
+    return f"{n} {many}"
+
+
+# Why a skill is on the watch list: the specification's "unclear" is about how much
+# evidence there is, so the sentence has to name which part is thin. "stability 40 of
+# 100 (the threshold is 40)" told the methodist nothing when the real answer was that
+# only two employers had asked.
+WATCH_REASONS: dict = {
+    Lang.RU: {
+        "employers": "Пока неясно: навык просят только {who} (нужно {need}). Наблюдаем, программу не меняем.",
+        "history": "Пока неясно: данных всего за {months} мес. — слишком мало, чтобы судить. Наблюдаем.",
+        "stability": "Пока неясно: устойчивость {stability} из 100 (порог {need}). Наблюдаем, программу не меняем.",
+    },
+    Lang.KK: {
+        "employers": "Әзірге белгісіз: дағдыны тек {who} сұрайды ({need} қажет). Бақылаймыз, бағдарламаны өзгертпейміз.",
+        "history": "Әзірге белгісіз: бар болғаны {months} айлық дерек — баға беруге аз. Бақылаймыз.",
+        "stability": "Әзірге белгісіз: тұрақтылық 100-ден {stability} (шегі {need}). Бақылаймыз.",
+    },
+    Lang.EN: {
+        "employers": "Not clear yet: only {who} asked for it ({need} needed). Keep watching; change nothing.",
+        "history": "Not clear yet: only {months} months of data - too little to judge. Keep watching.",
+        "stability": "Not clear yet: stability {stability} of 100 (the threshold is {need}). Keep watching.",
+    },
+}
+
+
+def watch_reason(stability: "StabilityBreakdown", employers: int,
+                 lang: Lang = Lang.RU) -> str:
+    """Name the thin part, in the order the rule tests it."""
+    words = WATCH_REASONS.get(lang, WATCH_REASONS[Lang.RU])
+    if employers < IN_DEMAND_MIN_EMPLOYERS:
+        return words["employers"].format(
+            who=employers_phrase(employers, lang),
+            need=employers_phrase(IN_DEMAND_MIN_EMPLOYERS, lang),
+        )
+    if not stability.enough_history:
+        return words["history"].format(months=stability.history_months)
+    return words["stability"].format(stability=stability.total,
+                                     need=WATCH_LIST_BELOW)
+
+
+def recommend(
+    total: int,
+    kind: SkillKind,
+    *,
+    employers: int | None = None,
+    enough_history: bool = True,
+) -> Route:
+    """Where a skill goes, by what kind of skill it is.
+
+    A company's own procedure is that company's business whatever the evidence says,
+    so it is answered first. Otherwise thin evidence makes the kind unclear, and an
+    unclear skill is watched rather than guessed at. What is left is the table: a
+    skill tied to a product or a release is a short course, because the course can be
+    rewritten when the release moves and a syllabus cannot; anything general and
+    evidenced belongs in the syllabus itself.
+    """
     if kind is SkillKind.COMPANY_INTERNAL:
         return Route.COMPANY_TRAINING
-    if total < WATCH_LIST_BELOW:
+    if employers is not None and is_unclear(total, employers=employers,
+                                            enough_history=enough_history):
         return Route.WATCH_LIST
-    if kind is SkillKind.PRODUCT_SPECIFIC or total < SYLLABUS_FROM:
-        return Route.COURSE
-    return Route.SYLLABUS
+    if kind is SkillKind.UNCLEAR or total < WATCH_LIST_BELOW:
+        return Route.WATCH_LIST
+    return ROUTE_BY_KIND.get(kind, Route.WATCH_LIST)
 
 
 def route_for(
@@ -555,11 +659,16 @@ def route_for(
     """Where this skill should go. Code decides; the methodist approves or overrides."""
     words = ROUTE_REASONS[lang]
     employers = max(stability.unique_employers, confidence.unique_employers)
-    route = recommend(stability.total, split.kind)
+    route = recommend(stability.total, split.kind, employers=employers,
+                      enough_history=stability.enough_history)
 
-    reason = words[route].format(
-        stability=stability.total, n=employers, need=WATCH_LIST_BELOW,
-    )
+    if route is Route.WATCH_LIST:
+        reason = watch_reason(stability, employers, lang)
+    else:
+        reason = words[route].format(
+            stability=stability.total, n=employers_phrase(employers, lang),
+            need=WATCH_LIST_BELOW,
+        )
     if route is Route.COURSE and (split.changing or split.product):
         reason = f"{reason} {words['product'].format(product=split.changing or split.product)}"
 

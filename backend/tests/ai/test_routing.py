@@ -69,11 +69,23 @@ class TestTheFourRoutes:
         assert one(decisions, "plc_diagnostics").route is Route.SYLLABUS
 
     def test_a_skill_the_evidence_does_not_carry_is_only_watched(self, decisions):
-        # The watch list is decided by the total, not by the employer count alone:
-        # a skill can have employers and still be too new to be worth a programme.
+        """"Unclear: a new skill seen in one vacancy" - the table's own example.
+
+        The watch list is about how much evidence there is, so any one of three
+        things puts a skill on it: too few employers, too short a history, or a
+        stability total below the floor. It used to be the total alone, which let a
+        skill asked for by a single employer past the test whenever its one advert
+        happened to be recent.
+        """
+        from app.ai.scoring import IN_DEMAND_MIN_EMPLOYERS
+
         watched = [d for d in decisions if d.route is Route.WATCH_LIST]
         assert watched
-        assert all(d.gap.stability.total < WATCH_LIST_BELOW for d in watched)
+        for d in watched:
+            stability = d.gap.stability
+            assert (stability.unique_employers < IN_DEMAND_MIN_EMPLOYERS
+                    or not stability.enough_history
+                    or stability.total < WATCH_LIST_BELOW), d.gap.skill_key
 
     def test_what_needs_acting_on_is_listed_first(self, decisions):
         routes = [d.route for d in decisions]

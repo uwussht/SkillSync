@@ -17,6 +17,7 @@ from ..schemas import (
     ProposalEditIn,
 )
 from ..serializers import gap_dict, proposal_dict, version_dict
+from ..services.explain import explain
 from ..services.gaps import analyze, build_evidence
 from ..services.levels import hours_balance
 from ..services.scoring import match_score
@@ -107,13 +108,21 @@ def set_gap_level(syllabus_id: int, gap_id: int, body: GapLevelIn,
 
 
 @router.get("/gaps/{gap_id}/why")
-def why(syllabus_id: int, gap_id: int, db: Session = Depends(get_db)) -> dict:
-    """quotes -> skill -> missing outcome -> change."""
+def why(syllabus_id: int, gap_id: int, lang: str = "ru",
+        db: Session = Depends(get_db)) -> dict:
+    """quotes -> skill -> missing outcome -> change, and the same in sentences.
+
+    `explanation` is the chain written out: a headline, the reasons one by one, what
+    changes and what does not. Every number in it is one of the numbers below it, so
+    the prose and the table can never disagree. It is built from templates and only
+    reworded by the model where the guards allow, which is why it is always present.
+    """
     g = db.get(SkillGap, gap_id)
     if g is None or g.syllabus_id != syllabus_id:
         raise HTTPException(404, "gap not found")
     s = _syllabus(syllabus_id, db)
     evidence = build_evidence(db, s, g.skill)
+    evidence["explanation"] = explain(db, s, g, language=lang)
     proposals = db.query(ChangeProposal).filter(ChangeProposal.gap_id == g.id).all()
     evidence["changes"] = [
         {"id": p.id, "title": p.title, "status": p.status, "level": p.level,

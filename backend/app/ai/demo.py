@@ -50,6 +50,12 @@ class TaskStatus:
     cache_key: str | None
     cached: bool
     detail: str = ""
+    # True when the deterministic path already covers this work, so the model is
+    # only a fallback and nothing is lost if the answer was never recorded. The
+    # sample syllabi are like this: the parser reads them, so `use_llm=True` never
+    # reaches the model and there is no answer to record. Counting them as required
+    # set a target the recorder cannot hit and `cli demo --check` could never pass.
+    optional: bool = False
 
 
 @dataclass
@@ -68,9 +74,21 @@ class DemoStatus:
         return [t for t in self.tasks if not t.cached]
 
     @property
+    def required(self) -> list[TaskStatus]:
+        return [t for t in self.tasks if not t.optional]
+
+    @property
+    def missing_required(self) -> list[TaskStatus]:
+        return [t for t in self.missing if not t.optional]
+
+    @property
     def ready(self) -> bool:
-        """Can the demo run offline at full strength?"""
-        return bool(self.tasks) and not self.missing
+        """Can the demo run offline at full strength?
+
+        Optional answers do not count: where the deterministic path already does the
+        work, a missing recording costs the demo nothing.
+        """
+        return bool(self.tasks) and not self.missing_required
 
 
 def _vacancy_tasks() -> list[TaskStatus]:
@@ -119,9 +137,61 @@ def _syllabus_tasks() -> list[TaskStatus]:
                 name=f"syllabus {name}",
                 cache_key=key,
                 cached=read_cache(key) is not None,
-                detail="the parser already reads this file without the model",
+                detail="the parser already reads this file; the model is only a "
+                       "fallback for odd layouts, so there is nothing to record",
+                optional=True,
             )
         )
+    return statuses
+
+
+def _explain_tasks() -> list[TaskStatus]:
+    """The "Why?" wording for each decided skill.
+
+    Optional: the templates answer in full, in all three languages, and the model is
+    only allowed to reword what they already say. The button must never wait on a
+    network call, so a missing recording here costs the demo nothing.
+    """
+    from app.ai.fixtures import (
+        load_sample_courses, load_sample_mentor_reviews, load_sample_requests,
+        load_sample_syllabus, load_sample_vacancies,
+    )
+    from app.ai.llm import cache_key, sanitize
+    from app.ai.pipelines.explain import (
+        EXPLAIN_INSTRUCTIONS, collect_facts, wording_prompt,
+    )
+    from app.ai.pipelines.gaps import analyze_gaps
+    from app.ai.pipelines.mentors import analyze_mentor_reviews
+    from app.ai.pipelines.requests import analyze_requests
+    from app.ai.pipelines.routing import decide_all
+    from app.ai.pipelines.vacancies import analyze_vacancies
+    from app.ai.schemas import Lang
+
+    settings = get_settings()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    requests = analyze_requests(load_sample_requests()).data["requests"]
+    gaps = analyze_gaps(load_sample_syllabus(), vacancies,
+                        analyze_mentor_reviews(load_sample_mentor_reviews()),
+                        requests=requests, today=SAMPLE_TODAY)
+    decisions = decide_all(gaps, vacancies, requests=requests,
+                           courses=load_sample_courses(), today=SAMPLE_TODAY)
+
+    statuses: list[TaskStatus] = []
+    for decision in decisions:
+        facts = collect_facts(decision.gap, decision.split,
+                              asked_by=list(decision.asked_by), lang=Lang.RU)
+        key = cache_key(
+            "explain",
+            EXPLAIN_INSTRUCTIONS + "\n" + sanitize(wording_prompt(facts, Lang.RU)),
+            settings.llm_model,
+        )
+        statuses.append(TaskStatus(
+            name=f"why {decision.gap.skill_key}",
+            cache_key=key,
+            cached=read_cache(key) is not None,
+            detail="the templated answer is complete on its own",
+            optional=True,
+        ))
     return statuses
 
 
@@ -169,7 +239,8 @@ def demo_status() -> DemoStatus:
         model=settings.llm_model,
         demo_mode=settings.demo_mode,
         api_key_set=bool(settings.llm_api_key),
-        tasks=_vacancy_tasks() + _syllabus_tasks() + _wording_tasks(),
+        tasks=(_vacancy_tasks() + _syllabus_tasks() + _wording_tasks()
+               + _explain_tasks()),
     )
 
 
