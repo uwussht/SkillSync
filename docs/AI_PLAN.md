@@ -498,3 +498,58 @@ summary(decisions)   # {"syllabus": 2, "course": 12, "watch_list": 6, "company_t
 
 See it: `python -m app.ai.cli requests`, `python -m app.ai.cli decide --all`,
 `python -m app.ai.cli course "Siemens TIA Portal V18"`.
+
+---
+
+## Step 14 — One implementation per rule (done)
+
+Two people built the same app from both ends, so by the time the branches met, five
+things were implemented twice: the stability score, quote verification, duplicate
+detection, skill matching and the inclusivity checker. Each pair agreed roughly and
+differed in detail, which is the worst case — the numbers look right until a methodist
+compares two screens.
+
+All five are now single implementations. The rule that decided each case was *which
+side was better at this particular thing*, and it did not always point the same way:
+
+| rule | lives in | why that side |
+|---|---|---|
+| stability, routing | `app/ai/scoring.py` | services' signals and thresholds (the API contract and the screen), the AI layer's split and reasons |
+| quote verification | `app/ai/verify/quotes.py` | NFKC and char folding, offset mapping, the source's own wording |
+| duplicate detection | `app/ai/normalize/dedupe.py` | services' source-id rule, the AI layer's containment rule |
+| normalize, fold, stem | `app/ai/normalize/skills.py` | **services' stemmer**: a curated suffix stripper, not a truncation |
+| inclusivity | `app/ai/pipelines/inclusivity.py` | the union of both pattern lists |
+
+Each services module keeps every public name, so the routers, the importer, the seeds
+and the screens were not touched; what moved is where the decision is made. Where the
+two sides word the same decision differently for different audiences — a duplicate's
+reason names a row id over the API and an advert in the CLI — the wording stayed local
+and only the rule is shared.
+
+### Defects this turned up
+
+Reconciling is worth doing for its own sake, but it also found five real bugs, all of
+which existed because a second implementation hid them:
+
+1. **The AI layer's stemmer truncated every token to five characters**, folding
+   "контроллер" and "контроль" onto one stem. Harmless only until the dictionary gains
+   a skill about quality control. Replaced with the services stemmer.
+2. **That stemmer's Kazakh ending list was written for Russian text** and lacked the
+   bare accusative and genitive, so "жоспарлы жөндеуді" never reached the alias
+   "жоспарлы жөндеу". The Kazakh sample request lost its only skill match.
+3. **It stripped one ending per token**, which is not enough for a language that stacks
+   them: "жөндеуді" and "жөндеу" stemmed a letter apart. Stripping now repeats to a
+   stable stem.
+4. **The two homoglyph tables folded different letters**, so a suffix list built for one
+   stopped matching text folded by the other — which is exactly what happened the moment
+   the stemmer was shared and Russian case endings stopped folding on the database side.
+5. **Token overlap punished a repost with one line added**, so the same advert posted
+   twice was counted as two employers' demand.
+
+### Still two of some things
+
+Not everything is one. There are two sample vacancy sets (`data/demo/` for the CLI,
+`app/seed/` for the database) and two sample request sets, so the two sides demonstrate
+the same rules on different data — which is why the cross-check tests compare *verdicts
+on the same rows* rather than ids. Worth merging if the demo needs the two screens to
+show identical numbers side by side.
