@@ -456,7 +456,8 @@ def cmd_decide(args) -> int:
     vacancies = analyze_vacancies(load_sample_vacancies(), region=sample_region()).data["vacancies"]
     requests = analyze_requests(load_sample_requests()).data["requests"]
     reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
-    gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+    gaps = analyze_gaps(syllabus, vacancies, reviews,
+                        requests=requests, today=SAMPLE_TODAY)
     decisions = decide_all(gaps, vacancies, requests=requests,
                            courses=load_sample_courses(), lang=lang, today=SAMPLE_TODAY)
 

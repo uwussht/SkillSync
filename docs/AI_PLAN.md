@@ -589,10 +589,36 @@ skill table and the dictionary are the same set of keys.
    `test_every_label_points_at_a_line_that_names_it` checks that each label's quote line
    really does name its skill, which is what kept defect 3 from being papered over.
 
+### A company's ask is a gap too
+
+`analyze_gaps` drew its skills from vacancies, mentor reviews and employer tests, and
+`decide_all` runs over gaps — so a skill that **only** a company request named never
+became a gap and never reached the decision screen. That is how `internal_reporting`,
+the sample's one `company_internal` skill, was missing from the CLI while the API's
+`/api/stability/recalculate` routed it correctly: the two sides disagreed about what
+counts as a gap, not about how to route one.
+
+`analyze_gaps` now takes `requests=`. A request contributes its skills and its verified
+quote, and nothing else: `unique_employers` still counts adverts only, so **a company's
+ask is evidence, never demand** — a request-only skill arrives with 0 employers and
+`in_demand` false, which is what sends it to the watch list or to the company's own
+training rather than into the programme. `test_a_request_alone_does_not_make_a_skill_in_demand`
+pins that by comparing every gap's employer count with and without the requests.
+
+Two skills surfaced that the screen had been hiding: `internal_reporting`
+(company training — "обучаем сами", the company's own words) and
+«Планово-предупредительный ремонт», which only the Kazakh request asks for, so it is
+also the end-to-end proof that the Kazakh stemming fix reaches the screen.
+
+All four routes are now demonstrated on both sides: the CLI decides 3 syllabus /
+11 course / 1 company training / 3 watch list, the API 4 / 8 / 1 / 9 — the API scores
+every skill in the table, the CLI only those something actually mentions.
+
+The gaps and history screens deliberately **do not** take requests: they run
+`suggest_changes`, which proposes syllabus edits, and a company's internal procedure
+must not become one. Routing is where a request's ask is weighed.
+
 ### Still two of some things
 
 The DEMO_MODE answers are not recorded (0 of 35): that needs `scripts/record_demo.py`
-run once with `LLM_API_KEY` set. And `decide_all` builds its gaps from vacancies alone,
-so a skill that only a company request asks for — `internal_reporting`, the one
-`company_internal` skill — never reaches the CLI's decision list, though the API's
-`/api/stability/recalculate` does route it. The CLI undercounts company training by one.
+run once with `LLM_API_KEY` set.

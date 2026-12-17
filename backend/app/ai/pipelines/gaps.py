@@ -19,6 +19,7 @@ from app.ai.normalize.dedupe import counted, unique_employers
 from app.ai.normalize.skills import get_registry
 from app.ai.pipelines.coverage import best_module_for, modules_covering
 from app.ai.schemas import (
+    CompanyRequest,
     Compensation,
     Evidence,
     GapStatus,
@@ -65,7 +66,10 @@ def _recommended_level(vacancies: list[Vacancy], skill_key: str) -> Level:
 
 
 def _evidence_for(
-    skill_key: str, vacancies: list[Vacancy], reviews: list[MentorReview]
+    skill_key: str,
+    vacancies: list[Vacancy],
+    reviews: list[MentorReview],
+    requests: list[CompanyRequest] | None = None,
 ) -> list[Evidence]:
     """Verified quotes only, at most one per employer, newest first."""
     items: list[Evidence] = []
@@ -93,6 +97,17 @@ def _evidence_for(
                     )
                 )
                 break
+    for request in requests or []:
+        for mention in request.skills:
+            if mention.canonical == skill_key and mention.quote and mention.quote.verified:
+                items.append(
+                    Evidence(
+                        skill=skill_key,
+                        quote=mention.quote,
+                        note="Запрос компании",
+                    )
+                )
+                break
     return items[:MAX_EVIDENCE_PER_GAP]
 
 
@@ -103,16 +118,24 @@ def analyze_gaps(
     test_tasks: list[TestTask] | None = None,
     exclusions: dict[str, tuple[GapStatus, str]] | None = None,
     *,
+    requests: list[CompanyRequest] | None = None,
     today: date | None = None,
 ) -> list[SkillGap]:
     """Compare employer demand against what the syllabus teaches.
 
     `exclusions` carries the methodist's own decisions: skill_key -> (status, reason).
     An excluded skill is never silently dropped; it keeps its evidence and its reason.
+
+    `requests` are companies asking directly. A request is one company's voice, so it
+    never makes a skill in demand on its own - `unique_employers` still counts adverts
+    only - but a skill that nobody advertised and a company asked for by name is still
+    a gap, and leaving it out was how the one company-internal skill in the sample fell
+    off the decision screen entirely.
     """
     mentor_reviews = mentor_reviews or []
     test_tasks = test_tasks or []
     exclusions = exclusions or {}
+    requests = requests or []
     registry = get_registry()
     usable = counted(vacancies)
 
@@ -124,6 +147,9 @@ def analyze_gaps(
     for task in test_tasks:
         if task.skill_key:
             skill_keys.add(task.skill_key)
+    for request in requests:
+        skill_keys.update(m.canonical for m in request.skills if m.canonical)
+        skill_keys.update(s.stable_core for s in request.splits if s.stable_core)
 
     gaps: list[SkillGap] = []
     for skill_key in sorted(skill_keys):
@@ -162,7 +188,7 @@ def analyze_gaps(
                 recommended_level=_recommended_level(asking, skill_key),
                 levels_requested=dict(levels),
                 covered_by_module_ids=covering,
-                evidence=_evidence_for(skill_key, asking, confirming),
+                evidence=_evidence_for(skill_key, asking, confirming, requests),
                 confidence=confidence_for_skill(
                     skill_key, vacancies, mentor_reviews, today=today
                 ),

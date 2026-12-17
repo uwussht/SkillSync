@@ -123,3 +123,66 @@ class TestItRunsOffline:
         gaps = analyze_gaps(load_sample_syllabus(), vacancies, today=TODAY)
         d = decide(gaps[0], vacancies, today=TODAY)
         assert d.route in set(Route)
+
+
+class TestACompanyAskIsAGapToo:
+    """A skill nobody advertised and a company asked for by name is still a gap.
+
+    analyze_gaps drew its skills from vacancies, mentor reviews and employer tests,
+    so a skill that only a company request named never became a gap, and decide_all
+    runs over gaps - which is how the sample's one company_internal skill fell off
+    the decision screen altogether while the API's recalculate still routed it.
+    """
+
+    def _decisions(self):
+        from app.ai.fixtures import load_sample_requests
+        from app.ai.pipelines.requests import analyze_requests
+
+        vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+        requests = analyze_requests(load_sample_requests()).data["requests"]
+        gaps = analyze_gaps(load_sample_syllabus(), vacancies,
+                            requests=requests, today=TODAY)
+        return decide_all(gaps, vacancies, requests=requests,
+                          courses=load_sample_courses(), today=TODAY), vacancies
+
+    def test_a_request_only_skill_reaches_the_decision_screen(self):
+        decisions, _ = self._decisions()
+        internal = [d for d in decisions if d.route is Route.COMPANY_TRAINING]
+        assert internal, "the company_internal skill must be routed, not dropped"
+        assert all(d.asked_by for d in internal), "and it must say who asked"
+
+    def test_all_four_routes_are_demonstrated(self):
+        decisions, _ = self._decisions()
+        assert {d.route for d in decisions} == set(Route)
+
+    def test_a_request_alone_does_not_make_a_skill_in_demand(self):
+        """One company's voice is evidence, never three employers' demand."""
+        from app.ai.fixtures import load_sample_requests
+        from app.ai.pipelines.requests import analyze_requests
+
+        vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+        requests = analyze_requests(load_sample_requests()).data["requests"]
+        with_requests = analyze_gaps(load_sample_syllabus(), vacancies,
+                                     requests=requests, today=TODAY)
+        without = analyze_gaps(load_sample_syllabus(), vacancies, today=TODAY)
+
+        counts = {g.skill_key: g.unique_employers for g in without}
+        for gap in with_requests:
+            if gap.skill_key in counts:
+                assert gap.unique_employers == counts[gap.skill_key], gap.skill_key
+            else:
+                assert gap.unique_employers == 0, gap.skill_key
+                assert not gap.in_demand, gap.skill_key
+
+    def test_a_request_only_gap_still_carries_its_quote(self):
+        decisions, _ = self._decisions()
+        new_keys = {g.skill_key for g in analyze_gaps(
+            load_sample_syllabus(),
+            analyze_vacancies(load_sample_vacancies()).data["vacancies"],
+            today=TODAY,
+        )}
+        fresh = [d for d in decisions if d.gap.skill_key not in new_keys]
+        assert fresh, "the sample has request-only skills"
+        for d in fresh:
+            assert d.gap.evidence, d.gap.skill_key
+            assert all(e.quote.verified for e in d.gap.evidence)
