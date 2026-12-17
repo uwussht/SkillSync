@@ -243,3 +243,24 @@ one.
 
 Status of the steps: 1-9 done. Left: the DOCX/PDF export hand-off (P5) and the DEMO_MODE
 recording pass.
+
+### DEMO_MODE (step 12, harness done)
+
+Only two pipelines call the model: vacancy extraction and syllabus parsing. Everything
+else is deterministic Python and runs offline by construction — there is a test that
+runs the whole analysis chain with a client that raises on any network call.
+
+```bash
+.venv/bin/python -m app.ai.cli demo            # what is recorded, what would fall back
+.venv/bin/python -m app.ai.cli demo --check    # exits 1 if anything is missing
+
+LLM_API_KEY=... .venv/bin/python scripts/record_demo.py   # record real answers
+DEMO_MODE=1 .venv/bin/python -m app.ai.cli vacancies      # replay them, no network
+```
+
+Recording writes each validated model answer to `app/ai/cache/<task>.<hash>.json`.
+The key is derived from the task, the prompt, the document and the **model name**, so
+recording with one model and demoing with another is a miss, not a wrong answer.
+
+A miss in DEMO_MODE falls back to the skill dictionary and raises an `llm_unavailable`
+warning — the UI must show it. The demo never presents the fallback as the AI's work.
