@@ -484,3 +484,70 @@ def test_the_dashboard_names_the_region_in_the_chosen_language(client):
     assert ru["region"] == "Атырау"
     assert en["region"] == "Atyrau"
     assert ru["specialty"] != en["specialty"]
+
+
+class TestTheWhyButtonAnswersInWords:
+    """Step 5 of the flow: the methodist asks "Why?" and gets an argument.
+
+    The endpoint used to return the evidence chain as data only - six quote rows and
+    a confidence breakdown - which is homework, not an explanation. It now carries
+    the same chain as sentences, built from the stored numbers, so the prose and the
+    table cannot disagree.
+    """
+
+    def test_it_explains_a_gap_in_sentences(self, client, seeded):
+        client.post("/api/syllabi/1/analyze")
+        gaps = client.get("/api/syllabi/1/gaps").json()
+        items = gaps if isinstance(gaps, list) else gaps["items"]
+        gap_id = items[0]["id"]
+
+        body = client.get(f"/api/syllabi/1/gaps/{gap_id}/why").json()
+        explanation = body["explanation"]
+        assert explanation["headline"]
+        assert explanation["why"]
+        assert explanation["what_changes"]
+        assert explanation["what_does_not_change"]
+        assert explanation["recheck_after"]
+        # Built from templates, so it is there with no model and no network.
+        assert explanation["wording_from"] == "template"
+
+    def test_the_prose_quotes_the_same_employer_count_as_the_data(self, client, seeded):
+        client.post("/api/syllabi/1/analyze")
+        gaps = client.get("/api/syllabi/1/gaps").json()
+        items = gaps if isinstance(gaps, list) else gaps["items"]
+
+        for item in items[:5]:
+            body = client.get(f"/api/syllabi/1/gaps/{item['id']}/why").json()
+            counted = body["unique_employers"]
+            demand = [p for p in body["explanation"]["why"] if p["code"] == "demand"][0]
+            assert demand["fact"] == f"unique_employers={counted}"
+            assert str(counted) in demand["text"]
+
+    def test_it_answers_in_each_language(self, client, seeded):
+        client.post("/api/syllabi/1/analyze")
+        gaps = client.get("/api/syllabi/1/gaps").json()
+        items = gaps if isinstance(gaps, list) else gaps["items"]
+        gap_id = items[0]["id"]
+
+        headlines = {}
+        for lang in ("ru", "kk", "en"):
+            body = client.get(f"/api/syllabi/1/gaps/{gap_id}/why?lang={lang}").json()
+            headlines[lang] = body["explanation"]["headline"]
+            assert headlines[lang]
+        assert len(set(headlines.values())) == 3, headlines
+
+    def test_it_never_promises_how_long_a_skill_will_last(self, client, seeded):
+        from app.ai.pipelines.explain import promises_a_lifespan
+
+        client.post("/api/syllabi/1/analyze")
+        gaps = client.get("/api/syllabi/1/gaps").json()
+        items = gaps if isinstance(gaps, list) else gaps["items"]
+
+        for item in items:
+            for lang in ("ru", "kk", "en"):
+                body = client.get(
+                    f"/api/syllabi/1/gaps/{item['id']}/why?lang={lang}").json()
+                e = body["explanation"]
+                blob = " ".join([e["headline"], e["paragraph"],
+                                 *(p["text"] for p in e["why"])])
+                assert not promises_a_lifespan(blob), (item["id"], lang, blob[:120])

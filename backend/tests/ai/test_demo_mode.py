@@ -251,6 +251,7 @@ class TestTheRecorderCoversEveryModelCall:
             "pipelines/vacancies.py",
             "pipelines/syllabus.py",
             "pipelines/enrich.py",
+            "pipelines/explain.py",
         }, (
             "a pipeline started calling the model - add it to scripts/record_demo.py "
             "and to demo_status(), or DEMO_MODE will quietly fall back on demo day"
@@ -259,15 +260,19 @@ class TestTheRecorderCoversEveryModelCall:
     def test_the_recorder_records_every_group_the_status_screen_counts(self):
         import pathlib
 
-        from app.ai.demo import _syllabus_tasks, _vacancy_tasks, _wording_tasks, demo_status
+        from app.ai.demo import (
+            _explain_tasks, _syllabus_tasks, _vacancy_tasks, _wording_tasks,
+            demo_status,
+        )
 
         script = (
             pathlib.Path(__file__).resolve().parents[2] / "scripts" / "record_demo.py"
         ).read_text(encoding="utf-8")
-        for group in ("vacancies", "syllabus", "wording"):
+        for group in ("vacancies", "syllabus", "wording", "explain"):
             assert f'"{group}"' in script, group
 
-        counted = len(_vacancy_tasks()) + len(_syllabus_tasks()) + len(_wording_tasks())
+        counted = (len(_vacancy_tasks()) + len(_syllabus_tasks())
+                   + len(_wording_tasks()) + len(_explain_tasks()))
         assert len(demo_status().tasks) == counted
 
 

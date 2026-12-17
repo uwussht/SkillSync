@@ -253,6 +253,28 @@ Everything below runs with **no API key and no network**:
 .venv/bin/python -m app.ai.cli demo                   # DEMO_MODE readiness
 ```
 
+## Setting up on Windows
+
+One command does the virtualenv, the dependencies, `.env`, the database and the
+tests. Run it from the repository folder:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts\setup.ps1
+```
+
+Add `-Frontend` to install the npm packages too. It is safe to run again: it skips
+what is already done and never overwrites `.env`.
+
+Then put a model key in, without it appearing on screen or in your shell history:
+
+```bash
+powershell -ExecutionPolicy Bypass -File scripts\set-key.ps1
+```
+
+It asks the provider which models your key can use and writes `LLM_BASE_URL`,
+`LLM_API_KEY` and `LLM_MODEL` into `.env`, which `.gitignore` covers. If the provider
+rejects the key it writes nothing and says so, rather than leaving you to debug a 401.
+
 ## Enabling the AI
 
 Copy `.env.example` to `.env` and set the key:

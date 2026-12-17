@@ -769,6 +769,41 @@ class AIMeta(Base):
     error: str | None = None
 
 
+class ExplanationPoint(Base):
+    """One sentence of the answer, with the fact it rests on.
+
+    `fact` is what code computed; `text` is how it is worded. Keeping them together
+    means the screen can show the number beside the sentence, and a reviewer can
+    see that the sentence did not invent it.
+    """
+
+    code: str                              # demand | coverage | confidence | stability | route | hours | locked
+    text: str
+    fact: str = ""
+
+
+class Explanation(Base):
+    """The answer to "Why?" - in sentences, grounded in verified evidence.
+
+    Every number in it is computed in code; the model may only choose the wording,
+    and a guard rejects wording that introduces a number the facts do not contain.
+    With no model the templates below answer just as completely, which is why the
+    "Why?" button never depends on the network.
+    """
+
+    skill_key: str
+    headline: str = ""
+    paragraph: str = ""                    # the same answer as prose, when a model wrote it
+    why: list[ExplanationPoint] = Field(default_factory=list)
+    what_changes: list[str] = Field(default_factory=list)
+    what_does_not_change: list[str] = Field(default_factory=list)
+    sources: list[Evidence] = Field(default_factory=list)
+    stability_label: str = ""
+    recheck_after: str = ""                # ISO date: when to look at this again
+    lang: Lang = Lang.RU
+    wording_from: str = "template"         # template | model
+
+
 class AIResult(Base):
     """Uniform envelope so the UI always has a loading/empty/error story."""
 

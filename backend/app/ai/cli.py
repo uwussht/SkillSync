@@ -447,6 +447,61 @@ def cmd_demo(args) -> int:
     return 0
 
 
+def cmd_why(args) -> int:
+    """The review screen's "Why?" button, in words."""
+    from app.ai.pipelines.explain import explain_decision, explain_gap_with_ai
+    from app.ai.pipelines.requests import analyze_requests
+    from app.ai.pipelines.routing import decide_all
+
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies(),
+                                  region=sample_region()).data["vacancies"]
+    requests = analyze_requests(load_sample_requests()).data["requests"]
+    reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+    gaps = analyze_gaps(syllabus, vacancies, reviews,
+                        requests=requests, today=SAMPLE_TODAY)
+    decisions = decide_all(gaps, vacancies, requests=requests,
+                           courses=load_sample_courses(), lang=lang,
+                           today=SAMPLE_TODAY)
+
+    wanted = [d for d in decisions if not args.skill or d.gap.skill_key == args.skill]
+    if not wanted:
+        print(f"no skill '{args.skill}'. Known: "
+              f"{', '.join(sorted(d.gap.skill_key for d in decisions))}")
+        return 1
+
+    for decision in wanted[: args.limit]:
+        if args.ai:
+            result = explain_gap_with_ai(
+                decision.gap, decision.split, asked_by=list(decision.asked_by),
+                lang=lang, today=SAMPLE_TODAY)
+        else:
+            result = explain_decision(decision, lang=lang, today=SAMPLE_TODAY)
+        explanation = result.data["explanation"]
+
+        print(f"\n[{decision.route.value}] {decision.gap.skill_key}")
+        print(f"  {explanation.headline}")
+        if explanation.paragraph:
+            print(f"  {explanation.paragraph}")
+        print("  why:")
+        for point in explanation.why:
+            print(f"    - {point.text}")
+        print("  what changes:")
+        for line in explanation.what_changes:
+            print(f"    - {line}")
+        print("  what does not:")
+        for line in explanation.what_does_not_change:
+            print(f"    - {line}")
+        print(f"  sources      : {len(explanation.sources)} verified quote(s)")
+        print(f"  look again by: {explanation.recheck_after} "
+              f"(stability: {explanation.stability_label})")
+        print(f"  wording from : {explanation.wording_from}")
+        for warning in result.warnings:
+            print(f"    ! {warning.code}: {warning.message}")
+    return 0
+
+
 def cmd_requests(args) -> int:
     """What companies have written in, and what each ask splits into."""
     from app.ai.pipelines.requests import analyze_requests
@@ -609,6 +664,15 @@ def main(argv: list[str] | None = None) -> int:
     decide.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
     decide.add_argument("--all", action="store_true", help="include the watch list")
     decide.set_defaults(func=cmd_decide)
+
+    why = sub.add_parser("why", help='the "Why?" answer for one skill, in words')
+    why.add_argument("skill", nargs="?", default=None,
+                     help="skill key; omit for every decided skill")
+    why.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    why.add_argument("--limit", type=int, default=3)
+    why.add_argument("--ai", action="store_true",
+                     help="let the model word it (guards still apply)")
+    why.set_defaults(func=cmd_why)
     course = sub.add_parser("course", help="the short course for one demanded wording")
     course.add_argument("wording", help='e.g. "Siemens TIA Portal V18"')
     course.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])

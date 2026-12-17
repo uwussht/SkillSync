@@ -669,6 +669,57 @@ cost time on demo day:
 `TestReadinessIsReachable` pins that: cache every required answer and `ready` becomes
 true; cache only the optional ones and it does not.
 
+## 17. Step 5, "Understand": the answer in words
+
+The review screen had the evidence chain as data - quote rows, a confidence
+breakdown, a stability score - which is homework, not an explanation. "Six employers
+ask for this and your syllabus has no outcome for it" is an argument; a table of six
+rows is a table of six rows.
+
+`app/ai/pipelines/explain.py` turns the chain into prose: a headline, the reasons one
+by one, what changes, and what explicitly does not. It is reachable three ways -
+`cli why <skill>`, `explain_decision()` in the AI layer, and `GET
+/api/syllabi/{id}/gaps/{gap_id}/why`, which now carries an `explanation` block beside
+the data it already returned.
+
+Two properties hold, and the tests enforce both:
+
+* **The model never contributes a fact.** The structure, every number and every quote
+  come from `SkillGap`, `SkillSplit` and `Suggestion`; the model is handed those facts
+  as text and may only choose words. `is_usable` rejects wording that introduces a
+  number the facts do not contain, mentions a protected attribute, or runs long, and
+  the templated sentence stands with a warning saying so.
+* **It answers with no model at all.** The templates say everything in kk/ru/en. The
+  "Why?" button is the heart of the review screen; it cannot be the part that needs
+  the network. Each explanation also carries `fact` beside each sentence - 
+  `unique_employers=6` next to the sentence that says six - so the prose and the table
+  can be checked against each other, and a test asserts they match.
+
+Two things this turned up:
+
+1. **Two different reasons end in a short course** - a skill tied to a product version
+   ("TIA Portal V18", "WinCC") and a general skill whose evidence is not yet steady
+   enough for the syllabus. The first draft worded both as the version case, which
+   read as nonsense for `english_technical`: "the ask is tied to Technical English,
+   and versions move". They are separate sentences now.
+2. **The invented-number guard could not catch an invented lifespan.** "6 verified
+   quotes" and "6 years" share a 6, so "Этот навык будет актуален ещё 6 лет" passed
+   straight through. The claim is refused now, not the digit.
+
+### No prediction of how long a skill will last
+
+The obvious thing to want here is "this skill will stay relevant for N years", and
+the project does not do it, deliberately. Twenty-five adverts over twelve months
+cannot support a six-year forecast; it would be the one invented number on an
+otherwise evidenced screen, and the first thing a sceptical juror would pull at.
+
+What the data does support is **when to look again**, so every explanation carries
+`recheck_after`: six months for a volatile skill, twelve for shifting, twenty-four for
+stable. A volatile skill is re-read sooner because less is known about it, not because
+it is known to expire. The stability score itself stays what it is - four measured
+signals out of 100, each shown - and the screen says "stability 51 of 100, shifting",
+never "relevant until 2031".
+
 ### Still open
 
 Recording the 33 answers, which needs `LLM_API_KEY` — a key cannot be taken in this

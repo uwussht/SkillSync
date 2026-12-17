@@ -7,6 +7,7 @@ validated against the schema — nothing is synthesised here. Run it once, commi
     LLM_API_KEY=... .venv/bin/python scripts/record_demo.py
     LLM_API_KEY=... .venv/bin/python scripts/record_demo.py --only vacancies
     LLM_API_KEY=... .venv/bin/python scripts/record_demo.py --only wording
+    LLM_API_KEY=... .venv/bin/python scripts/record_demo.py --only explain
 
 The script is idempotent: an answer already in the cache is skipped unless --force.
 """
@@ -22,7 +23,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--only", choices=["vacancies", "syllabus", "wording"],
+    parser.add_argument("--only",
+                        choices=["vacancies", "syllabus", "wording", "explain"],
                         default=None)
     parser.add_argument("--force", action="store_true",
                         help="re-record answers that are already cached")
@@ -150,6 +152,48 @@ def main() -> int:
                                 if w.code == "ai_wording_rejected"])
                 note = f"  ({rejected} field(s) rejected by the guards)" if rejected else ""
                 print(f"  ok      {suggestion.id}{note}")
+
+    if args.only in (None, "explain"):
+        from app.ai.demo import SAMPLE_TODAY
+        from app.ai.fixtures import (
+            load_sample_courses, load_sample_mentor_reviews, load_sample_requests,
+            load_sample_syllabus, load_sample_vacancies,
+        )
+        from app.ai.pipelines.explain import explain_gap_with_ai
+        from app.ai.pipelines.gaps import analyze_gaps
+        from app.ai.pipelines.mentors import analyze_mentor_reviews
+        from app.ai.pipelines.requests import analyze_requests
+        from app.ai.pipelines.routing import decide_all
+        from app.ai.pipelines.vacancies import analyze_vacancies
+
+        vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+        requests = analyze_requests(load_sample_requests()).data["requests"]
+        gaps = analyze_gaps(load_sample_syllabus(), vacancies,
+                            analyze_mentor_reviews(load_sample_mentor_reviews()),
+                            requests=requests, today=SAMPLE_TODAY)
+        decisions = decide_all(gaps, vacancies, requests=requests,
+                               courses=load_sample_courses(), today=SAMPLE_TODAY)
+
+        for decision in decisions:
+            name = f"why {decision.gap.skill_key}"
+            if any(t.cache_key in cached_keys for t in before.tasks
+                   if t.name == name) and not args.force:
+                skipped += 1
+                continue
+            seen = on_disk()
+            result = explain_gap_with_ai(
+                decision.gap, decision.split,
+                asked_by=list(decision.asked_by), today=SAMPLE_TODAY)
+            rejected = [w for w in result.warnings if w.code == "ai_wording_rejected"]
+            if not wrote(seen):
+                failed += 1
+                why = result.warnings[0].message if result.warnings else "no answer"
+                print(f"  NOT SAVED  {name}: {why}")
+            else:
+                recorded += 1
+                note = f"  ({len(rejected)} field(s) rejected by the guards)" \
+                    if rejected else ""
+                print(f"  ok      {name}{note}")
 
     files, size = cache_size()
     print(f"\nrecorded {recorded}, skipped {skipped}, failed {failed}")
