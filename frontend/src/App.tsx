@@ -1,4 +1,10 @@
-/** Application shell: navigation, language, text size, accessibility controls. */
+/** Routing between the public landing page and the methodist's workspace, plus
+ *  the workspace shell: navigation, language, text size, accessibility controls.
+ *
+ *  `#` (or any landing anchor such as `#about`) shows the landing page.
+ *  `#/<screen>` shows the workspace. The language and the text size are chosen
+ *  once and apply to both, so entering the app keeps what the visitor picked.
+ */
 import { useEffect, useState } from "react";
 
 import { api, type Dashboard, type Lang } from "./api";
@@ -11,6 +17,7 @@ import SyllabusScreen from "./screens/Syllabus";
 import TeachersScreen from "./screens/Teachers";
 import VacanciesScreen from "./screens/Vacancies";
 import VersionsScreen from "./screens/Versions";
+import Landing from "./landing/Landing";
 import { Badge, Loading, useAsync } from "./ui";
 
 const SCREENS = [
@@ -28,12 +35,15 @@ type ScreenId = (typeof SCREENS)[number]["id"];
 
 const TEXT_SIZES = ["normal", "large", "xlarge"] as const;
 
-function useHashRoute(): [ScreenId, (id: ScreenId) => void] {
-  const read = (): ScreenId => {
-    const id = window.location.hash.replace("#/", "") as ScreenId;
+/** `null` means "show the landing page": the hash is empty or a page anchor. */
+function useHashRoute(): [ScreenId | null, (id: ScreenId) => void] {
+  const read = (): ScreenId | null => {
+    const hash = window.location.hash;
+    if (!hash.startsWith("#/")) return null;
+    const id = hash.slice(2).split("?")[0] as ScreenId;
     return SCREENS.some((s) => s.id === id) ? id : "dashboard";
   };
-  const [screen, setScreen] = useState<ScreenId>(read);
+  const [screen, setScreen] = useState<ScreenId | null>(read);
   useEffect(() => {
     const onChange = () => setScreen(read());
     window.addEventListener("hashchange", onChange);
@@ -58,7 +68,29 @@ export default function App() {
     localStorage.setItem("skillsync.textsize", textSize);
   }, [textSize]);
 
-  const dash = useAsync<Dashboard>(() => api.get<Dashboard>(`/dashboard?lang=${lang}`), [lang]);
+  const cycleTextSize = () => {
+    const next = (TEXT_SIZES.indexOf(textSize) + 1) % TEXT_SIZES.length;
+    setTextSize(TEXT_SIZES[next]);
+  };
+
+  const onLanding = screen === null;
+  const dash = useAsync<Dashboard>(
+    () => api.get<Dashboard>(`/dashboard?lang=${lang}`),
+    [lang, onLanding],
+    { skip: onLanding },
+  );
+
+  if (onLanding) {
+    return (
+      <Landing
+        lang={lang}
+        setLang={setLang}
+        textSizeLabel={textSize}
+        cycleTextSize={cycleTextSize}
+      />
+    );
+  }
+
   const syllabusId = dash.data?.syllabus?.id ?? null;
   const Current = SCREENS.find((s) => s.id === screen)!.Component;
 
@@ -74,7 +106,10 @@ export default function App() {
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
           <div className="mr-auto">
             <h1 className="text-lg font-semibold tracking-tight text-ink">
-              {t("app.name", "SkillSync")}
+              {/* back to the public landing page */}
+              <a href="#home" className="hover:underline">
+                {t("app.name", "SkillSync")}
+              </a>
             </h1>
             <p className="text-xs text-ink-soft">{t("app.tagline")}</p>
           </div>

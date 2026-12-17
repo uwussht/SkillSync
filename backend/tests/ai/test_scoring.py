@@ -65,7 +65,7 @@ class TestConfidence:
     def test_unverified_quote_is_not_direct_evidence(self):
         v = vac("1", "A", quote="требуется диагностика ПЛК Siemens")
         v.quotes[0].verified = False
-        assert confidence_for_skill(SKILL, [v], today=TODAY).direct_evidence_points == 10
+        assert confidence_for_skill(SKILL, [v], today=TODAY).direct_evidence_points == 0
 
     def test_breakdown_sums_to_total_and_labels_match_the_spec(self):
         rows = [vac(str(i), f"E{i}", quote="нужна диагностика ПЛК постоянно")
@@ -103,9 +103,10 @@ class TestMatchScore:
         assert score.in_demand_total == 1 and score.score == 100.0
         assert gaps[1].exclusion_reason
 
-    def test_learned_in_practice_counts_as_not_covered(self):
+    def test_learned_in_practice_counts_as_covered(self):
+        """The methodist has judged the skill is acquired on placement."""
         gaps = [gap("a", 4, GapStatus.LEARNED_IN_PRACTICE), gap("b", 4, GapStatus.COVERED)]
-        assert match_score(gaps).score == 50.0
+        assert match_score(gaps).score == 100.0
 
     def test_accepting_a_suggestion_raises_the_projected_score_only(self):
         gaps = [gap("plc_diagnostics", 5), gap("scada", 4, GapStatus.COVERED)]

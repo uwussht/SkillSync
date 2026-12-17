@@ -137,11 +137,17 @@ export interface AsyncState<T> {
   error?: unknown;
 }
 
-export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T> & { reload: () => void } {
+export function useAsync<T>(
+  fn: () => Promise<T>,
+  deps: unknown[],
+  options: { skip?: boolean } = {},
+): AsyncState<T> & { reload: () => void } {
   const [state, setState] = useState<AsyncState<T>>({ loading: true });
   const [nonce, setNonce] = useState(0);
+  const { skip = false } = options;
 
   useEffect(() => {
+    if (skip) return;
     let alive = true;
     setState((s) => ({ ...s, loading: true, error: undefined }));
     fn()
@@ -151,7 +157,7 @@ export function useAsync<T>(fn: () => Promise<T>, deps: unknown[]): AsyncState<T
       alive = false;
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [...deps, nonce]);
+  }, [...deps, nonce, skip]);
 
   return { ...state, reload: () => setNonce((n) => n + 1) };
 }

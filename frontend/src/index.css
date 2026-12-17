@@ -20,6 +20,29 @@ body {
   border-radius: 2px;
 }
 
+/* --- landing page (src/landing) ------------------------------------------ */
+html { scroll-behavior: smooth; }
+section[id] { scroll-margin-top: 5rem; }
+
+/* Drifting dots behind the hero. Decorative: they stop for reduced motion. */
+.dot {
+  position: absolute;
+  border-radius: 9999px;
+  opacity: 0.55;
+  animation: drift ease-in-out infinite alternate;
+}
+@keyframes drift {
+  from { transform: translate(0, 0) scale(1); }
+  to { transform: translate(var(--dx), var(--dy)) scale(1.2); }
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .dot { animation: none; }
+}
+
+/* the search field shows focus on its rounded container instead of a ring */
+input[type="search"]:focus-visible { outline: none; }
+
 @layer components {
   .card { @apply rounded-lg border border-line bg-white; }
   .btn {
