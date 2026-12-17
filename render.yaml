@@ -41,8 +41,8 @@ services:
   - type: web
     name: skillsync-web
     runtime: static
-    plan: free
-    # No region: a static site is served from Render's CDN, not one region.
+    # No plan and no region: a static site is always free, and is served from
+    # Render's CDN rather than from one region. Render refuses both fields.
     rootDir: ./frontend
     buildCommand: npm ci && npm run build
     staticPublishPath: ./dist
