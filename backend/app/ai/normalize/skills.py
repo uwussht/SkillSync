@@ -81,6 +81,7 @@ class SkillRegistry:
                 label=raw["label"],
                 aliases=raw.get("aliases", []),
                 category=raw.get("category"),
+                prerequisites=raw.get("prerequisites", []),
             )
             self.skills[skill.key] = skill
             forms = [skill.key.replace("_", " "), *skill.label.values(), *skill.aliases]

@@ -11,10 +11,20 @@ import sys
 from datetime import date
 
 from app.ai.config import get_settings
-from app.ai.fixtures import load_sample_vacancies
+from app.ai.fixtures import (
+    load_sample_mentor_reviews,
+    load_sample_syllabus,
+    load_sample_vacancies,
+)
 from app.ai.normalize.skills import get_registry
-from app.ai.pipelines import analyze_vacancies
-from app.ai.scoring import confidence_for_skill
+from app.ai.pipelines import (
+    analyze_gaps,
+    analyze_mentor_reviews,
+    analyze_vacancies,
+    suggest_changes,
+)
+from app.ai.schemas import GapStatus, Lang, SuggestionStatus
+from app.ai.scoring import confidence_for_skill, projected_match_score
 
 SAMPLE_TODAY = date(2026, 6, 1)
 
@@ -93,6 +103,48 @@ def cmd_skill(args) -> int:
     return 0
 
 
+def cmd_gaps(args) -> int:
+    lang = Lang(args.lang)
+    syllabus = load_sample_syllabus()
+    vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+    reviews = analyze_mentor_reviews(load_sample_mentor_reviews())
+    gaps = analyze_gaps(syllabus, vacancies, reviews, today=SAMPLE_TODAY)
+    suggestions = suggest_changes(syllabus, gaps, lang=lang)
+
+    print(f"{syllabus.specialty} — {syllabus.region}")
+    print(f"{len(syllabus.modules)} modules, "
+          f"{sum(m.hours_total for m in syllabus.modules):g} hours\n")
+    print("  status      emp  conf  skill")
+    for gap in gaps:
+        mark = "GAP " if gap.status is GapStatus.TO_ADD and gap.in_demand else "    "
+        print(f"  {mark}{gap.status.value:<12}{gap.unique_employers:>3}  "
+              f"{gap.confidence.total:>5}  {gap.label.get(lang.value, gap.skill_key)}")
+
+    score = projected_match_score(gaps, suggestions)
+    print(f"\n  match score: {score.score}%  "
+          f"({score.covered}/{score.in_demand_total} in-demand skills covered)")
+    accepted = [s for s in suggestions if s.status is SuggestionStatus.ACCEPTED]
+    print(f"  if all {len(suggestions)} suggestions were accepted: "
+          f"{projected_match_score(gaps, [s.model_copy(update={'status': SuggestionStatus.ACCEPTED}) for s in suggestions]).projected_score}%")
+    print(f"  (accepted so far: {len(accepted)})")
+
+    print(f"\n  {len(suggestions)} suggestions, all PENDING until the methodist acts:")
+    for suggestion in suggestions[:args.show]:
+        print(f"\n  [{suggestion.kind.value}] {suggestion.title}")
+        print(f"    module      : {suggestion.module_id}  "
+              f"({'+%g h' % suggestion.hours_delta if suggestion.hours_delta else 'no hours'})")
+        print(f"    why         : {suggestion.rationale}")
+        for comp in suggestion.compensations:
+            print(f"    compensate  : {comp.topic_title}: "
+                  f"{comp.hours_from:g} -> {comp.hours_to:g} h")
+        for warning in suggestion.warnings:
+            print(f"    ! {warning.code}: {warning.message}")
+        for item in suggestion.evidence[:3]:
+            who = item.quote.employer or item.quote.source_id
+            print(f"    evidence    : {who}: «{item.quote.text.strip()}»")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m app.ai.cli")
     sub = parser.add_subparsers(dest="command", required=True)
@@ -105,6 +157,10 @@ def main(argv: list[str] | None = None) -> int:
     skill = sub.add_parser("skill", help="confidence breakdown for one skill")
     skill.add_argument("key")
     skill.set_defaults(func=cmd_skill)
+    gaps = sub.add_parser("gaps", help="skill gaps and proposed changes")
+    gaps.add_argument("--lang", default="ru", choices=["kk", "ru", "en"])
+    gaps.add_argument("--show", type=int, default=2, help="how many suggestions to print")
+    gaps.set_defaults(func=cmd_gaps)
     args = parser.parse_args(argv)
     return args.func(args)
 

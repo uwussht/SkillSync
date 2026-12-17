@@ -13,3 +13,19 @@ def load_sample_vacancies(path: Path | None = None) -> list[Vacancy]:
     source = path or DEMO_DIR / "vacancies.sample.json"
     payload = json.loads(source.read_text(encoding="utf-8"))
     return [Vacancy.model_validate(row) for row in payload["vacancies"]]
+
+
+def load_sample_syllabus(path: Path | None = None) -> "Syllabus":
+    from app.ai.schemas import Syllabus
+
+    source = path or DEMO_DIR / "syllabus.sample.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    return Syllabus.model_validate(payload["syllabus"])
+
+
+def load_sample_mentor_reviews(path: Path | None = None) -> list["MentorReview"]:
+    from app.ai.schemas import MentorReview
+
+    source = path or DEMO_DIR / "mentor_reviews.sample.json"
+    payload = json.loads(source.read_text(encoding="utf-8"))
+    return [MentorReview.model_validate(row) for row in payload["reviews"]]

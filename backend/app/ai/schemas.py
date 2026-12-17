@@ -125,6 +125,7 @@ class CanonicalSkill(Base):
     label: dict[str, str]         # {"kk": ..., "ru": ..., "en": ...}
     aliases: list[str] = Field(default_factory=list)
     category: str | None = None
+    prerequisites: list[str] = Field(default_factory=list)
 
 
 # -------------------------------------------------------------------- vacancies

@@ -1,0 +1,212 @@
+{
+  "note": "sample data",
+  "label": "sample data",
+  "syllabus": {
+    "id": "syl1",
+    "title": "Рабочая учебная программа",
+    "specialty": "Автоматизация технологических процессов (Industrial Automation)",
+    "region": "Атырау",
+    "lang": "ru",
+    "year": 2026,
+    "source_format": "docx",
+    "source_filename": "sample_syllabus.docx",
+    "is_sample": true,
+    "needs_review": false,
+    "modules": [
+      {
+        "id": "m1",
+        "code": "ОП.01",
+        "order": 1,
+        "title": "Основы электротехники и электробезопасность",
+        "hours_total": 72,
+        "hours_theory": 40,
+        "hours_practice": 32,
+        "topics": [
+          {
+            "id": "m1t1",
+            "title": "Электрические цепи постоянного и переменного тока",
+            "hours": 20,
+            "locked": true
+          },
+          {
+            "id": "m1t2",
+            "title": "Электробезопасность, наряд-допуск, группы допуска",
+            "hours": 16,
+            "locked": true
+          },
+          {
+            "id": "m1t3",
+            "title": "Чтение электрических схем и схем автоматизации",
+            "hours": 20,
+            "locked": false
+          },
+          {
+            "id": "m1t4",
+            "title": "Электроизмерительные приборы",
+            "hours": 16,
+            "locked": false
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "m1o1",
+            "text": "Читает принципиальные и монтажные электрические схемы",
+            "level": null
+          },
+          {
+            "id": "m1o2",
+            "text": "Соблюдает требования электробезопасности при работе на оборудовании",
+            "level": null
+          }
+        ]
+      },
+      {
+        "id": "m2",
+        "code": "ПМ.01",
+        "order": 2,
+        "title": "Датчики, КИПиА и технологические измерения",
+        "hours_total": 90,
+        "hours_theory": 44,
+        "hours_practice": 46,
+        "topics": [
+          {
+            "id": "m2t1",
+            "title": "Датчики давления, температуры, расхода и уровня",
+            "hours": 26,
+            "locked": false
+          },
+          {
+            "id": "m2t2",
+            "title": "Исполнительные механизмы и регулирующие клапаны",
+            "hours": 22,
+            "locked": false
+          },
+          {
+            "id": "m2t3",
+            "title": "Калибровка и поверка приборов КИПиА",
+            "hours": 24,
+            "locked": true
+          },
+          {
+            "id": "m2t4",
+            "title": "Метрология и погрешности измерений",
+            "hours": 18,
+            "locked": false
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "m2o1",
+            "text": "Выполняет калибровку датчиков давления и температуры",
+            "level": "beginner"
+          },
+          {
+            "id": "m2o2",
+            "text": "Подбирает датчики и исполнительные механизмы под задачу",
+            "level": null
+          }
+        ]
+      },
+      {
+        "id": "m3",
+        "code": "ПМ.02",
+        "order": 3,
+        "title": "Программируемые логические контроллеры и автоматизация процессов",
+        "hours_total": 108,
+        "hours_theory": 48,
+        "hours_practice": 60,
+        "topics": [
+          {
+            "id": "m3t1",
+            "title": "Архитектура ПЛК, модули ввода-вывода",
+            "hours": 20,
+            "locked": false
+          },
+          {
+            "id": "m3t2",
+            "title": "Программирование ПЛК на языке LD (релейная логика)",
+            "hours": 32,
+            "locked": true
+          },
+          {
+            "id": "m3t3",
+            "title": "Программирование в TIA Portal и CODESYS",
+            "hours": 28,
+            "locked": false
+          },
+          {
+            "id": "m3t4",
+            "title": "Контуры регулирования, настройка ПИД",
+            "hours": 16,
+            "locked": false
+          },
+          {
+            "id": "m3t5",
+            "title": "Частотные преобразователи и приводы",
+            "hours": 12,
+            "locked": false
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "m3o1",
+            "text": "Разрабатывает управляющую программу ПЛК на языке LD",
+            "level": "beginner"
+          },
+          {
+            "id": "m3o2",
+            "text": "Настраивает контур регулирования по заданным параметрам",
+            "level": "middle"
+          }
+        ]
+      },
+      {
+        "id": "m4",
+        "code": "ПМ.03",
+        "order": 4,
+        "title": "SCADA-системы и промышленные сети",
+        "hours_total": 76,
+        "hours_theory": 32,
+        "hours_practice": 44,
+        "topics": [
+          {
+            "id": "m4t1",
+            "title": "Назначение и архитектура SCADA-систем",
+            "hours": 18,
+            "locked": false
+          },
+          {
+            "id": "m4t2",
+            "title": "Разработка мнемосхем в WinCC",
+            "hours": 22,
+            "locked": false
+          },
+          {
+            "id": "m4t3",
+            "title": "Промышленные протоколы: Modbus, Profibus, Profinet",
+            "hours": 24,
+            "locked": false
+          },
+          {
+            "id": "m4t4",
+            "title": "HMI-панели оператора",
+            "hours": 12,
+            "locked": false
+          }
+        ],
+        "outcomes": [
+          {
+            "id": "m4o1",
+            "text": "Создаёт мнемосхему технологического процесса в SCADA",
+            "level": "beginner"
+          },
+          {
+            "id": "m4o2",
+            "text": "Настраивает обмен данными по протоколу Modbus",
+            "level": "middle"
+          }
+        ]
+      }
+    ]
+  }
+}
