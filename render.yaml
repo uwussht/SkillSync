@@ -1,0 +1,60 @@
+# Render blueprint: the API as a container, the interface as a static site.
+# Both are on the free plan. Create them from the Render dashboard with
+# "New → Blueprint" and point it at this repository.
+#
+# What the free plan means here, so nothing is a surprise:
+#   * the API sleeps after 15 minutes with no traffic and takes about a minute
+#     to wake, so open the link once before a demo;
+#   * its disk is not kept, so an uploaded syllabus is gone after a restart.
+#     SEED_ON_STARTUP puts the sample dataset back, so the demo still works;
+#   * 512 MB of memory is tight for LibreOffice. DOCX export always works;
+#     PDF export may fail, and says so rather than hanging.
+services:
+  - type: web
+    name: skillsync-api
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /api/health
+    envVars:
+      # No key, no network: AI answers are replayed from the recorded ones.
+      - key: DEMO_MODE
+        value: "true"
+      - key: SEED_ON_STARTUP
+        value: "true"
+      - key: DEFAULT_REGION
+        value: Atyrau
+      - key: DEFAULT_SPECIALTY
+        value: Industrial Automation
+      - key: DEFAULT_LANGUAGE
+        value: ru
+      # The browser calls the API from the static site's origin, so that origin
+      # has to be allowed. Render fills in the hostname once the site exists.
+      - key: CORS_ORIGINS
+        fromService:
+          type: web
+          name: skillsync-web
+          property: host
+
+  - type: web
+    name: skillsync-web
+    runtime: static
+    # No plan and no region: a static site is always free, and is served from
+    # Render's CDN rather than from one region. Render refuses both fields.
+    rootDir: ./frontend
+    buildCommand: npm ci && npm run build
+    staticPublishPath: ./dist
+    envVars:
+      # Build-time: where the interface sends its API calls.
+      - key: VITE_API_BASE
+        fromService:
+          type: web
+          name: skillsync-api
+          property: host
+    routes:
+      # The app routes on the hash, so every path serves index.html.
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -1,6 +1,16 @@
 /** Typed access to the SkillSync API. */
 
-const BASE = "/api";
+/** Same origin by default, which is what the nginx image and `vite dev` serve.
+ *  A build that sets VITE_API_BASE (a hosted frontend whose API is elsewhere)
+ *  points at that instead; a bare hostname is read as https. */
+function apiBase(): string {
+  const configured = (import.meta.env.VITE_API_BASE ?? "").trim().replace(/\/$/, "");
+  if (!configured) return "/api";
+  const origin = configured.includes("://") ? configured : `https://${configured}`;
+  return origin.endsWith("/api") ? origin : `${origin}/api`;
+}
+
+const BASE = apiBase();
 
 export class ApiError extends Error {
   readonly status: number;

@@ -551,3 +551,20 @@ class TestTheWhyButtonAnswersInWords:
                 blob = " ".join([e["headline"], e["paragraph"],
                                  *(p["text"] for p in e["why"])])
                 assert not promises_a_lifespan(blob), (item["id"], lang, blob[:120])
+
+
+def test_a_bare_hostname_in_cors_origins_is_read_as_https():
+    """Render fills CORS_ORIGINS from another service, which gives no scheme."""
+    from app.config import Settings
+
+    s = Settings(cors_origins="skillsync-web.onrender.com, http://localhost:5173/")
+    assert s.cors_origin_list == [
+        "https://skillsync-web.onrender.com",
+        "http://localhost:5173",
+    ]
+
+
+def test_an_empty_cors_setting_allows_no_origin():
+    from app.config import Settings
+
+    assert Settings(cors_origins="  ,  ").cors_origin_list == []
