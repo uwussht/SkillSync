@@ -5,6 +5,9 @@ what each page must contain field by field; this one gives the order people
 move through, the component kit that holds it together, and the checklist of
 what to hand over.
 
+For where the AI appears — which stages, which pages, and the five components
+it needs — read `docs/AI_IN_THE_UI.md`.
+
 **Out of scope for this design: the Teachers page.** Teacher cards,
 recommendations and module assignment are not being designed. Where the
 overview currently shows a "teachers" tile, replace it — the fourth tile
