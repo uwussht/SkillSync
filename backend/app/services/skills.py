@@ -13,7 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..models import Skill
-from .text import normalize, tokens
+from .text import normalize, stem_tokens, tokens
 
 MATCH_THRESHOLD = 0.72
 
@@ -110,15 +110,25 @@ def match_skill(db: Session, raw_name: str, *, create: bool = True) -> SkillMatc
 
 
 def skill_mentioned_in(text: str, skill: Skill) -> bool:
-    """True if the skill is named directly in `text` (any of its wordings)."""
+    """True if the skill is named directly in `text` (any of its wordings).
+
+    Matching runs on stems as well as on the literal text, because a vacancy
+    inflects every noun: an alias stored as "диагностика ПЛК" has to be found
+    in "опыт диагностики ПЛК", and "датчики" in "работа с датчиками".
+    """
     hay = normalize(text, fold_homoglyphs=True)
     if not hay:
         return False
+    hay_tokens = tokens(hay)
+    hay_stems = stem_tokens(hay)
     for form in _alias_forms(skill):
         if form and form in hay:
             return True
         ft = tokens(form)
         # multi-word skills: every token present counts as 'named directly'
-        if len(ft) >= 2 and ft <= tokens(hay):
+        if len(ft) >= 2 and ft <= hay_tokens:
+            return True
+        fs = stem_tokens(form)
+        if fs and fs <= hay_stems:
             return True
     return False

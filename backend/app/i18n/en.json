@@ -89,7 +89,21 @@
     "duplicate": "Duplicate — excluded from counts",
     "unique_employers": "Unique employers",
     "source_quote": "Source quote",
-    "inclusivity_flag": "May exclude people unnecessarily — needs human review"
+    "inclusivity_flag": "May exclude people unnecessarily — needs human review",
+    "format": "Format",
+    "content": "Content",
+    "text": "Text",
+    "replace_samples": "Replace the sample data with real vacancies",
+    "paste_example": "Paste an example",
+    "no_scraping": "No live scraping — files and pasted text only.",
+    "import_file": "Import from a file",
+    "choose_file": "JSON, CSV or TXT file",
+    "marked_relevant": "Marked relevant by the methodist",
+    "marked_irrelevant": "Marked not relevant by the methodist",
+    "imported": "Imported",
+    "counted": "Counted towards demand",
+    "quotes_discarded": "Quotes discarded (no word-for-word match)",
+    "skipped": "Skipped"
   },
   "tests": {
     "upload": "Upload employer test",
