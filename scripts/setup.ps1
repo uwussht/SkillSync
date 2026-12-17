@@ -65,16 +65,7 @@ if (Test-Path $envFile) {
 Step 'Seeding the database'
 Push-Location $backend
 try {
-    & $py -c @'
-from app.db import Base, engine, SessionLocal
-import app.models
-from app.seed.loader import seed_all
-Base.metadata.create_all(engine)
-db = SessionLocal()
-out = seed_all(db)
-db.commit()
-print("    seeded:", out["vacancies"], "vacancies,", out["company_requests"], "company requests")
-'@
+    & $py (Join-Path $backend 'scripts\seed_db.py')
     if ($LASTEXITCODE -ne 0) { throw 'seeding failed - see the output above.' }
 
     if (-not $SkipTests) {
