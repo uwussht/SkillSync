@@ -234,5 +234,25 @@
     "reason_mixed": "A general part plus a product or version.",
     "reason_product_only": "The wording is only a product name.",
     "reason_company": "The wording points to a company's own process."
+  },
+  "dashboard": {
+    "workflow": "How the work is going",
+    "step_import": "Import vacancies",
+    "step_syllabus": "Check the syllabus",
+    "step_gaps": "Analyse the gaps",
+    "step_review": "Review the changes",
+    "step_approve": "Approve a version",
+    "done": "Done",
+    "todo": "Not yet",
+    "all": "All",
+    "missing": "Not covered",
+    "covered": "Covered",
+    "vacancies_note": "{total} in total · {duplicates} duplicates · {irrelevant} not relevant",
+    "mentor_note": "mentor reviews",
+    "delta": "Change",
+    "context": "Syllabus context",
+    "latest_version": "Latest version",
+    "draft": "Draft",
+    "modules_count": "modules"
   }
 }
