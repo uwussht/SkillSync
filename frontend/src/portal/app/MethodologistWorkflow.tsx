@@ -145,7 +145,7 @@ export default function MethodologistWorkflow({ step, s, patch }: Props) {
   }
 
   const meta = stepMeta[step - 1]
-  const go = (next: number) => { location.hash = `#/workflow-${next}` }
+  const go = (next: number) => { location.hash = `#/college/workflow-${next}` }
 
   const StepHead = () => (
     <div>

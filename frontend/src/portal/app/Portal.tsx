@@ -91,10 +91,15 @@ export default function Portal({ route, lang, setLang, size, setSize }: Props) {
                 : key === 'curriculum'
                   ? page === 'curriculum' || page?.startsWith('workflow-')
                   : page === 'changeHistory'
+              // Nothing has been uploaded yet: send the methodist into the
+              // guided wizard rather than the empty curriculum tab it leads to.
+              const href = key === 'curriculum' && !s.uploadedSyllabus
+                ? '#/college/workflow-1'
+                : `#/college/${key}`
               return (
                 <a
                   key={key}
-                  href={`#/college/${key}`}
+                  href={href}
                   aria-current={active ? 'page' : undefined}
                   className={`whitespace-nowrap rounded-lg px-3 py-2 text-sm font-medium ${active ? 'bg-pine text-white' : 'text-ink hover:bg-mist'}`}
                 >
