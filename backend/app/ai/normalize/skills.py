@@ -202,6 +202,7 @@ class SkillRegistry:
                 aliases=raw.get("aliases", []),
                 category=raw.get("category"),
                 prerequisites=raw.get("prerequisites", []),
+                specialty=self.specialty,
             )
             self.skills[skill.key] = skill
             forms = [skill.key.replace("_", " "), *skill.label.values(), *skill.aliases]
@@ -290,8 +291,33 @@ class SkillRegistry:
 
 @lru_cache
 def get_registry(path: str | None = None) -> SkillRegistry:
+    """The deployment's own specialty dictionary: `skills.json`.
+
+    Deliberately one specialty, not all of them. The vocabularies overlap in
+    wording while meaning different things - "инвертор" is a frequency inverter
+    to an automation engineer and a logic gate to a programmer - so merging them
+    into one alias index re-points existing wordings and changes what the demand
+    counts mean. Other specialties are read separately, by
+    `get_specialty_registries`, for deciding which specialty a document is.
+    """
     source = Path(path) if path else DATA_DIR / "skills.json"
     return SkillRegistry(json.loads(source.read_text(encoding="utf-8")))
+
+
+@lru_cache
+def get_specialty_registries() -> dict[str, SkillRegistry]:
+    """Every specialty's dictionary the deployment holds, keyed by its code.
+
+    `skills.json` is the deployment's own specialty; each `skills.<name>.json`
+    beside it is another specialty the college teaches. Each stays a dictionary
+    of its own: they are compared against a document, never merged.
+    """
+    registries: dict[str, SkillRegistry] = {}
+    for path in [DATA_DIR / "skills.json", *sorted(DATA_DIR.glob("skills.*.json"))]:
+        registry = SkillRegistry(json.loads(path.read_text(encoding="utf-8")))
+        if registry.specialty:
+            registries.setdefault(registry.specialty, registry)
+    return registries
 
 
 def normalize_employer(name: str) -> str:

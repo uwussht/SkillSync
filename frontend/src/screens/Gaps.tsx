@@ -11,6 +11,13 @@ interface GapsResponse {
   items: Gap[];
   match_score: MatchScore;
   projected_match_score: MatchScore;
+  /** Whether the vacancies behind the score are for this programme's trade. */
+  specialty_coverage?: {
+    specialty: string;
+    in_demand: number;
+    from_this_specialty: number;
+    demand_is_other_specialty: boolean;
+  };
   statuses: Gap["status"][];
 }
 
@@ -511,6 +518,11 @@ export default function GapsScreen({
                       tone={data.projected_match_score.score > data.match_score.score ? "good" : "neutral"}
                     />
                   </div>
+                  {data.specialty_coverage?.demand_is_other_specialty && (
+                    <p className="mt-2 rounded-md border border-warn bg-warn-light p-2 text-xs">
+                      ⚠ {t("gaps.demand_is_other_specialty")}
+                    </p>
+                  )}
                   {data.match_score.excluded_skills.length > 0 && (
                     <p className="mt-2 text-xs text-ink-soft">
                       {t("gaps.not_for_specialty")}: {data.match_score.excluded_skills.join(", ")}

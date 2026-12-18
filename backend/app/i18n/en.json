@@ -77,7 +77,8 @@
     "exclusion_reason": "Reason for exclusion",
     "in_demand_note": "In demand = requested by at least 3 unique employers",
     "none": "No gaps",
-    "why": "Why?"
+    "why": "Why?",
+    "demand_is_other_specialty": "The vacancies on this screen are for another specialty, so the match score says nothing about this programme. Import vacancies for this specialty."
   },
   "scores": {
     "confidence": "Confidence",
@@ -220,7 +221,13 @@
     "decoded_with_replacement": "The file's encoding was only partly recognised — check the text.",
     "declared_hours": "Declared in the document",
     "parsed_hours": "Recognised per section",
-    "extraction_warnings": "Worth checking"
+    "extraction_warnings": "Worth checking",
+    "specialty_guessed": "The specialty was read from the document's own words. Check the choice and change it if it is wrong.",
+    "no_similar_specialty": "No similar specialty is in the catalog. The default was used — pick the right one by hand, or add it to the catalog.",
+    "specialty_match": "Specialty recognised",
+    "specialty_why": "Matched on the name's words and on skills",
+    "specialty_alternatives": "Other candidates",
+    "specialty_score": "Match"
   },
   "stability": {
     "title": "Skill stability",

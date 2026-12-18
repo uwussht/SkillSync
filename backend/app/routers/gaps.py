@@ -22,6 +22,7 @@ from ..services.explain import explain
 from ..services.gaps import analyze, build_evidence
 from ..services.levels import hours_balance
 from ..services.scoring import in_demand_skill_ids, match_score
+from ..services.specialty_match import demand_belongs_to_specialty
 from ..services.vacancy_scope import scoped_vacancies
 from ..services.versions import apply_accepted
 
@@ -47,7 +48,12 @@ def run_analysis(syllabus_id: int, lang: str = "ru",
     vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
     result = analyze(db, s, language=lang, region=region,
                      occupation_code=occupation_code)
-    result["match_score"] = match_score(db, s, vacancies=vacancies).as_dict()
+    score = match_score(db, s, vacancies=vacancies).as_dict()
+    result["match_score"] = score
+    # Whether the vacancies behind that score are for this programme's trade at
+    # all. Without it a 0 % reads as a verdict on the programme.
+    result["specialty_coverage"] = demand_belongs_to_specialty(
+        db, s, score["missing_skills"] + score["covered_skills"])
     return result
 
 
@@ -271,7 +277,12 @@ def approve(syllabus_id: int, body: ApproveIn, db: Session = Depends(get_db)) ->
 @router.get("/scores")
 def scores(syllabus_id: int, db: Session = Depends(get_db)) -> dict:
     s = _syllabus(syllabus_id, db)
+    current = match_score(db, s).as_dict()
     return {
-        "match_score": match_score(db, s).as_dict(),
+        "match_score": current,
         "projected_match_score": match_score(db, s, projected=True).as_dict(),
+        # Shown next to the score, because a 0 % against another trade's
+        # vacancies is not a statement about this programme.
+        "specialty_coverage": demand_belongs_to_specialty(
+            db, s, current["missing_skills"] + current["covered_skills"]),
     }
