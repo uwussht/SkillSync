@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 import json
 import re
+import sys
 import secrets
 import time
 from pathlib import Path
@@ -151,7 +152,12 @@ class LLMClient:
                 waits += 1
                 if waits > RATE_LIMIT_WAITS:
                     break
-                time.sleep(min(exc.retry_after, MAX_RATE_LIMIT_WAIT_S))
+                pause = min(exc.retry_after, MAX_RATE_LIMIT_WAIT_S)
+                # Waiting silently is indistinguishable from hanging, and on a
+                # free tier most of a recording run is spent waiting.
+                print(f"[waiting {pause:.0f}s for the rate limit]",
+                      file=sys.stderr, flush=True)
+                time.sleep(pause)
                 continue
             except LLMError as exc:
                 # A wrong model name, a wrong key or a wrong endpoint answers the
