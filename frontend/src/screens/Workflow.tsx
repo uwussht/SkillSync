@@ -741,7 +741,7 @@ function StepEvidence({ syllabusId }: ScreenProps) {
   const evidence = useAsync<Evidence | null>(
     () =>
       syllabusId && chosen !== null
-        ? api.get<Evidence>(`/syllabi/${syllabusId}/gaps/${chosen}/why`)
+        ? api.get<Evidence>(`/syllabi/${syllabusId}/gaps/${chosen}/why?lang=${lang}`)
         : Promise.resolve(null),
     [syllabusId, chosen],
   );

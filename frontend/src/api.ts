@@ -22,9 +22,11 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  const headers = new Headers(init?.headers);
+  if (!(init?.body instanceof FormData)) headers.set("Content-Type", "application/json");
   const res = await fetch(`${BASE}${path}`, {
-    headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) },
     ...init,
+    headers,
   });
   if (!res.ok) {
     let detail = res.statusText;
@@ -42,6 +44,8 @@ export const api = {
   get: <T,>(p: string) => request<T>(p),
   post: <T,>(p: string, body?: unknown) =>
     request<T>(p, { method: "POST", body: JSON.stringify(body ?? {}) }),
+  upload: <T,>(p: string, body: FormData) =>
+    request<T>(p, { method: "POST", body }),
   patch: <T,>(p: string, body?: unknown) =>
     request<T>(p, { method: "PATCH", body: JSON.stringify(body ?? {}) }),
   del: <T,>(p: string) => request<T>(p, { method: "DELETE" }),
