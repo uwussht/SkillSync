@@ -25,6 +25,27 @@ _HOMOGLYPHS = str.maketrans(
      "в": "b", "м": "m", "н": "h", "т": "t"}
 )
 
+# Naming is not matching. `_skeleton` folds the Cyrillic letters that LOOK Latin
+# and leaves the rest, which is right for comparing two phrases and wrong for
+# making a name out of one: "конфигурирование мнемосхем SCADA WinCC" came out as
+# "koh_yp_pobah_e_mhemocxem_scada_wincc", with every unfolded letter dropped as
+# punctuation. A provisional skill is shown to the methodist, so its key has to
+# be readable. This transliterates the whole alphabet, Kazakh letters included.
+_TRANSLIT = {
+    "а": "a", "ә": "a", "б": "b", "в": "v", "г": "g", "ғ": "g", "д": "d",
+    "е": "e", "ё": "e", "ж": "zh", "з": "z", "и": "i", "й": "i", "к": "k",
+    "қ": "q", "л": "l", "м": "m", "н": "n", "ң": "ng", "о": "o", "ө": "o",
+    "п": "p", "р": "r", "с": "s", "т": "t", "у": "u", "ұ": "u", "ү": "u",
+    "ф": "f", "х": "h", "һ": "h", "ц": "ts", "ч": "ch", "ш": "sh", "щ": "sch",
+    "ъ": "", "ы": "y", "і": "i", "ь": "", "э": "e", "ю": "yu", "я": "ya",
+}
+
+
+def transliterate(value: str) -> str:
+    """Latin letters for a Cyrillic phrase, for naming rather than matching."""
+    return "".join(_TRANSLIT.get(ch, ch) for ch in value.lower())
+
+
 FUZZY_THRESHOLD = 0.88
 
 # Which categories in the dictionary are the specialty's own work, and which are
@@ -227,8 +248,9 @@ class SkillRegistry:
         key = self.resolve(raw_text)
         if key:
             return key
-        slug = re.sub(r"[^a-z0-9]+", "_", _skeleton(raw_text)).strip("_")[:40]
-        return f"new:{slug}" if slug else "new:unnamed"
+        slug = re.sub(r"[^a-z0-9]+", "_",
+                      transliterate(normalize_text(raw_text))).strip("_")[:40]
+        return f"new:{slug.rstrip('_')}" if slug else "new:unnamed"
 
     def label(self, key: str, lang: Lang | str = Lang.RU) -> str:
         lang_value = lang.value if isinstance(lang, Lang) else str(lang)
