@@ -19,7 +19,7 @@ import VersionsScreen from "./screens/Versions";
 import WorkflowScreen, { STEP_COUNT } from "./screens/Workflow";
 import Landing from "./landing/Landing";
 import Portal from "./portal/app/Portal";
-import { Badge, Loading, useAsync } from "./ui";
+import { Loading, useAsync } from "./ui";
 
 const SCREENS = [
   { id: "dashboard", labelKey: "nav.dashboard", Component: null },
@@ -35,11 +35,10 @@ const SCREENS = [
 
 type ScreenId = (typeof SCREENS)[number]["id"];
 
-/** The bar carries the three places a methodist starts from. Everything else
+/** The bar carries the main destinations. Everything else
  *  is a step of the syllabus flow, reached with the arrows inside it, so it is
  *  not a destination of its own -- though its URL still works. */
 const NAV: { id: ScreenId; labelKey: string; covers: ScreenId[] }[] = [
-  { id: "vacancies", labelKey: "nav.vacancies", covers: ["vacancies"] },
   { id: "workflow", labelKey: "nav.syllabus", covers: ["workflow", "syllabus", "gaps", "review", "stability", "dashboard", "teachers"] },
   { id: "versions", labelKey: "nav.versions", covers: ["versions"] },
 ];
@@ -194,9 +193,6 @@ export default function App() {
               );
             })}
           </nav>
-
-          {dash.data?.ai.demo_mode && <Badge tone="brand" icon="◆">DEMO_MODE</Badge>}
-
           <div className="flex items-center gap-1" role="group" aria-label={t("common.text_size")}>
             <span className="label mr-1">{t("common.text_size", "Text size")}</span>
             {TEXT_SIZES.map((size, i) => (
@@ -230,12 +226,6 @@ export default function App() {
         </div>
 
       </header>
-
-      <div className="border-b border-brand/20 bg-brand-light/60">
-        <p className="mx-auto max-w-7xl px-4 py-2 text-xs text-brand-dark">
-          ⓘ {t("app.ai_suggests")}
-        </p>
-      </div>
 
       <main id="main" className="mx-auto max-w-7xl px-4 py-6">
         {route?.screen === "workflow" ? (
