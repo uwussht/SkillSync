@@ -98,6 +98,12 @@ class Syllabus(Base):
     extraction_confirmed: Mapped[bool] = mapped_column(Boolean, default=False)
     is_sample: Mapped[bool] = mapped_column(Boolean, default=False)
     created_at: Mapped[dt.datetime] = mapped_column(DateTime, default=_now)
+    # What the uploaded document states about itself ("Всего по дисциплине 90 60
+    # 30"), kept apart from the hours actually parsed into modules so the two can
+    # be compared at the review step.
+    declared_total_hours: Mapped[int] = mapped_column(Integer, default=0)
+    declared_theory_hours: Mapped[int] = mapped_column(Integer, default=0)
+    declared_practice_hours: Mapped[int] = mapped_column(Integer, default=0)
 
     region: Mapped[Region | None] = relationship()
     specialty: Mapped[Specialty | None] = relationship()

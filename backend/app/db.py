@@ -12,16 +12,30 @@ SessionLocal = sessionmaker(bind=engine, autoflush=False, autocommit=False, futu
 
 
 def upgrade_schema() -> None:
-    """Apply the additive vacancy occupation columns to existing databases."""
-    columns = {column["name"] for column in inspect(engine).get_columns("vacancies")}
+    """Apply additive columns to databases created by an earlier version."""
     additions = {
-        "occupation_code": "VARCHAR(32)",
-        "occupation_name": "VARCHAR(256)",
+        "vacancies": {
+            "occupation_code": "VARCHAR(32)",
+            "occupation_name": "VARCHAR(256)",
+        },
+        "syllabi": {
+            "declared_total_hours": "INTEGER DEFAULT 0",
+            "declared_theory_hours": "INTEGER DEFAULT 0",
+            "declared_practice_hours": "INTEGER DEFAULT 0",
+        },
     }
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
     with engine.begin() as connection:
-        for name, sql_type in additions.items():
-            if name not in columns:
-                connection.execute(text(f"ALTER TABLE vacancies ADD COLUMN {name} {sql_type}"))
+        for table, columns in additions.items():
+            if table not in tables:
+                continue
+            existing = {column["name"] for column in inspector.get_columns(table)}
+            for name, sql_type in columns.items():
+                if name not in existing:
+                    connection.execute(
+                        text(f"ALTER TABLE {table} ADD COLUMN {name} {sql_type}")
+                    )
 
 
 class Base(DeclarativeBase):

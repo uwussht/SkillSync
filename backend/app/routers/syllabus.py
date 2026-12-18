@@ -112,6 +112,9 @@ async def upload(
         source_type=result.kind, source_filename=file.filename,
         stored_path=str(stored_path), raw_text=result.text,
         language=language, extraction_confirmed=False, is_sample=False,
+        declared_total_hours=extracted.declared_total_hours,
+        declared_theory_hours=extracted.declared_theory_hours,
+        declared_practice_hours=extracted.declared_practice_hours,
     )
     db.add(syl)
     db.flush()
@@ -128,12 +131,27 @@ async def upload(
                                    level=o.level, position=oi))
     db.commit()
     db.refresh(syl)
+    # What the parser could not find is said plainly here. An extraction that
+    # found nothing used to look like a normal review screen, and confirming it
+    # replaced the methodist's programme with an empty one.
+    warnings = list(result.warnings) + list(extracted.warnings)
+    note = ("Проверьте и при необходимости исправьте распознанные данные "
+            "перед анализом.")
+    if "no_modules_found" in warnings:
+        note = ("Не удалось распознать ни одного раздела. Проверьте документ и "
+                "внесите разделы и темы вручную — анализ пустой программы "
+                "невозможен.")
+    elif "module_hours_missing" in warnings and extracted.declared_total_hours:
+        note = (f"Документ заявляет {extracted.declared_total_hours} часов, но "
+                "часы по разделам в нём не указаны. Проставьте их перед анализом.")
+    elif "hours_mismatch" in warnings:
+        note = (f"Сумма часов по разделам не совпадает с заявленной в документе "
+                f"({extracted.declared_total_hours}). Проверьте часы.")
     return {
         "syllabus": syllabus_dict(syl),
-        "warnings": result.warnings,
+        "warnings": warnings,
         "needs_confirmation": True,
-        "note": "Проверьте и при необходимости исправьте распознанные данные "
-                "перед анализом.",
+        "note": note,
     }
 
 
@@ -153,6 +171,15 @@ def confirm(syllabus_id: int, body: SyllabusConfirm, db: Session = Depends(get_d
         if db.get(Specialty, body.specialty_id) is None:
             raise HTTPException(400, "unknown specialty")
         syl.specialty_id = body.specialty_id
+
+    # Confirming is what locks the extraction in and lets the analysis run, so an
+    # empty programme is refused here rather than scored at 0 % later.
+    if not [m for m in body.modules if (m.title or "").strip()]:
+        raise HTTPException(
+            422,
+            "Программа не может быть подтверждена без разделов: добавьте хотя бы "
+            "один раздел с темами.",
+        )
 
     for m in list(syl.modules):
         db.delete(m)

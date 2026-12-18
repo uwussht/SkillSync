@@ -46,6 +46,17 @@ def module_dict(m: Module) -> dict:
     }
 
 
+def _hours_match_declared(s: Syllabus) -> bool | None:
+    """Do the module hours add up to the total the document declares?
+
+    None when the document declares no total: nothing to compare against, which
+    is not the same as agreeing.
+    """
+    if not (s.declared_total_hours or 0):
+        return None
+    return sum(m.total_hours for m in s.modules) == s.declared_total_hours
+
+
 def syllabus_dict(s: Syllabus, *, with_modules: bool = True) -> dict:
     out = {
         "id": s.id, "title": s.title, "language": s.language,
@@ -59,6 +70,10 @@ def syllabus_dict(s: Syllabus, *, with_modules: bool = True) -> dict:
                        "name_en": s.specialty.name_en, "name_ru": s.specialty.name_ru,
                        "name_kk": s.specialty.name_kk} if s.specialty else None),
         "total_hours": sum(m.total_hours for m in s.modules),
+        "declared_total_hours": s.declared_total_hours or 0,
+        "declared_theory_hours": s.declared_theory_hours or 0,
+        "declared_practice_hours": s.declared_practice_hours or 0,
+        "hours_match_declared": _hours_match_declared(s),
     }
     if with_modules:
         out["modules"] = [module_dict(m) for m in s.modules]

@@ -293,6 +293,12 @@ export interface Syllabus {
   extraction_confirmed: boolean;
   is_sample: boolean;
   total_hours: number;
+  /** What the uploaded document states about itself, kept apart from the sum
+   *  of the module hours so the review step can show both. */
+  declared_total_hours: number;
+  declared_theory_hours: number;
+  declared_practice_hours: number;
+  hours_match_declared: boolean | null;
   region: { id: number; name_en: string; name_ru: string; name_kk: string } | null;
   specialty: { id: number; name_en: string; name_ru: string; name_kk: string } | null;
   modules: Module[];
