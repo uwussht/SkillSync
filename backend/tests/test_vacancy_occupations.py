@@ -47,3 +47,41 @@ def test_occupation_import_filter_analysis_and_csv_export(client):
     assert "occupation-name-only" not in exported.text
     assert "Охранники" in exported.text
     assert "Инженер автоматизации" in exported.text
+
+
+def test_syllabus_analysis_and_why_use_selected_vacancy_scope(client):
+    rows = []
+    for occupation_code, occupation_name, employer_count in (
+        ("5211-0", "Профессия A", 3),
+        ("5221-0", "Профессия B", 2),
+    ):
+        for index in range(employer_count):
+            rows.append({
+                "id": f"{occupation_code}-{index}",
+                "title": "Инженер автоматизации",
+                "employer": f"ТОО «{occupation_code} компания {index}»",
+                "region": "Атырау",
+                "occupation_code": occupation_code,
+                "occupation_name": occupation_name,
+                "skills": ["диагностика ПЛК", "SCADA"],
+                "description": "Требуется диагностика ПЛК и работа со SCADA.",
+            })
+    imported = client.post(
+        "/api/vacancies/import",
+        json={"format": "json", "content": json.dumps(rows, ensure_ascii=False)},
+    )
+    assert imported.status_code == 200
+
+    query = "region=Atyrau&occupation_code=5211-0"
+    analyzed = client.post(f"/api/syllabi/1/analyze?{query}", json={})
+    assert analyzed.status_code == 200
+    assert analyzed.json()["in_demand_skills"] == 2
+
+    gaps = client.get(f"/api/syllabi/1/gaps?{query}").json()["items"]
+    plc = next(item for item in gaps if item["skill"]["key"] == "plc_diagnostics")
+    assert plc["confidence"]["unique_employers"] == 3
+
+    why = client.get(f"/api/syllabi/1/gaps/{plc['id']}/why?{query}").json()
+    assert {quote["employer"] for quote in why["quotes"]} == {
+        f"ТОО «5211-0 компания {index}»" for index in range(3)
+    }

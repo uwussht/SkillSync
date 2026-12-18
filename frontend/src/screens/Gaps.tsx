@@ -21,10 +21,14 @@ const TASK_ICONS = { covered: "✓", partly: "◐", not_covered: "○" } as cons
 function GapRow({
   gap,
   syllabusId,
+  region,
+  occupationCode,
   onChanged,
 }: {
   gap: Gap;
   syllabusId: number;
+  region?: string;
+  occupationCode?: string;
   onChanged: () => void;
 }) {
   const { t, lang } = useI18n();
@@ -34,6 +38,17 @@ function GapRow({
   const [error, setError] = useState<unknown>(null);
   const plan = gap.analysis?.levels?.[gap.chosen_level ?? gap.recommended_level ?? "Middle"];
   const warnings = gap.analysis?.warnings?.[gap.chosen_level ?? "Middle"] ?? [];
+  const planSource = gap.analysis?.ai_source;
+  const scopeParams = new URLSearchParams({ lang });
+  if (region) scopeParams.set("region", region);
+  if (occupationCode) scopeParams.set("occupation_code", occupationCode);
+  const sourceLabel = planSource === "llm"
+    ? t("ai.plan_source_llm", "Live AI suggestion")
+    : planSource === "demo"
+      ? t("ai.plan_source_demo", "Recorded demo suggestion")
+      : planSource === "fallback"
+        ? t("ai.plan_source_fallback", "Fallback plan")
+        : null;
 
   const openWhy = async () => {
     if (why) {
@@ -41,7 +56,7 @@ function GapRow({
       return;
     }
     try {
-      setEvidence(await api.get(`/syllabi/${syllabusId}/gaps/${gap.id}/why`));
+      setEvidence(await api.get(`/syllabi/${syllabusId}/gaps/${gap.id}/why?${scopeParams}`));
       setWhy(gap.id);
     } catch (e) {
       setError(e);
@@ -50,13 +65,13 @@ function GapRow({
 
   const setStatus = (status: Gap["status"]) =>
     api
-      .post(`/syllabi/${syllabusId}/gaps/${gap.id}/status?lang=${lang}`, { status, reason })
+      .post(`/syllabi/${syllabusId}/gaps/${gap.id}/status?${scopeParams}`, { status, reason })
       .then(onChanged)
       .catch(setError);
 
   const setLevel = (level: Level) =>
     api
-      .post(`/syllabi/${syllabusId}/gaps/${gap.id}/level?lang=${lang}`, { level })
+      .post(`/syllabi/${syllabusId}/gaps/${gap.id}/level?${scopeParams}`, { level })
       .then(onChanged)
       .catch(setError);
 
@@ -83,6 +98,9 @@ function GapRow({
           <Badge tone="brand">
             {t("vacancies.unique_employers")}: {gap.confidence.unique_employers}
           </Badge>
+          {sourceLabel && (
+            <Badge tone={planSource === "llm" ? "warn" : "neutral"}>{sourceLabel}</Badge>
+          )}
           {gap.status_overridden && <Badge tone="brand">методист</Badge>}
         </div>
       </header>
@@ -437,12 +455,20 @@ function TestsTab({ syllabusId }: { syllabusId: number }) {
   );
 }
 
-export default function GapsScreen({ syllabusId, reloadDashboard }: ScreenProps) {
+export default function GapsScreen({
+  syllabusId,
+  reloadDashboard,
+  region,
+  occupationCode,
+}: ScreenProps & { region?: string; occupationCode?: string }) {
   const { t, lang } = useI18n();
   const [tab, setTab] = useState<"gaps" | "tests">("gaps");
+  const params = new URLSearchParams({ lang });
+  if (region) params.set("region", region);
+  if (occupationCode) params.set("occupation_code", occupationCode);
   const gaps = useAsync<GapsResponse | null>(
-    () => (syllabusId ? api.get<GapsResponse>(`/syllabi/${syllabusId}/gaps?lang=${lang}`) : Promise.resolve(null)),
-    [syllabusId, lang],
+    () => (syllabusId ? api.get<GapsResponse>(`/syllabi/${syllabusId}/gaps?${params}`) : Promise.resolve(null)),
+    [syllabusId, lang, region, occupationCode],
   );
 
   if (!syllabusId) return <ErrorBox error="Нет учебной программы." />;
@@ -495,7 +521,7 @@ export default function GapsScreen({ syllabusId, reloadDashboard }: ScreenProps)
                     className="btn mt-3"
                     onClick={() =>
                       api
-                        .post(`/syllabi/${syllabusId}/analyze?lang=${lang}`)
+                        .post(`/syllabi/${syllabusId}/analyze?${params}`)
                         .then(() => {
                           gaps.reload();
                           reloadDashboard();
@@ -511,6 +537,8 @@ export default function GapsScreen({ syllabusId, reloadDashboard }: ScreenProps)
                     key={gap.id}
                     gap={gap}
                     syllabusId={syllabusId}
+                    region={region}
+                    occupationCode={occupationCode}
                     onChanged={() => {
                       gaps.reload();
                       reloadDashboard();

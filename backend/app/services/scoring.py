@@ -187,13 +187,14 @@ class MatchScore:
         return asdict(self)
 
 
-def match_score(db: Session, syllabus: Syllabus, *, projected: bool = False) -> MatchScore:
+def match_score(db: Session, syllabus: Syllabus, *, projected: bool = False,
+                vacancies: list[Vacancy] | None = None) -> MatchScore:
     """Covered in-demand skills / all in-demand skills x 100.
 
     `projected` counts accepted (not yet applied) proposals as covered. Which statuses
     count as covered, and which leave the denominator, is decided in `app.ai.scoring`.
     """
-    demand = in_demand_skill_ids(db)
+    demand = in_demand_skill_ids(db, vacancies)
     stored = {
         g.skill_id: g
         for g in db.query(SkillGap).filter(SkillGap.syllabus_id == syllabus.id).all()

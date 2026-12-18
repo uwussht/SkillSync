@@ -8,7 +8,7 @@
  *  Which steps count as done is read from the dashboard, never stored, so the
  *  strip tells the truth after a reload.
  */
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 
 import {
@@ -44,8 +44,8 @@ interface VacancyReading {
 export const STEP_COUNT = 8;
 
 /* which steps lean on what: rules in code, verbatim quotes, or the model */
-const STEP_SOURCE: Record<number, "rules" | "quotes" | "ai"> = {
-  4: "rules",
+const STEP_SOURCE: Record<number, "rules" | "quotes" | "ai" | "mixed"> = {
+  4: "mixed",
   5: "quotes",
   6: "ai",
 };
@@ -59,6 +59,7 @@ interface CatalogRow {
 }
 
 const SCOPE_KEY = "skillsync.scope";
+const OCCUPATION_KEY = "skillsync.occupation";
 
 export interface Scope {
   regionId: string;
@@ -80,6 +81,22 @@ function writeScope(scope: Scope) {
     window.localStorage.setItem(SCOPE_KEY, JSON.stringify(scope));
   } catch {
     /* saving the scope is a convenience, never a requirement */
+  }
+}
+
+function readOccupationCode(): string {
+  try {
+    return window.localStorage.getItem(OCCUPATION_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeOccupationCode(code: string) {
+  try {
+    window.localStorage.setItem(OCCUPATION_KEY, code);
+  } catch {
+    /* occupation filtering remains a convenience if storage is blocked */
   }
 }
 
@@ -173,6 +190,9 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
             )}
             {source === "ai" && (
               <Pill tone="warn">✨ {t("ai.assisted", "AI-assisted — you decide")}</Pill>
+            )}
+            {source === "mixed" && (
+              <Pill tone="brand">∑ {t("workflow.rules_and_ai", "Evidence and scores use rules · lesson plans are AI-assisted")}</Pill>
             )}
           </div>
 
@@ -579,7 +599,11 @@ function StepCollect(props: ScreenProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [read, setRead] = useState<VacancyReading | null>(null);
-  const [occupationCode, setOccupationCode] = useState("");
+  const [occupationCode, setOccupationCode] = useState(readOccupationCode);
+  const chooseOccupation = (code: string) => {
+    setOccupationCode(code);
+    writeOccupationCode(code);
+  };
   const occupations = useAsync<{ occupations: VacancyOccupation[] }>(
     () => api.get(`/vacancies?lang=${lang}`),
     [lang],
@@ -628,7 +652,7 @@ function StepCollect(props: ScreenProps) {
         <select
           className="input mt-1"
           value={occupationCode}
-          onChange={(event) => setOccupationCode(event.target.value)}
+          onChange={(event) => chooseOccupation(event.target.value)}
         >
           <option value="">{t("vacancies.all_occupations", "All occupations")}</option>
           {(occupations.data?.occupations ?? []).map((occupation) => (
@@ -692,7 +716,7 @@ function StepCollect(props: ScreenProps) {
         {...props}
         showImport={false}
         occupationCode={occupationCode}
-        onOccupationCodeChange={setOccupationCode}
+        onOccupationCodeChange={chooseOccupation}
         region={region}
         showOccupationFilter={false}
       />
@@ -712,8 +736,45 @@ function Tile({ label, value }: { label: string; value: number }) {
 /* ------------------------------ step 4 -------------------------------- */
 
 function StepAnalyse(props: ScreenProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const [tab, setTab] = useState<"gaps" | "stability">("gaps");
+  const { syllabusId, dashboard, reloadDashboard } = props;
+  const reloadDashboardAfterAnalysis = useEffectEvent(() => reloadDashboard());
+  const region = dashboard?.syllabus?.region ?? "";
+  const [occupationCode] = useState(readOccupationCode);
+  const [attempt, setAttempt] = useState(0);
+  const [completedKey, setCompletedKey] = useState("");
+  const [failure, setFailure] = useState<{ key: string; error: unknown } | null>(null);
+  const requests = useRef(new Map<string, Promise<void>>());
+  const scopeKey = `${syllabusId ?? ""}|${region}|${occupationCode}|${lang}`;
+  const attemptKey = `${scopeKey}|${attempt}`;
+
+  useEffect(() => {
+    if (!syllabusId) return;
+    let active = true;
+    const params = new URLSearchParams({ lang });
+    if (region) params.set("region", region);
+    if (occupationCode) params.set("occupation_code", occupationCode);
+    let request = requests.current.get(attemptKey);
+    if (!request) {
+      request = api.post(`/syllabi/${syllabusId}/analyze?${params}`, {}).then(() => undefined);
+      requests.current.set(attemptKey, request);
+    }
+    request
+      .then(() => {
+        if (!active) return;
+        setCompletedKey(scopeKey);
+        reloadDashboardAfterAnalysis();
+      })
+      .catch((cause) => active && setFailure({ key: attemptKey, error: cause }));
+    return () => { active = false; };
+  }, [syllabusId, region, occupationCode, lang, attempt, scopeKey, attemptKey]);
+
+  if (syllabusId && completedKey !== scopeKey) {
+    return failure?.key === attemptKey
+      ? <ErrorBox error={failure.error} onRetry={() => setAttempt((value) => value + 1)} />
+      : <Loading />;
+  }
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -731,9 +792,10 @@ function StepAnalyse(props: ScreenProps) {
             </button>
           ))}
         </div>
-        <Badge tone="neutral">{t("workflow.by_rules", "Calculated by rules")}</Badge>
       </div>
-      {tab === "gaps" ? <GapsScreen {...props} /> : <StabilityScreen />}
+      {tab === "gaps" ? (
+        <GapsScreen {...props} region={region} occupationCode={occupationCode} />
+      ) : <StabilityScreen />}
     </div>
   );
 }
@@ -741,14 +803,19 @@ function StepAnalyse(props: ScreenProps) {
 /* ------------------------------ step 5 -------------------------------- */
 
 /** The evidence chain, inline: quotes → skill → missing outcome → change. */
-function StepEvidence({ syllabusId }: ScreenProps) {
+function StepEvidence({ syllabusId, dashboard }: ScreenProps) {
   const { t, lang } = useI18n();
+  const region = dashboard?.syllabus?.region ?? "";
+  const [occupationCode] = useState(readOccupationCode);
+  const params = new URLSearchParams({ lang });
+  if (region) params.set("region", region);
+  if (occupationCode) params.set("occupation_code", occupationCode);
   const gaps = useAsync<{ items: Gap[] }>(
     () =>
       syllabusId
-        ? api.get<{ items: Gap[] }>(`/syllabi/${syllabusId}/gaps?lang=${lang}`)
+        ? api.get<{ items: Gap[] }>(`/syllabi/${syllabusId}/gaps?${params}`)
         : Promise.resolve({ items: [] }),
-    [syllabusId, lang],
+    [syllabusId, lang, region, occupationCode],
   );
   const open = useMemo(
     () => (gaps.data?.items ?? []).filter((g) => g.status === "to_add"),
@@ -762,9 +829,9 @@ function StepEvidence({ syllabusId }: ScreenProps) {
   const evidence = useAsync<Evidence | null>(
     () =>
       syllabusId && chosen !== null
-        ? api.get<Evidence>(`/syllabi/${syllabusId}/gaps/${chosen}/why`)
+        ? api.get<Evidence>(`/syllabi/${syllabusId}/gaps/${chosen}/why?${params}`)
         : Promise.resolve(null),
-    [syllabusId, chosen],
+    [syllabusId, chosen, region, occupationCode, lang],
   );
 
   if (!syllabusId) return <Empty>{t("workflow.no_syllabus")}</Empty>;

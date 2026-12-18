@@ -100,9 +100,10 @@ def mentor_dict(r: MentorReview, lang: str = "ru") -> dict:
     }
 
 
-def gap_dict(db: Session, g: SkillGap, lang: str = "ru") -> dict:
+def gap_dict(db: Session, g: SkillGap, lang: str = "ru",
+             vacancies: list[Vacancy] | None = None) -> dict:
     from .services.scoring import confidence_for_skill
-    conf = confidence_for_skill(db, g.skill)
+    conf = confidence_for_skill(db, g.skill, vacancies=vacancies)
     return {
         "id": g.id, "syllabus_id": g.syllabus_id,
         "skill": skill_dict(g.skill, lang),

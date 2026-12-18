@@ -354,9 +354,13 @@
     "skills_found": "Skills found",
     "quotes_dropped": "Quotes dropped",
     "by_model": "Read by the model",
+    "rules_and_ai": "Evidence and scores use rules · lesson plans are AI-assisted",
     "by_dictionary": "Read with the skill dictionary, not the model"
   },
   "ai": {
+    "plan_source_llm": "Live AI suggestion",
+    "plan_source_demo": "Recorded demo suggestion",
+    "plan_source_fallback": "Fallback plan",
     "by_rules": "Calculated by rules",
     "assisted": "AI-assisted — you decide",
     "demo_mode": "Demo mode",

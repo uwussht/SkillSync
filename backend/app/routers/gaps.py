@@ -21,7 +21,8 @@ from ..services.ai_assist import ask_about_change
 from ..services.explain import explain
 from ..services.gaps import analyze, build_evidence
 from ..services.levels import hours_balance
-from ..services.scoring import match_score
+from ..services.scoring import in_demand_skill_ids, match_score
+from ..services.vacancy_scope import scoped_vacancies
 from ..services.versions import apply_accepted
 
 router = APIRouter(prefix="/api/syllabi/{syllabus_id}", tags=["gaps & changes"])
@@ -35,33 +36,46 @@ def _syllabus(syllabus_id: int, db: Session) -> Syllabus:
 
 
 @router.post("/analyze")
-def run_analysis(syllabus_id: int, lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+def run_analysis(syllabus_id: int, lang: str = "ru",
+                 region: str | None = None,
+                 occupation_code: str | None = None,
+                 db: Session = Depends(get_db)) -> dict:
     s = _syllabus(syllabus_id, db)
     if not s.extraction_confirmed:
         raise HTTPException(
             409, "confirm the extracted syllabus before running the analysis")
-    result = analyze(db, s, language=lang)
-    result["match_score"] = match_score(db, s).as_dict()
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    result = analyze(db, s, language=lang, region=region,
+                     occupation_code=occupation_code)
+    result["match_score"] = match_score(db, s, vacancies=vacancies).as_dict()
     return result
 
 
 @router.get("/gaps")
-def list_gaps(syllabus_id: int, lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+def list_gaps(syllabus_id: int, lang: str = "ru",
+              region: str | None = None,
+              occupation_code: str | None = None,
+              db: Session = Depends(get_db)) -> dict:
     s = _syllabus(syllabus_id, db)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    demanded = in_demand_skill_ids(db, vacancies)
     gaps = db.query(SkillGap).filter(SkillGap.syllabus_id == s.id).all()
-    items = [gap_dict(db, g, lang) for g in gaps]
+    items = [gap_dict(db, g, lang, vacancies) for g in gaps if g.skill_id in demanded]
     items.sort(key=lambda g: (-g["confidence"]["total"], g["skill"]["key"]))
     return {
         "items": items,
-        "match_score": match_score(db, s).as_dict(),
-        "projected_match_score": match_score(db, s, projected=True).as_dict(),
+        "match_score": match_score(db, s, vacancies=vacancies).as_dict(),
+        "projected_match_score": match_score(db, s, projected=True,
+                                              vacancies=vacancies).as_dict(),
         "statuses": ["covered", "to_add", "learned_in_practice", "not_for_specialty"],
     }
 
 
 @router.post("/gaps/{gap_id}/status")
 def set_gap_status(syllabus_id: int, gap_id: int, body: GapStatusIn,
-                   lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+                   lang: str = "ru", region: str | None = None,
+                   occupation_code: str | None = None,
+                   db: Session = Depends(get_db)) -> dict:
     g = db.get(SkillGap, gap_id)
     if g is None or g.syllabus_id != syllabus_id:
         raise HTTPException(404, "gap not found")
@@ -71,12 +85,15 @@ def set_gap_status(syllabus_id: int, gap_id: int, body: GapStatusIn,
     g.status_reason = body.reason or g.status_reason
     g.status_overridden = True
     db.commit()
-    return gap_dict(db, g, lang)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    return gap_dict(db, g, lang, vacancies)
 
 
 @router.post("/gaps/{gap_id}/level")
 def set_gap_level(syllabus_id: int, gap_id: int, body: GapLevelIn,
-                  lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+                  lang: str = "ru", region: str | None = None,
+                  occupation_code: str | None = None,
+                  db: Session = Depends(get_db)) -> dict:
     """The methodist picks one of the 3 levels; the AI recommendation stays visible."""
     g = db.get(SkillGap, gap_id)
     if g is None or g.syllabus_id != syllabus_id:
@@ -105,11 +122,13 @@ def set_gap_level(syllabus_id: int, gap_id: int, body: GapLevelIn,
         proposal.payload = payload
         proposal.level = body.level
     db.commit()
-    return gap_dict(db, g, lang)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    return gap_dict(db, g, lang, vacancies)
 
 
 @router.get("/gaps/{gap_id}/why")
 def why(syllabus_id: int, gap_id: int, lang: str = "ru",
+    region: str | None = None, occupation_code: str | None = None,
         db: Session = Depends(get_db)) -> dict:
     """quotes -> skill -> missing outcome -> change, and the same in sentences.
 
@@ -122,8 +141,13 @@ def why(syllabus_id: int, gap_id: int, lang: str = "ru",
     if g is None or g.syllabus_id != syllabus_id:
         raise HTTPException(404, "gap not found")
     s = _syllabus(syllabus_id, db)
-    evidence = build_evidence(db, s, g.skill)
-    evidence["explanation"] = explain(db, s, g, language=lang)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    evidence = build_evidence(db, s, g.skill, vacancies=vacancies,
+                              region=region, occupation_code=occupation_code)
+    evidence["explanation"] = explain(
+        db, s, g, language=lang, vacancies=vacancies,
+        region=region, occupation_code=occupation_code,
+    )
     proposals = db.query(ChangeProposal).filter(ChangeProposal.gap_id == g.id).all()
     evidence["changes"] = [
         {"id": p.id, "title": p.title, "status": p.status, "level": p.level,

@@ -28,6 +28,7 @@ from app.models import CompanyRequest, Skill, SkillGap, StabilityScore, Syllabus
 from app.services._bridge import as_skill_gap
 from app.services.gaps import build_evidence
 from app.services.scoring import confidence_for_skill
+from app.models import Vacancy
 from app.services.stability import classification_type
 
 _KIND = {
@@ -63,13 +64,19 @@ def _evidence(payload: dict, skill_key: str) -> list[Evidence]:
 
 
 def explain(db: Session, syllabus: Syllabus, gap_row: SkillGap, *,
-            language: str = "ru", use_llm: bool | None = None) -> dict:
+            language: str = "ru", use_llm: bool | None = None,
+            vacancies: list[Vacancy] | None = None,
+            region: str | None = None,
+            occupation_code: str | None = None) -> dict:
     """One gap, explained in sentences. Safe to call with no model configured."""
     lang = Lang(language if language in {l.value for l in Lang} else "ru")
     skill: Skill = gap_row.skill
-    payload = build_evidence(db, syllabus, skill)
+    payload = build_evidence(
+        db, syllabus, skill, vacancies=vacancies,
+        region=region, occupation_code=occupation_code,
+    )
 
-    confidence_row = confidence_for_skill(db, skill).as_dict()
+    confidence_row = confidence_for_skill(db, skill, vacancies=vacancies).as_dict()
     gap = as_skill_gap(gap_row, unique_employers=payload["unique_employers"])
     gap.status = (GapStatus.COVERED if payload["covered_by_module"]
                   else GAP_STATUS(gap_row.status))

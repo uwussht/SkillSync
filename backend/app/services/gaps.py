@@ -33,6 +33,7 @@ from .scoring import (
     unique_employers_per_skill,
 )
 from .skills import skill_mentioned_in
+from .vacancy_scope import filter_vacancies, scoped_vacancies
 
 DEMO_DIR = Path(__file__).resolve().parent.parent / "seed" / "demo_ai"
 
@@ -90,9 +91,12 @@ def best_module_for(db: Session, syllabus: Syllabus, skill: Skill,
 # --------------------------------------------------------------------------- #
 # Evidence for the "Why?" button
 # --------------------------------------------------------------------------- #
-def build_evidence(db: Session, syllabus: Syllabus, skill: Skill) -> dict:
+def build_evidence(db: Session, syllabus: Syllabus, skill: Skill, *,
+                   vacancies: list[Vacancy] | None = None,
+                   region: str | None = None,
+                   occupation_code: str | None = None) -> dict:
     """quotes -> skill -> missing outcome -> change."""
-    vacancies = counted_vacancies(db)
+    vacancies = (counted_vacancies(db) if vacancies is None else vacancies)
     supporting = [v for v in vacancies if any(vs.skill_id == skill.id for vs in v.skills)]
     quotes = []
     for v in supporting:
@@ -136,11 +140,15 @@ def build_evidence(db: Session, syllabus: Syllabus, skill: Skill) -> dict:
                 "note_key": "tests.one_test_note",
             })
 
-    employers = unique_employers_per_skill(db).get(skill.id, set())
-    confidence = confidence_for_skill(db, skill)
+    employers = unique_employers_per_skill(db, vacancies).get(skill.id, set())
+    confidence = confidence_for_skill(db, skill, vacancies=vacancies)
+    scoped_rows = filter_vacancies(
+        db, db.query(Vacancy).all(), region=region,
+        occupation_code=occupation_code,
+    )
     duplicates_excluded = [
         {"vacancy_id": v.id, "employer": v.employer, "reason": v.duplicate_reason}
-        for v in db.query(Vacancy).filter(Vacancy.duplicate_of_id.isnot(None)).all()
+        for v in scoped_rows if v.duplicate_of_id is not None
         if any(vs.skill_id == skill.id for vs in v.skills)
     ]
 
@@ -203,15 +211,19 @@ def skill_plan(db: Session, skill: Skill, *, language: str = "ru") -> tuple[Skil
 # --------------------------------------------------------------------------- #
 # Analysis entry point
 # --------------------------------------------------------------------------- #
-def analyze(db: Session, syllabus: Syllabus, *, language: str = "ru") -> dict:
+def analyze(db: Session, syllabus: Syllabus, *, language: str = "ru",
+            region: str | None = None,
+            occupation_code: str | None = None) -> dict:
     """(Re)build skill gaps and pending change proposals for a syllabus.
 
     Methodist decisions are preserved: gaps with status_overridden keep their
     status, and proposals already accepted/rejected are left alone.
     """
-    demand = in_demand_skill_ids(db)
+    vacancies = scoped_vacancies(
+        db, region=region, occupation_code=occupation_code
+    )
+    demand = in_demand_skill_ids(db, vacancies)
     taught = taught_skill_keys(db, syllabus)
-    vacancies = counted_vacancies(db)
 
     existing_gaps = {
         g.skill_id: g
@@ -278,7 +290,11 @@ def analyze(db: Session, syllabus: Syllabus, *, language: str = "ru") -> dict:
 
         # proposal only for uncovered, undecided gaps
         if gap.status == "to_add" and gap.id not in decided_proposals:
-            _upsert_proposal(db, syllabus, gap, skill, plan, target_module, taught)
+            _upsert_proposal(
+                db, syllabus, gap, skill, plan, target_module, taught,
+                vacancies=vacancies, region=region,
+                occupation_code=occupation_code,
+            )
 
     db.commit()
     return {"gaps_created": created, "gaps_updated": updated,
@@ -293,6 +309,10 @@ def _upsert_proposal(
     plan: SkillPlan,
     module: Module | None,
     taught: set[str],
+    *,
+    vacancies: list[Vacancy],
+    region: str | None,
+    occupation_code: str | None,
 ) -> ChangeProposal:
     level = gap.chosen_level or plan.recommended_level
     lp = next((l for l in plan.levels if l.level == level), None)
@@ -324,7 +344,10 @@ def _upsert_proposal(
                                        added_hours=added),
         "warnings": (gap.analysis or {}).get("warnings", {}).get(level, []),
     }
-    evidence = build_evidence(db, syllabus, skill)
+    evidence = build_evidence(
+        db, syllabus, skill, vacancies=vacancies,
+        region=region, occupation_code=occupation_code,
+    )
     title = f"Добавить тему «{payload['topic_title']}»"
     rationale = plan.rationale
 
