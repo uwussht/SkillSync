@@ -97,24 +97,36 @@ def main() -> int:
         from app.ai.fixtures import load_sample_vacancies
         from app.ai.pipelines.vacancies import extract_vacancy
 
+        # demo_status names these "vacancy <id> (<employer>)", so the id is the
+        # second word. Matching on the end of the name instead compared the id
+        # against the employer, matched nothing, and re-fetched all 25 adverts on
+        # every run - paying for answers that were already on disk.
+        by_id = {t.name.split(" ")[1]: t for t in before.tasks
+                 if t.name.startswith("vacancy ")}
+        keys_this_run: set[str] = set()
+
         for vacancy in load_sample_vacancies():
-            if any(t.cache_key in cached_keys for t in before.tasks
-                   if t.name.endswith(vacancy.id)) and not args.force:
+            task = by_id.get(vacancy.id)
+            if task is not None and task.cached and not args.force:
                 skipped += 1
                 continue
             seen = on_disk()
             announce(vacancy.id)
             result = extract_vacancy(vacancy)
+            key = result.meta.cache_key
             if result.meta.error:
                 failed += 1
                 print(f"FAILED: {result.meta.error}")
-            elif not wrote(seen, result.meta.cache_key):
+            elif not wrote(seen, key):
                 failed += 1
                 print("NOT SAVED: the call left no answer in the cache")
             else:
                 recorded += 1
-                note = "" if on_disk() - seen else "  (same text as an earlier advert)"
+                # Two sample adverts repeat two others word for word. That is a
+                # shared cache key, not an advert already recorded earlier.
+                note = "  (same text as an earlier advert)" if key in keys_this_run else ""
                 print(f"ok  {vacancy.employer}{note}")
+            keys_this_run.add(key)
 
     if args.only in (None, "syllabus"):
         from app.ai.documents import read_path
