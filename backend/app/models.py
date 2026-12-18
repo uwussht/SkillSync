@@ -181,6 +181,8 @@ class Vacancy(Base):
     employer: Mapped[str] = mapped_column(String(256))
     employer_key: Mapped[str] = mapped_column(String(256), index=True)   # normalized
     region: Mapped[str | None] = mapped_column(String(128), nullable=True)
+    occupation_code: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
+    occupation_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
     date_posted: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
     experience: Mapped[str | None] = mapped_column(String(128), nullable=True)
     required_level: Mapped[str | None] = mapped_column(String(16), nullable=True)

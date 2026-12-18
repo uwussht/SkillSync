@@ -98,6 +98,10 @@
   },
   "vacancies": {
     "import": "Import vacancies",
+    "occupation": "Occupation",
+    "all_occupations": "All occupations",
+    "occupation_import_hint": "Include occupation_code (NKZ) and occupation_name when importing to enable this filter.",
+    "export_evidence": "Export vacancies and evidence (CSV)",
     "relevant": "Relevant",
     "irrelevant": "Not relevant",
     "duplicate": "Duplicate — excluded from counts",
@@ -286,6 +290,21 @@
     "covered": "The syllabus already covers this skill.",
     "no_change": "No change proposed yet.",
     "no_outcome": "No learning outcome in the syllabus covers this skill"
+  },
+  "forecast": {
+    "title": "Demand forecast by occupation",
+    "external": "External forecast · not vacancy evidence",
+    "choose_occupation": "Choose an occupation to view its demand forecast.",
+    "unavailable": "No forecast is available for this occupation.",
+    "no_occupation_code": "This specialty has no linked NKZ occupation code, so an occupation forecast cannot be selected automatically.",
+    "base": "Base",
+    "optimistic": "Optimistic",
+    "pessimistic": "Pessimistic",
+    "rank": "Top-100 rank",
+    "region": "Selected region",
+    "requirements": "Requirements",
+    "disclaimer": "This external forecast is separate from vacancy counts and match scores.",
+    "score_disclaimer": "This external forecast does not affect vacancy counts or match scores."
   },
   "workflow": {
     "title": "Workflow",

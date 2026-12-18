@@ -68,7 +68,8 @@ def syllabus_dict(s: Syllabus, *, with_modules: bool = True) -> dict:
 def vacancy_dict(v: Vacancy, lang: str = "ru") -> dict:
     return {
         "id": v.id, "title": v.title, "employer": v.employer,
-        "region": v.region,
+        "region": v.region, "occupation_code": v.occupation_code,
+        "occupation_name": v.occupation_name,
         "date_posted": v.date_posted.isoformat() if v.date_posted else None,
         "experience": v.experience, "required_level": v.required_level,
         "tools": v.tools, "certificates": v.certificates,

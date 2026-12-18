@@ -15,9 +15,11 @@ import {
   api,
   type Dashboard,
   type Evidence,
+  type Forecast,
   type Gap,
   type Proposal,
   type Quote,
+  type VacancyOccupation,
 } from "../api";
 import { useI18n } from "../i18n";
 import type { ScreenProps } from "../App";
@@ -50,6 +52,7 @@ const STEP_SOURCE: Record<number, "rules" | "quotes" | "ai"> = {
 
 interface CatalogRow {
   id: number;
+  code: string;
   name_ru: string;
   name_en: string;
   name_kk: string;
@@ -404,6 +407,10 @@ function StepScope({ dashboard }: ScreenProps) {
 
   const name = (row: CatalogRow) =>
     lang === "kk" ? row.name_kk : lang === "en" ? row.name_en : row.name_ru;
+  const selectedSpecialty = specialties.data?.find((row) => String(row.id) === scope.specialtyId)
+    ?? specialties.data?.find((row) => name(row) === dashboard?.syllabus?.specialty);
+  const selectedRegion = regions.data?.find((row) => String(row.id) === scope.regionId);
+  const forecastRegion = selectedRegion ? name(selectedRegion) : dashboard?.syllabus?.region ?? "";
 
   const update = (next: Scope) => {
     setScope(next);
@@ -475,6 +482,12 @@ function StepScope({ dashboard }: ScreenProps) {
         ) : (
           <Empty>{t("workflow.no_syllabus", "No syllabus yet — step 2 uploads one.")}</Empty>
         )}
+        <section className="mt-4 border-t border-line pt-4">
+          <h3 className="mb-2 text-sm font-semibold text-ink">
+            {t("forecast.title", "Demand forecast")}
+          </h3>
+          <ForecastDetails code={selectedSpecialty?.code ?? ""} region={forecastRegion} />
+        </section>
       </Card>
     </div>
   );
@@ -494,6 +507,68 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
+function ForecastDetails({ code, region }: { code: string; region: string }) {
+  const { t } = useI18n();
+  const isNkzOccupation = /^\d{4}-\d$/.test(code.replace(/^nkz_/i, ""));
+  const forecast = useAsync<Forecast | null>(() => {
+    if (!isNkzOccupation) return Promise.resolve(null);
+    const params = region ? `?region=${encodeURIComponent(region)}` : "";
+    return api.get<Forecast>(`/forecast/${encodeURIComponent(code)}${params}`).catch(() => null);
+  }, [code, region, isNkzOccupation]);
+
+  if (!code) {
+    return <p className="text-sm text-ink-soft">{t("forecast.choose_occupation", "Choose a forecasted occupation to view demand.")}</p>;
+  }
+  if (!isNkzOccupation) {
+    return <p className="text-sm text-ink-soft">{t("forecast.no_occupation_code", "This specialty has no linked NKZ occupation code, so an occupation forecast cannot be selected automatically.")}</p>;
+  }
+  if (forecast.loading) return <p className="text-sm text-ink-soft">{t("common.loading", "Loading…")}</p>;
+  if (!forecast.data) {
+    return <p className="text-sm text-ink-soft">{t("forecast.unavailable", "No forecast is available for this selection.")}</p>;
+  }
+
+  const data = forecast.data;
+  const number = (value: number | null | undefined) => value?.toLocaleString() ?? "—";
+  return (
+    <div className="space-y-3">
+      <p className="text-xs font-semibold uppercase text-brand-dark">
+        {t("forecast.external", "External forecast · not vacancy evidence")}
+      </p>
+      <p className="text-xs text-ink-soft">
+        {data.profession} · {data.years} · {t("forecast.rank", "Top-100 rank")}: {data.top100_rank ?? "—"}
+      </p>
+      <dl className="grid grid-cols-3 gap-2 text-sm">
+        {([
+          [t("forecast.base", "Base"), data.demand.base],
+          [t("forecast.optimistic", "Optimistic"), data.demand.optimistic],
+          [t("forecast.pessimistic", "Pessimistic"), data.demand.pessimistic],
+        ] as const).map(([label, value]) => (
+          <div key={label} className="rounded border border-line bg-paper p-2">
+            <dt className="text-xs text-ink-soft">{label}</dt>
+            <dd className="font-semibold tabular-nums">{number(value)}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="text-sm">
+        <strong>{region || t("forecast.region", "Selected region")}:</strong>{" "}
+        {number(data.regional_demand?.base)}
+        {data.regional_demand && (
+          <span className="text-xs text-ink-soft">
+            {` (${t("forecast.optimistic", "Optimistic")}: ${number(data.regional_demand.optimistic)} · ${t("forecast.pessimistic", "Pessimistic")}: ${number(data.regional_demand.pessimistic)})`}
+          </span>
+        )}
+      </p>
+      {data.description && <p className="text-sm text-ink-soft">{data.description}</p>}
+      {data.requirements && (
+        <p className="text-sm text-ink-soft">
+          <strong>{t("forecast.requirements", "Requirements")}:</strong> {data.requirements}
+        </p>
+      )}
+      <p className="text-xs text-ink-soft">{t("forecast.disclaimer", "This external forecast is separate from vacancy counts and match scores.")}</p>
+    </div>
+  );
+}
+
 /* ------------------------------ step 3 -------------------------------- */
 
 function StepCollect(props: ScreenProps) {
@@ -504,6 +579,11 @@ function StepCollect(props: ScreenProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [read, setRead] = useState<VacancyReading | null>(null);
+  const [occupationCode, setOccupationCode] = useState("");
+  const occupations = useAsync<{ occupations: VacancyOccupation[] }>(
+    () => api.get(`/vacancies?lang=${lang}`),
+    [lang],
+  );
 
   /* The vacancies are already in the project; this reads them. The region is the
      one chosen in step 1, so the reading covers the same scope the later steps
@@ -512,8 +592,11 @@ function StepCollect(props: ScreenProps) {
     setBusy(true);
     setError(null);
     try {
+      const params = new URLSearchParams({ lang });
+      if (region) params.set("region", region);
+      if (occupationCode) params.set("occupation_code", occupationCode);
       const res = await api.post<{ summary: VacancyReading }>(
-        `/vacancies/analyze?lang=${lang}${region ? `&region=${encodeURIComponent(region)}` : ""}`,
+        `/vacancies/analyze?${params}`,
         {},
       );
       setRead(res.summary);
@@ -539,6 +622,26 @@ function StepCollect(props: ScreenProps) {
           "Only relevant, non-duplicate vacancies feed the counts and the scores.",
         )}
       </p>
+
+      <label className="block max-w-xl text-sm">
+        <span className="label">{t("vacancies.occupation", "Occupation")}</span>
+        <select
+          className="input mt-1"
+          value={occupationCode}
+          onChange={(event) => setOccupationCode(event.target.value)}
+        >
+          <option value="">{t("vacancies.all_occupations", "All occupations")}</option>
+          {(occupations.data?.occupations ?? []).map((occupation) => (
+            <option key={`${occupation.code}:${occupation.name}`} value={occupation.code}>
+              {occupation.name}
+            </option>
+          ))}
+        </select>
+      </label>
+
+      <Card title={t("forecast.title", "Demand forecast by occupation")}>
+        <ForecastDetails code={occupationCode} region={region} />
+      </Card>
 
       <Card title={t("workflow.read_vacancies", "Read the vacancies with AI")}>
         {error != null && <ErrorBox error={error} onRetry={() => setError(null)} />}
@@ -585,7 +688,14 @@ function StepCollect(props: ScreenProps) {
         )}
       </Card>
 
-      <VacanciesScreen {...props} showImport={false} />
+      <VacanciesScreen
+        {...props}
+        showImport={false}
+        occupationCode={occupationCode}
+        onOccupationCodeChange={setOccupationCode}
+        region={region}
+        showOccupationFilter={false}
+      />
     </div>
   );
 }

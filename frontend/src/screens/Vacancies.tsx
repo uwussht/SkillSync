@@ -1,7 +1,7 @@
 /** Screen 3 - Vacancies and mentor reviews. */
 import { useRef, useState } from "react";
 
-import { api, type Vacancy } from "../api";
+import { api, type Vacancy, type VacancyOccupation } from "../api";
 import type { ScreenProps } from "../App";
 import { useI18n } from "../i18n";
 import { Async, Badge, Card, ErrorBox, SampleTag, useAsync } from "../ui";
@@ -16,6 +16,7 @@ interface Listing {
     unique_employers: number;
     samples: number;
   };
+  occupations: VacancyOccupation[];
 }
 
 const SAMPLE_JSON = `[
@@ -37,7 +38,17 @@ const SAMPLE_JSON = `[
 export default function VacanciesScreen({
   reloadDashboard,
   showImport = true,
-}: ScreenProps & { showImport?: boolean }) {
+  occupationCode,
+  onOccupationCodeChange,
+  region,
+  showOccupationFilter = true,
+}: ScreenProps & {
+  showImport?: boolean;
+  occupationCode?: string;
+  onOccupationCodeChange?: (code: string) => void;
+  region?: string;
+  showOccupationFilter?: boolean;
+}) {
   const { t, lang } = useI18n();
   const [format, setFormat] = useState<"json" | "csv" | "text">("json");
   const [content, setContent] = useState("");
@@ -47,8 +58,20 @@ export default function VacanciesScreen({
   const [error, setError] = useState<unknown>(null);
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [filter, setFilter] = useState<"all" | "counted" | "excluded" | "flagged">("all");
+  const [localOccupationCode, setLocalOccupationCode] = useState("");
+  const selectedOccupation = occupationCode ?? localOccupationCode;
 
-  const listing = useAsync<Listing>(() => api.get<Listing>(`/vacancies?lang=${lang}`), [lang]);
+  const listing = useAsync<Listing>(() => {
+    const params = new URLSearchParams({ lang });
+    if (selectedOccupation) params.set("occupation_code", selectedOccupation);
+    if (region) params.set("region", region);
+    return api.get<Listing>(`/vacancies?${params}`);
+  }, [lang, selectedOccupation, region]);
+
+  const setOccupation = (code: string) => {
+    if (onOccupationCodeChange) onOccupationCodeChange(code);
+    else setLocalOccupationCode(code);
+  };
 
   const doImport = async () => {
     setBusy(true);
@@ -156,6 +179,9 @@ export default function VacanciesScreen({
               <p className="text-xs text-ink-soft">
                 ⓘ {t("vacancies.no_scraping")}
               </p>
+              <p className="text-xs text-ink-soft">
+                {t("vacancies.occupation_import_hint", "Import occupation_code (NKZ) and occupation_name to enable occupation filtering.")}
+              </p>
             </div>
             <label className="block text-sm">
               <span className="label">{t("vacancies.content")}</span>
@@ -211,6 +237,12 @@ export default function VacanciesScreen({
                   ? v.inclusivity_flags.length > 0
                   : true,
           );
+          const exportParams = new URLSearchParams();
+          if (selectedOccupation) exportParams.set("occupation_code", selectedOccupation);
+          if (region) exportParams.set("region", region);
+          const exportUrl = api.downloadUrl(
+            `/vacancies/export.csv${exportParams.size ? `?${exportParams}` : ""}`,
+          );
           return (
             <>
               <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
@@ -230,18 +262,42 @@ export default function VacanciesScreen({
                 ))}
               </dl>
 
-              <div className="flex flex-wrap gap-1" role="group" aria-label="filter">
-                {(["all", "counted", "excluded", "flagged"] as const).map((f) => (
-                  <button
-                    key={f}
-                    type="button"
-                    className={`btn ${filter === f ? "btn-primary" : ""}`}
-                    aria-pressed={filter === f}
-                    onClick={() => setFilter(f)}
-                  >
-                    {t(`vacancies.${f}`, f)}
-                  </button>
-                ))}
+              <div className="flex flex-wrap items-end justify-between gap-3">
+                <div className="flex flex-wrap items-end gap-3">
+                  {showOccupationFilter && (
+                    <label className="block min-w-56 text-sm">
+                      <span className="label">{t("vacancies.occupation", "Occupation")}</span>
+                      <select
+                        className="input mt-1"
+                        value={selectedOccupation}
+                        onChange={(event) => setOccupation(event.target.value)}
+                      >
+                        <option value="">{t("vacancies.all_occupations", "All occupations")}</option>
+                        {data.occupations.map((occupation) => (
+                          <option key={`${occupation.code}:${occupation.name}`} value={occupation.code}>
+                            {occupation.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                  <div className="flex flex-wrap gap-1" role="group" aria-label="filter">
+                    {(["all", "counted", "excluded", "flagged"] as const).map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        className={`btn ${filter === f ? "btn-primary" : ""}`}
+                        aria-pressed={filter === f}
+                        onClick={() => setFilter(f)}
+                      >
+                        {t(`vacancies.${f}`, f)}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <a className="btn" href={exportUrl}>
+                  {t("vacancies.export_evidence", "Export vacancy evidence (CSV)")}
+                </a>
               </div>
 
               <ul className="space-y-3">
@@ -251,6 +307,11 @@ export default function VacanciesScreen({
                       <header className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <h3 className="text-sm font-semibold text-ink">{v.title}</h3>
+                          {v.occupation_name && (
+                            <p className="text-xs font-medium text-brand-dark">
+                              {v.occupation_name}{v.occupation_code ? ` · ${v.occupation_code}` : ""}
+                            </p>
+                          )}
                           <p className="text-xs text-ink-soft">
                             {v.employer} · {v.region} · {v.date_posted} · {v.experience}
                             {v.required_level ? ` · ${t(`levels.${v.required_level}`, v.required_level)}` : ""}

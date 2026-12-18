@@ -1,0 +1,903 @@
+{
+"login": [
+"Sign in",
+"Войти",
+"Кіру"
+],
+"register": [
+"Registration",
+"Регистрация",
+"Тіркелу"
+],
+"college": [
+"College",
+"Колледж",
+"Колледж"
+],
+"company": [
+"Company",
+"Компания",
+"Компания"
+],
+"email": [
+"Work email",
+"Рабочий email",
+"Жұмыс email"
+],
+"password": [
+"Password",
+"Пароль",
+"Құпиясөз"
+],
+"passHint": [
+"At least 8 characters",
+"Не менее 8 символов",
+"Кемінде 8 таңба"
+],
+"region": [
+"Region",
+"Регион",
+"Аймақ"
+],
+"specialty": [
+"Specialty",
+"Специальность",
+"Мамандық"
+],
+"inviteTab": [
+"Invitation code",
+"Код приглашения",
+"Шақыру коды"
+],
+"accountTab": [
+"Email and password",
+"Email и пароль",
+"Email және құпиясөз"
+],
+"code": [
+"Code from the college",
+"Код от колледжа",
+"Колледж берген код"
+],
+"codeHint": [
+"Demo code: DEMO-2026",
+"Демо-код: DEMO-2026",
+"Демо код: DEMO-2026"
+],
+"badCode": [
+"Unknown code",
+"Неизвестный код",
+"Белгісіз код"
+],
+"demo": [
+"Open demo account",
+"Войти в демо-аккаунт",
+"Демо аккаунтпен кіру"
+],
+"demoNote": [
+"Demo mode: there is no server yet, any valid email and password work and nothing is verified.",
+"Демо-режим: сервера пока нет, подойдут любые email и пароль, проверка не выполняется.",
+"Демо режим: сервер әзірге жоқ, кез келген email мен құпиясөз жарайды, тексерілмейді."
+],
+"noAccount": [
+"No account? Register",
+"Нет аккаунта? Зарегистрируйтесь",
+"Аккаунт жоқ па? Тіркеліңіз"
+],
+"haveAccount": [
+"Have an account? Sign in",
+"Уже есть аккаунт? Войдите",
+"Аккаунт бар ма? Кіріңіз"
+],
+"orgName": [
+"College name",
+"Название колледжа",
+"Колледж атауы"
+],
+"companyName": [
+"Company name",
+"Название компании",
+"Компания атауы"
+],
+"bin": [
+"BIN (optional)",
+"БИН (необязательно)",
+"БСН (міндетті емес)"
+],
+"fullName": [
+"Full name",
+"ФИО",
+"Аты-жөні"
+],
+"role": [
+"Role",
+"Роль",
+"Рөлі"
+],
+"methodist": [
+"Methodist",
+"Методист",
+"Әдіскер"
+],
+"admin": [
+"College administrator",
+"Администратор колледжа",
+"Колледж әкімшісі"
+],
+"field": [
+"Field of activity",
+"Направление деятельности",
+"Қызмет саласы"
+],
+"contact": [
+"Contact person",
+"Контактное лицо",
+"Байланыс тұлғасы"
+],
+"city": [
+"City",
+"Город",
+"Қала"
+],
+"confirmRole": [
+"I confirm I am authorized to change the curriculum",
+"Подтверждаю, что уполномочен изменять учебный план",
+"Оқу жоспарын өзгертуге өкілетті екенімді растаймын"
+],
+"logout": [
+"Sign out",
+"Выйти",
+"Шығу"
+],
+"site": [
+"Home page",
+"На главную",
+"Басты бетке"
+],
+"sample": [
+"Sample data",
+"Демо-данные",
+"Үлгі деректер"
+],
+"reset": [
+"Reset demo data",
+"Сбросить демо-данные",
+"Демо деректерді қалпына келтіру"
+],
+"dashboard": ["My account", "Личный кабинет", "Жеке кабинет"],
+"syllabus": [
+"Syllabus",
+"Учебный план",
+"Оқу жоспары"
+],
+"vacancies": [
+"Vacancies and reviews",
+"Вакансии и отзывы",
+"Вакансиялар мен пікірлер"
+],
+"gaps": [
+"Skill gaps and tests",
+"Пробелы и тесты",
+"Олқылықтар мен тесттер"
+],
+"review": [
+"Review changes",
+"Проверка изменений",
+"Өзгерістерді тексеру"
+],
+"teachers": [
+"Teachers",
+"Преподаватели",
+"Оқытушылар"
+],
+"history": [
+"Version history",
+"История версий",
+"Нұсқалар тарихы"
+],
+"match": [
+"Syllabus match",
+"Соответствие программы",
+"Бағдарлама сәйкестігі"
+],
+"readiness": [
+"Test readiness",
+"Готовность к тестам",
+"Тестке дайындық"
+],
+"now": [
+"Now",
+"Сейчас",
+"Қазір"
+],
+"projected": [
+"After changes",
+"После изменений",
+"Өзгерістен кейін"
+],
+"employers": [
+"Unique employers",
+"Уникальные работодатели",
+"Бірегей жұмыс берушілер"
+],
+"pending": [
+"Changes awaiting decision",
+"Правки ожидают решения",
+"Шешім күтіп тұрған өзгерістер"
+],
+"goReview": [
+"Go to review",
+"Перейти к проверке",
+"Тексеруге өту"
+],
+"upload": [
+"Upload DOCX or PDF",
+"Загрузить DOCX или PDF",
+"DOCX не PDF жүктеу"
+],
+"needServer": [
+"Reading files and DOCX/PDF export need the backend, which is not built yet.",
+"Чтение файлов и выгрузка DOCX/PDF требуют серверной части, её пока нет.",
+"Файлдарды оқу және DOCX/PDF шығару үшін сервер бөлігі керек, ол әзірге жоқ."
+],
+"selected": [
+"Selected file",
+"Выбран файл",
+"Таңдалған файл"
+],
+"theory": [
+"Theory, h",
+"Теория, ч",
+"Теория, сағ"
+],
+"practice": [
+"Practice, h",
+"Практика, ч",
+"Практика, сағ"
+],
+"topics": [
+"Topics",
+"Темы",
+"Тақырыптар"
+],
+"locked": [
+"Locked from cuts",
+"Защищено от сокращения",
+"Қысқартудан қорғалған"
+],
+"exportDocx": [
+"Download DOCX",
+"Скачать DOCX",
+"DOCX жүктеп алу"
+],
+"exportPdf": [
+"Download PDF",
+"Скачать PDF",
+"PDF жүктеп алу"
+],
+"exportWhy": [
+"Justification DOCX",
+"Обоснование DOCX",
+"Негіздеме DOCX"
+],
+"paste": [
+"Paste vacancy text",
+"Вставьте текст вакансии",
+"Вакансия мәтінін қойыңыз"
+],
+"employer": [
+"Employer",
+"Работодатель",
+"Жұмыс беруші"
+],
+"position": [
+"Position",
+"Должность",
+"Лауазым"
+],
+"skillsReq": [
+"Required skills",
+"Требуемые навыки",
+"Қажет дағдылар"
+],
+"add": [
+"Add",
+"Добавить",
+"Қосу"
+],
+"importFile": [
+"Import JSON or CSV",
+"Импорт JSON или CSV",
+"JSON не CSV импорттау"
+],
+"importHint": [
+"Columns: employer, title, date, skills (ids separated by spaces), quote",
+"Поля: employer, title, date, skills (коды через пробел), quote",
+"Өрістер: employer, title, date, skills (кодтар бос орынмен), quote"
+],
+"imported": [
+"Rows imported",
+"Импортировано строк",
+"Импортталған жолдар"
+],
+"badFile": [
+"Could not read the file",
+"Не удалось прочитать файл",
+"Файлды оқу мүмкін болмады"
+],
+"relevant": [
+"Relevant",
+"Релевантна",
+"Сәйкес"
+],
+"irrelevant": [
+"Not relevant",
+"Не релевантна",
+"Сәйкес емес"
+],
+"duplicate": [
+"Duplicate, excluded",
+"Дубликат, исключена",
+"Қайталама, есепке алынбайды"
+],
+"date": [
+"Date",
+"Дата",
+"Күні"
+],
+"status": [
+"Status",
+"Статус",
+"Күйі"
+],
+"reviews": [
+"Mentor reviews",
+"Отзывы менторов",
+"Тәлімгер пікірлері"
+],
+"inclusive": [
+"Check by a person: does any requirement exclude people unnecessarily?",
+"Проверьте вручную: не отсекает ли какое-то требование людей без необходимости?",
+"Қолмен тексеріңіз: талап адамдарды негізсіз шеттетпей ме?"
+],
+"skillTab": [
+"Skill gaps",
+"Пробелы в навыках",
+"Дағды олқылықтары"
+],
+"testTab": [
+"Employer tests",
+"Тесты работодателей",
+"Жұмыс беруші тесттері"
+],
+"skill": [
+"Skill",
+"Навык",
+"Дағды"
+],
+"covered": [
+"Covered",
+"Покрыт",
+"Қамтылған"
+],
+"toAdd": [
+"To add",
+"Добавить",
+"Қосу керек"
+],
+"inPractice": [
+"Learned in practice",
+"Осваивается на практике",
+"Практикада меңгеріледі"
+],
+"notSpec": [
+"Not for this specialty",
+"Не для этой специальности",
+"Бұл мамандыққа жатпайды"
+],
+"reason": [
+"Reason (required)",
+"Причина (обязательно)",
+"Себебі (міндетті)"
+],
+"confidence": [
+"Confidence",
+"Уверенность",
+"Сенімділік"
+],
+"high": [
+"High",
+"Высокая",
+"Жоғары"
+],
+"medium": [
+"Medium",
+"Средняя",
+"Орташа"
+],
+"low": [
+"Low",
+"Низкая",
+"Төмен"
+],
+"breakdown": [
+"Employers / recency / mentor / evidence",
+"Работодатели / свежесть / ментор / цитата",
+"Жұмыс берушілер / жаңалығы / тәлімгер / дәйексөз"
+],
+"why": [
+"Why?",
+"Почему?",
+"Неге?"
+],
+"quotes": [
+"Quotes",
+"Цитаты",
+"Дәйексөздер"
+],
+"outcome": [
+"Missing outcome",
+"Недостающий результат",
+"Жетіспейтін нәтиже"
+],
+"change": [
+"Change",
+"Изменение",
+"Өзгеріс"
+],
+"level": [
+"Level",
+"Уровень",
+"Деңгей"
+],
+"points": [
+"Points",
+"Баллы",
+"Ұпай"
+],
+"task": [
+"Task",
+"Задача",
+"Тапсырма"
+],
+"partly": [
+"Partly covered",
+"Покрыта частично",
+"Ішінара қамтылған"
+],
+"notCovered": [
+"Not covered",
+"Не покрыта",
+"Қамтылмаған"
+],
+"readyNote": [
+"Readiness shows how well the syllabus covers the test. It does not predict student results.",
+"Готовность показывает, насколько программа покрывает тест. Она не предсказывает результаты студентов.",
+"Дайындық бағдарламаның тестті қаншалықты қамтитынын көрсетеді. Студент нәтижесін болжамайды."
+],
+"results": [
+"Anonymous practice results, average %",
+"Анонимные результаты практики, средний %",
+"Анонимді практика нәтижесі, орташа %"
+],
+"share": [
+"Share this summary with companies",
+"Показывать эту сводку компаниям",
+"Бұл жиынтықты компанияларға көрсету"
+],
+"genPractice": [
+"Create practice tasks",
+"Создать практические задания",
+"Практикалық тапсырма құру"
+],
+"practiceTask": [
+"New practice task: demonstrate this skill on the training stand and explain your steps.",
+"Новое задание: продемонстрируйте навык на учебном стенде и объясните свои действия.",
+"Жаңа тапсырма: дағдыны оқу стендінде көрсетіп, әрекетіңізді түсіндіріңіз."
+],
+"accept": [
+"Accept",
+"Принять",
+"Қабылдау"
+],
+"edit": [
+"Edit",
+"Изменить",
+"Өзгерту"
+],
+"rejectB": [
+"Reject",
+"Отклонить",
+"Қабылдамау"
+],
+"undo": [
+"Undo",
+"Отменить",
+"Болдырмау"
+],
+"save": [
+"Save",
+"Сохранить",
+"Сақтау"
+],
+"accepted": [
+"Accepted",
+"Принято",
+"Қабылданды"
+],
+"rejected": [
+"Rejected",
+"Отклонено",
+"Қабылданбады"
+],
+"added": [
+"Added",
+"Добавлено",
+"Қосылды"
+],
+"removed": [
+"Removed",
+"Удалено",
+"Жойылды"
+],
+"recommended": [
+"recommended",
+"рекомендуется",
+"ұсынылады"
+],
+"lesson": [
+"Lesson plan",
+"План занятия",
+"Сабақ жоспары"
+],
+"lessonText": [
+"Explanation, demonstration, supervised practice on the stand, independent task.",
+"Объяснение, демонстрация, практика на стенде под контролем, самостоятельное задание.",
+"Түсіндіру, көрсету, стендте бақылаумен практика, өзіндік тапсырма."
+],
+"assessment": [
+"Assessment and rubric",
+"Оценивание и критерии",
+"Бағалау және критерийлер"
+],
+"rubric": [
+"Safety 30%, correct method 40%, explanation 30%.",
+"Безопасность 30%, верный метод 40%, объяснение 30%.",
+"Қауіпсіздік 30%, дұрыс әдіс 40%, түсіндіру 30%."
+],
+"adapt": [
+"Adaptations (same outcome)",
+"Адаптации (результат тот же)",
+"Бейімдеу (нәтиже өзгермейді)"
+],
+"adaptText": [
+"Vision: large print and verbal description. Hearing: written instructions and visual signals. Mobility: accessible stand, partner handles parts under the student's direction. Learning: step cards and extra time.",
+"Зрение: крупный шрифт и устное описание. Слух: письменные инструкции и визуальные сигналы. Моторика: доступный стенд, напарник выполняет действия по указаниям студента. Обучение: пошаговые карточки и дополнительное время.",
+"Көру: ірі қаріп және ауызша сипаттау. Есту: жазбаша нұсқау және визуалды белгілер. Қозғалыс: қолжетімді стенд, серіктес студенттің нұсқауымен орындайды. Оқу: қадамдық карталар және қосымша уақыт."
+],
+"senior": [
+"Senior level should be an advanced elective and needs earlier skills.",
+"Уровень Senior лучше сделать элективом: нужны ранее изученные навыки.",
+"Senior деңгейін элективті курс еткен жөн: алдыңғы дағдылар қажет."
+],
+"hours": [
+"Hours balance",
+"Баланс часов",
+"Сағат балансы"
+],
+"shorten": [
+"Hours grow. Consider shortening an unlocked topic.",
+"Часы растут. Подумайте о сокращении незащищённой темы.",
+"Сағат артады. Қорғалмаған тақырыпты қысқартуды қарастырыңыз."
+],
+"evidence": [
+"Evidence",
+"Доказательства",
+"Дәлелдер"
+],
+"saveVersion": [
+"Approve and save version",
+"Утвердить и сохранить версию",
+"Бекітіп, нұсқаны сақтау"
+],
+"why2": [
+"Why are you making these changes?",
+"Зачем вносятся изменения?",
+"Өзгерістер не үшін енгізіледі?"
+],
+"saved": [
+"Version saved",
+"Версия сохранена",
+"Нұсқа сақталды"
+],
+"empty": [
+"Nothing here yet",
+"Пока пусто",
+"Әзірге бос"
+],
+"skillsT": [
+"Skills",
+"Навыки",
+"Дағдылар"
+],
+"languagesT": [
+"Languages",
+"Языки",
+"Тілдер"
+],
+"maxH": [
+"Maximum hours",
+"Максимум часов",
+"Ең көп сағат"
+],
+"assignedH": [
+"Assigned hours",
+"Назначенные часы",
+"Бекітілген сағат"
+],
+"name": [
+"Name",
+"Имя",
+"Аты"
+],
+"del": [
+"Delete",
+"Удалить",
+"Жою"
+],
+"assign": [
+"Assign",
+"Назначить",
+"Тағайындау"
+],
+"assignedB": [
+"Assigned",
+"Назначен",
+"Тағайындалды"
+],
+"top3": [
+"Top 3 teachers per module",
+"Топ-3 преподавателя по модулю",
+"Модуль бойынша үздік 3 оқытушы"
+],
+"fit": [
+"Skills matched / free hours",
+"Совпавшие навыки / свободные часы",
+"Сәйкес дағдылар / бос сағат"
+],
+"training": [
+"Teacher training needed",
+"Нужно обучение преподавателей",
+"Оқытушыны оқыту қажет"
+],
+"overload": [
+"Overload",
+"Перегрузка",
+"Артық жүктеме"
+],
+"who": [
+"Who",
+"Кто",
+"Кім"
+],
+"when": [
+"When",
+"Когда",
+"Қашан"
+],
+"whyCol": [
+"Why",
+"Зачем",
+"Не үшін"
+],
+"what": [
+"What",
+"Что",
+"Не"
+],
+"restore": [
+"Restore",
+"Восстановить",
+"Қалпына келтіру"
+],
+"compare": [
+"Compare",
+"Сравнить",
+"Салыстыру"
+],
+"diffOnly": [
+"Differences",
+"Различия",
+"Айырмашылықтар"
+],
+"profile": [
+"Company profile",
+"Профиль компании",
+"Компания профилі"
+],
+"sendTest": [
+"Send a test",
+"Загрузить тест",
+"Тест жіберу"
+],
+"sendReq": [
+"Vacancy or review",
+"Вакансия или отзыв",
+"Вакансия не пікір"
+],
+"sentList": [
+"Sent materials",
+"Переданные материалы",
+"Жіберілген материалдар"
+],
+"summary": [
+"Practice summary",
+"Сводка по практике",
+"Практика жиынтығы"
+],
+"tasksField": [
+"Tasks (text)",
+"Задачи (текст)",
+"Тапсырмалар (мәтін)"
+],
+"passing": [
+"Passing score (optional)",
+"Проходной балл (необязательно)",
+"Өту балы (міндетті емес)"
+],
+"file": [
+"Test file (DOCX, PDF, TXT)",
+"Файл теста (DOCX, PDF, TXT)",
+"Тест файлы (DOCX, PDF, TXT)"
+],
+"consent": [
+"The company allows the college to use this test",
+"Компания разрешает колледжу использовать этот тест",
+"Компания колледжге бұл тестті пайдалануға рұқсат береді"
+],
+"needContent": [
+"Add a file or task text",
+"Добавьте файл или текст задач",
+"Файл не тапсырма мәтінін қосыңыз"
+],
+"sent": [
+"Sent to the college",
+"Передано в колледж",
+"Колледжге жіберілді"
+],
+"kindVacancy": [
+"Vacancy",
+"Вакансия",
+"Вакансия"
+],
+"kindReview": [
+"Mentor review",
+"Отзыв ментора",
+"Тәлімгер пікірі"
+],
+"kindTest": [
+"Test",
+"Тест",
+"Тест"
+],
+"text": [
+"Exact requirement or review text",
+"Точный текст требования или отзыва",
+"Талаптың не пікірдің нақты мәтіні"
+],
+"tools": [
+"Tools and certificates",
+"Инструменты и сертификаты",
+"Құралдар мен сертификаттар"
+],
+"pickSkill": [
+"Select at least one skill",
+"Выберите хотя бы один навык",
+"Кемінде бір дағды таңдаңыз"
+],
+"notShared": [
+"The college has not shared a summary yet",
+"Колледж пока не открыл сводку",
+"Колледж жиынтықты әзірге ашқан жоқ"
+],
+"fromCompanies": [
+"Received from companies",
+"Получено от компаний",
+"Компаниялардан түскен"
+],
+"stability": ["Stability score", "Stability score — актуальность навыка", "Stability score — дағдының өзектілігі"],
+"stabilityHow": ["Estimate, not a forecast: employers (35) + recent vacancies (25) + lasting demand (20) + mentor (10) + employer test (10).", "Оценка, а не точный прогноз: работодатели (35) + свежие вакансии (25) + длительность спроса (20) + ментор (10) + тест работодателя (10).", "Бұл дәл болжам емес, бағалау: жұмыс берушілер (35) + жаңа вакансиялар (25) + сұраныс ұзақтығы (20) + тәлімгер (10) + жұмыс беруші тесті (10)."],
+"workflowTitle": ["Curriculum modernization workflow", "Этапы обновления программы", "Бағдарламаны жаңарту кезеңдері"],
+"stepCollect": ["Collect signals", "Сбор данных", "Дерек жинау"],
+"stepAnalyze": ["Gap analysis", "Анализ пробелов", "Олқылық талдауы"],
+"stepReview": ["Review & approve", "Проверка правок", "Түзетуді тексеру"],
+"stepModernize": ["Version & assign", "Версия и кадры", "Нұсқа және оқытушы"],
+"relevantVac": ["relevant vacancies", "релевантных вакансий", "сәйкес вакансия"],
+"skillsGapCount": ["skills to add", "навыков к добавлению", "қосатын дағды"],
+"pendingDecisionShort": ["awaiting decision", "ожидают решения", "шешім күтуде"],
+"savedVersionsCount": ["saved versions", "сохранённых версий", "сақталған нұсқа"],
+"allSkills": ["All skills", "Все навыки", "Барлық дағды"],
+"missingSkills": ["Missing / To add", "Пробелы / добавить", "Жетіспейтіндер"],
+"coveredSkills": ["Covered", "Покрыты", "Қамтылған"],
+"moduleCol": ["Module", "Модуль", "Модуль"],
+"demandCol": ["Demand", "Спрос", "Сұраныс"],
+"pendingChangesTitle": ["Proposed curriculum changes", "Предлагаемые изменения", "Ұсынылған өзгерістер"],
+"reviewAll": ["Open full review", "Открыть проверку", "Толық тексеруге өту"],
+"awaiting": ["Awaiting decision", "Ожидает решения", "Шешім күтуде"],
+"modulesOverview": ["Syllabus modules & hours", "Модули программы и часы", "Бағдарлама модульдері мен сағат"],
+"totalHours": ["Total hours", "Всего часов", "Барлық сағат"],
+"lockedTopics": ["locked topics", "защищённых тем", "қорғалған тақырып"],
+"assignedTeacher": ["Assigned teacher", "Назначенный преподаватель", "Бекітілген оқытушы"],
+"unassigned": ["Not assigned", "Не назначен", "Тағайындалмаған"],
+"facultyReadiness": ["Faculty readiness", "Готовность преподавателей", "Оқытушылар дайындығы"],
+"manageTeachers": ["Manage teachers", "Управление кадрами", "Оқытушыларды басқару"],
+"modulesAssigned": ["modules assigned", "модулей назначено", "модуль тағайындалды"],
+"overloadAlerts": ["overload alerts", "предупреждений о перегрузке", "артық жүктеме ескертуі"],
+"activeTeachers": ["active teachers", "преподавателей", "оқытушы"],
+"latestFeedback": ["Industry feedback & submissions", "Отзывы отрасли и поступления", "Сала пікірлері мен түсімдер"],
+"viewAllVacancies": ["All vacancies & reviews", "Все вакансии и отзывы", "Барлық вакансия мен пікір"],
+"currentDraft": ["Draft in progress", "Черновик в работе", "Жұмыс үстіндегі жоба"],
+"latestVersion": ["Latest version", "Последняя версия", "Соңғы нұсқа"],
+"employerSignals": ["Industry signals", "Сигналы отрасли", "Сала сигналдары"],
+"noMatchingSkills": ["No skills match this filter.", "Нет навыков по выбранному фильтру.", "Таңдалған сүзгі бойынша дағды жоқ."],
+"quickAccept": ["Quick accept", "Быстро принять", "Жылдам қабылдау"],
+"overview": ["Overview", "Обзор", "Шолу"],
+"specialties": ["Specialties", "Специальности", "Мамандықтар"],
+"curriculum": ["Curriculum", "Учебный план", "Оқу жоспары"],
+"insights": ["Employer Insights", "Аналитика работодателей", "Жұмыс беруші деректері"],
+"gapAnalysis": ["Skills Gap Analysis", "Анализ пробелов", "Дағды олқылықтары"],
+"recommendations": ["AI Recommendations", "AI-рекомендации", "AI ұсыныстары"],
+"practicalTasks": ["Practical Tasks", "Практические задания", "Практикалық тапсырмалар"],
+"partners": ["Company Partners", "Компании-партнёры", "Серіктес компаниялар"],
+"reports": ["Reports & Analytics", "Отчёты и аналитика", "Есептер мен аналитика"],
+"notifications": ["Notifications", "Уведомления", "Хабарламалар"],
+"settings": ["Settings", "Настройки", "Баптаулар"],
+"skillsReqTab": ["Skills Requirements", "Требования к навыкам", "Дағды талаптары"],
+"jobRoles": ["Job Roles", "Должности и вакансии", "Лауазымдар"],
+"practicalExpectations": ["Practical Expectations", "Практические ожидания", "Практикалық талаптар"],
+"technicalSkills": ["Technical skills", "Технические навыки", "Техникалық дағдылар"],
+"softSkills": ["Soft skills (comma-separated)", "Soft skills (через запятую)", "Soft skills (үтір арқылы)"],
+"toolsTech": ["Tools and technologies (comma-separated)", "Инструменты и технологии (через запятую)", "Құралдар мен технологиялар (үтір арқылы)"],
+"expectedCompetencies": ["Expected professional competencies", "Ожидаемые профессиональные компетенции", "Күтілетін кәсіби құзыреттер"],
+"practicalTasksPerformed": ["Practical tasks employees perform", "Практические задачи на рабочем месте", "Қызметкер орындайтын практикалық тапсырмалар"],
+"needsImprovement": ["Needs improvement", "Требует усиления", "Жетілдіру қажет"],
+"missingLabel": ["Missing skills", "Отсутствующие навыки", "Жетіспейтін дағдылар"],
+"currentModuleLabel": ["Current module", "Текущий модуль", "Қазіргі модуль"],
+"identifiedGapLabel": ["Identified skill gap", "Выявленный пробел", "Анықталған олқылық"],
+"proposedChangeLabel": ["Proposed change", "Предлагаемое изменение", "Ұсынылған өзгеріс"],
+"practicalTaskLabel": ["Practical task", "Практическое задание", "Практикалық тапсырма"],
+"expectedOutcomeLabel": ["Expected outcome", "Ожидаемый результат", "Күтілетін нәтиже"],
+"whyRecommended": ["Why this change is recommended", "Почему рекомендовано это изменение", "Бұл өзгеріс неліктен ұсынылады"],
+"supplementaryResources": ["Supplementary learning resources", "Дополнительные учебные ресурсы", "Қосымша оқу ресурстары"],
+"selectedSpecialty": ["Selected college specialty", "Выбранная специальность колледжа", "Таңдалған колледж мамандығы"],
+"employerDemandOverview": ["Employer demand overview", "Обзор спроса работодателей", "Жұмыс беруші сұранысына шолу"],
+"currentCurriculumOverview": ["Current curriculum overview", "Обзор текущего учебного плана", "Қазіргі оқу жоспарына шолу"],
+"activeSpecialtyBtn": ["Select specialty", "Выбрать специальность", "Мамандықты таңдау"],
+"activeSpecialtyTag": ["Active specialty", "Активная специальность", "Белсенді мамандық"],
+"addSpecialty": ["Add specialty", "Добавить специальность", "Мамандық қосу"],
+"specialtyCode": ["Specialty code", "Код специальности", "Мамандық коды"],
+"departmentLabel": ["Department", "Кафедра / отделение", "Кафедра / бөлім"],
+"learningOutcomesLabel": ["Current learning outcomes", "Текущие результаты обучения", "Қазіргі оқу нәтижелері"],
+"demandVsCoverage": ["Employer demand vs. curriculum coverage", "Спрос работодателей и покрытие программой", "Сұраныс және бағдарламамен қамту"],
+"moduleHoursChart": ["Module hours breakdown", "Распределение часов по модулям", "Модульдер бойынша сағат"],
+"approveTask": ["Approve task", "Утвердить задание", "Тапсырманы бекіту"],
+"approvedLabel": ["Approved", "Утверждено", "Бекітілді"],
+"addPracticalTask": ["Add practical assignment", "Добавить практическое задание", "Практикалық тапсырма қосу"],
+"markRead": ["Mark read", "Прочитано", "Оқылды"],
+"backendReadyNote": ["Frontend state is structured with typed interfaces ready for REST API integration.", "Интерфейс подготовлен с типизированными моделями для подключения серверного API.", "Фронтенд серверлік API қосуға дайын типтелген модельдермен құрылған."],
+"workflow8Title": ["8-Step Curriculum Alignment Workflow", "8 этапов согласования программы", "Бағдарламаны сәйкестендірудің 8 кезеңі"],
+"wf1": ["1. Collect employer requirements", "1. Сбор требований", "1. Талаптарды жинау"],
+"wf2": ["2. Select college specialty", "2. Выбор специальности", "2. Мамандықты таңдау"],
+"wf3": ["3. Compare skills & outcomes", "3. Сравнение навыков", "3. Дағдыларды салыстыру"],
+"wf4": ["4. Identify skill gaps", "4. Выявление пробелов", "4. Олқылықтарды табу"],
+"wf5": ["5. Generate AI recommendations", "5. AI-рекомендации", "5. AI ұсыныстары"],
+"wf6": ["6. Suggest module updates", "6. Изменения модулей", "6. Модуль өзгерістері"],
+"wf7": ["7. Generate practical tasks", "7. Практические задачи", "7. Практикалық тапсырма"],
+"wf8": ["8. Review & approve changes", "8. Утверждение методистом", "8. Әдіскер бекітуі"],
+"openOfficial": ["Open official resource", "Открыть официальный ресурс", "Ресми ресурсты ашу"],
+"companySubmitted": ["Submitted to Methodologist", "Передано методисту", "Әдіскерге жіберілді"],
+"methodologistRole": ["Methodologist", "Методист", "Әдіскер"],
+"companyRepRole": ["Company Representative", "Представитель компании", "Компания өкілі"]
+}
+
+
