@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import re
 import sys
 from pathlib import Path
 
@@ -64,6 +65,16 @@ def main() -> int:
 
     def on_disk() -> set[str]:
         return {p.name for p in CACHE_DIR.glob("*.json")} if CACHE_DIR.exists() else set()
+
+    capped = ""
+
+    def fail(message: str) -> None:
+        """Print a failure, and remember a daily cap so the summary can say so."""
+        nonlocal capped
+        if not capped and re.search(r"per day|RPD|TPD|daily", message, re.I):
+            match = re.search(r"try again in [^.]+", message, re.I)
+            capped = match.group(0) if match else "see the message above"
+        print(f"FAILED: {message}")
 
     def announce(label: str) -> None:
         """Name the item before the call, not after it.
@@ -116,7 +127,7 @@ def main() -> int:
             key = result.meta.cache_key
             if result.meta.error:
                 failed += 1
-                print(f"FAILED: {result.meta.error}")
+                fail(result.meta.error)
             elif not wrote(seen, key):
                 failed += 1
                 print("NOT SAVED: the call left no answer in the cache")
@@ -142,7 +153,7 @@ def main() -> int:
             result = parse_syllabus(read_path(path), use_llm=True)
             if result.meta.error:
                 failed += 1
-                print(f"FAILED: {result.meta.error}")
+                fail(result.meta.error)
             elif not wrote(seen):
                 # Not a failure: this document parsed without needing the model.
                 skipped += 1
@@ -189,7 +200,7 @@ def main() -> int:
                 continue
             if meta.error:
                 failed += 1
-                print(f"FAILED: {meta.error}")
+                fail(meta.error)
             elif not wrote(seen):
                 failed += 1
                 print("NOT SAVED: the call left no answer in the cache")
@@ -248,6 +259,13 @@ def main() -> int:
 
     files, size = cache_size()
     print(f"\nrecorded {recorded}, skipped {skipped}, failed {failed}")
+    if capped:
+        # A per-day cap is the one failure worth naming twice: nothing here can
+        # fix it, and re-running straight away only spends the next window.
+        print("\nThe provider's DAILY limit is spent, so nothing more can be")
+        print(f"recorded until it reopens: {capped}")
+        print("The app still runs: every missing answer falls back to a")
+        print("deterministic result, and `cli demo --check` lists which.")
     print(f"cache now holds {files} answers ({size / 1024:.0f} KB) in {CACHE_DIR}")
 
     # The script's own summary must not be able to disagree with the readiness
