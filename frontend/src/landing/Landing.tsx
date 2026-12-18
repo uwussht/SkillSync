@@ -65,7 +65,7 @@ export default function Landing({ lang, setLang, textSizeLabel, cycleTextSize }:
   const dialog = useRef<HTMLDialogElement>(null);
   const stats = useStats();
   const enterApp = () => {
-    window.location.hash = "#/dashboard";
+    window.location.hash = "#/college/curriculum";
   };
   const soon = () => dialog.current?.showModal();
 

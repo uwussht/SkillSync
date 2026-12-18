@@ -9,7 +9,6 @@ import {
   Compass,
   FileCheck2,
   Check,
-  Globe2,
   LayoutDashboard,
   Layers,
   Lock,
@@ -149,7 +148,7 @@ export default function Portal({ route, lang, setLang, size, setSize }: Props) {
                       return (
                         <a
                           key={label}
-                          href={locked ? undefined : `#/college/workflow-${step}`}
+                          href={locked ? undefined : `#/workflow-${step}`}
                           aria-current={active ? 'step' : undefined}
                           aria-disabled={locked}
                           onClick={(event) => { if (locked) event.preventDefault(); setMobileNav(false) }}

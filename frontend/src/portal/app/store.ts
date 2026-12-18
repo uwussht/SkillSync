@@ -29,6 +29,7 @@ const initial = {
   accounts: {} as Record<string, Session>,
   vacancies: seed.vacancies as Vacancy[],
   modules: seed.modules,
+  uploadedSyllabus: false,
   teachers: seed.teachers as Teacher[],
   assigned: {} as Record<string, string>,
   decisions: {} as Record<string, Decision>,
@@ -58,7 +59,14 @@ export function useStore() {
           parsed?.session && (parsed.session.role === 'college' || parsed.session.role === 'company')
             ? parsed.session
             : null
-        return { ...initial, ...parsed, session }
+        const uploadedSyllabus = parsed?.uploadedSyllabus === true
+        return {
+          ...initial,
+          ...parsed,
+          session,
+          uploadedSyllabus,
+          modules: uploadedSyllabus && Array.isArray(parsed?.modules) ? parsed.modules : [],
+        }
       }
     } catch { /* storage unavailable */ }
     return initial
@@ -67,7 +75,7 @@ export function useStore() {
     try { localStorage.setItem('skillsync', JSON.stringify(s)) } catch { /* ignore */ }
   }, [s])
   const patch = (p: Partial<State>) => set((old) => ({ ...old, ...p }))
-  const reset = () => set((old) => ({ ...initial, session: old.session, accounts: old.accounts }))
+  const reset = () => set((old) => ({ ...initial, modules: [], uploadedSyllabus: false, session: old.session, accounts: old.accounts }))
   return { s, patch, reset }
 }
 export type Store = ReturnType<typeof useStore>

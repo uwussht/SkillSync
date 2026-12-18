@@ -11,7 +11,7 @@ export default function Auth({ t, mode, signIn, initialRole, accounts }: Props) 
 
   const enter = (org: string, person: string, region = 'Atyrau', city = 'Atyrau', specialty = '', extra: Partial<Session> = {}) => {
     signIn({ role, org, person, region, city, specialty, ...extra })
-    location.hash = role === 'college' ? '#/college/workflow-1' : '#/company/overview'
+    location.hash = role === 'college' ? '#/college/curriculum' : '#/company/overview'
   }
   const demo = () => (role === 'college' ? enter('Atyrau Polytechnic (sample)', 'Demo Methodist', 'Atyrau Region', 'Atyrau') : enter('Ural Automation', 'Demo Contact'))
   const submit = (e: FormEvent<HTMLFormElement>) => {

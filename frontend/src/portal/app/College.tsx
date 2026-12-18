@@ -146,7 +146,12 @@ function Curriculum({ t, l, s, patch }: P) {
           {(['exportDocx', 'exportPdf', 'exportWhy'] as const).map((k) => <button key={k} className={ghost} disabled>{t(k)}</button>)}
         </div>
       </Card>
-      {s.modules.map((m) => {
+      {!s.uploadedSyllabus && (
+        <Card title={t('curriculum')}>
+          <p className="text-sm text-muted">Upload and confirm a PDF or DOCX syllabus to create the working curriculum.</p>
+        </Card>
+      )}
+      {s.uploadedSyllabus && s.modules.map((m) => {
         const addedHere = accepted(s.decisions).filter((k) => skillOf(k).module === m.id)
         return (
           <Card key={m.id} title={l(m.name)}>

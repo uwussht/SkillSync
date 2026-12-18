@@ -3,9 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
   FileText,
-  Lock,
   UploadCloud,
 } from 'lucide-react'
 import type { Store } from './store'
@@ -70,7 +68,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
   const [tasksGenerated, setTasksGenerated] = useState(true)
   const fileRef = useRef<HTMLInputElement>(null)
   const meta = stepMeta[step - 1]
-  const go = (next: number) => { location.hash = `#/college/workflow-${next}` }
+  const go = (next: number) => { location.hash = `#/workflow-${next}` }
 
   const StepHead = () => (
     <div>

@@ -30,8 +30,15 @@ router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
 @router.get("")
 def dashboard(syllabus_id: int | None = None, lang: str = "ru",
+              include_sample: bool = True,
               db: Session = Depends(get_db)) -> dict:
-    syllabus = db.get(Syllabus, syllabus_id) if syllabus_id else db.query(Syllabus).first()
+    if syllabus_id is not None:
+        candidate = db.get(Syllabus, syllabus_id)
+        syllabus = candidate if candidate is not None and (include_sample or not candidate.is_sample) else None
+    elif include_sample:
+        syllabus = db.query(Syllabus).first()
+    else:
+        syllabus = db.query(Syllabus).filter(Syllabus.is_sample.is_(False)).order_by(Syllabus.id.desc()).first()
     vacancies = db.query(Vacancy).all()
     counted = counted_vacancies(db)
     tests = db.query(EmployerTest).all()

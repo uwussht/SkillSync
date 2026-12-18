@@ -9,9 +9,10 @@ import {
   type ReactNode,
 } from "react";
 
-import { api, type Lang } from "./api";
+import { api, type Lang as ApiLang } from "./api";
 
-type Dict = Record<string, Record<string, string>>;
+export type Lang = ApiLang;
+export type Dict = Record<string, Record<string, string>>;
 
 interface I18nValue {
   lang: Lang;
@@ -22,6 +23,11 @@ interface I18nValue {
 
 const I18nContext = createContext<I18nValue | null>(null);
 const LANGS: Lang[] = ["kk", "ru", "en"];
+export const languages: { code: Lang; label: string }[] = [
+  { code: "kk", label: "KZ" },
+  { code: "ru", label: "RU" },
+  { code: "en", label: "EN" },
+];
 const STORAGE_KEY = "skillsync.lang";
 
 export const LANGUAGE_NAMES: Record<Lang, string> = {

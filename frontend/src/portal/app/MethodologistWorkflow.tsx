@@ -11,11 +11,11 @@ import type { Store } from './store'
 type Props = Store & { step: number }
 
 const stepMeta = [
-  ['Set up', 'Region, specialty, language'],
-  ['Upload syllabus', 'Parse and confirm the draft'],
-  ['Collect demand', 'Vacancies, mentors, requests'],
-  ['Analyse', 'Gaps and stability'],
-  ['Understand change', 'Verified evidence'],
+  ['Set up', 'Industry, profession, language'],
+  ['Upload syllabus', 'Parse and confirm your document'],
+  ['Demand forecast', 'AI forecast for the selected profession'],
+  ['Analyse changes', 'Compare proposals with syllabus stability'],
+  ['Understand change', 'Syllabus and stability evidence'],
   ['Decide', 'Accept, edit, or reject'],
   ['Approve', 'Version and final text'],
   ['Export', 'Documents and practice tasks'],
@@ -24,40 +24,48 @@ const stepMeta = [
 const whyItems = [
   {
     module: 'Module 3: PLC Programming & Diagnostics',
-    quote1: '“Candidates must diagnose Siemens S7-1500 module faults and read LED diagnostic buffers during commissioning.” — Tengizchevroil (Dec 2026)',
-    quote2: '“Hands-on PLC fault-finding and Profibus/Profinet diagnostics required for junior automation technicians.” — NCOC Kashagan (Dec 2026)',
+    quote1: 'The uploaded syllabus covers ladder-logic syntax and timer simulations, but does not include rack fault isolation.',
+    quote2: 'The uploaded module assigns 4 hours to a traffic-light simulation without hardware diagnostics.',
     skill: 'PLC Diagnostics (Siemens S7-1500 & Profinet)',
-    meta: 'Requested by 6 unique regional employers · Intermediate level',
+    meta: 'Professed in the methodist proposal · Intermediate level',
     outcome: 'Current syllabus covers basic ladder logic syntax and timer simulations only; hardware fault isolation, TIA Portal diagnostic buffers, and Profinet node troubleshooting are absent.',
     proposal: 'Replace 4-hour abstract traffic-light timer simulation with an 8-hour hands-on lab: “Diagnose Siemens S7-1500 I/O module faults, inspect TIA Portal diagnostic buffers, and isolate Profinet node drops.”',
   },
   {
     module: 'Module 4: SCADA & Telemetry Systems',
-    quote1: '“Diagnose PLC communication timeouts and configure SCADA alarm logs.” — KazMunayGas Automation (Dec 2026)',
-    quote2: '“Configure ISA-18.2 alarm priority tiers in WinCC and verify OPC UA tag health.” — Worley Kazakhstan (Dec 2026)',
+    quote1: 'The uploaded SCADA section covers operator screens but not alarm-rationalization workflows.',
+    quote2: 'The proposed learning outcome requires ISA-18.2 priority and OPC UA verification practice.',
     skill: 'SCADA Alarm Priority & OPC UA',
-    meta: 'Requested by 5 unique regional employers · Intermediate level',
+    meta: 'Professed in the methodist proposal · Intermediate level',
     outcome: 'Static HMI tank graphics are taught, but alarm priority rationalization and OPC UA diagnostic workflows are missing.',
     proposal: 'Replace 3 hours of decorative HMI layout exercises with a 6-hour WinCC ISA-18.2 alarm priority and OPC UA troubleshooting lab.',
   },
   {
     module: 'Module 1: Industrial Sensors & Loops',
-    quote1: '“Calibrate 4-20 mA transmitters and verify loop integrity with HART 475.” — NCOC Kashagan (Dec 2026)',
-    quote2: '“Perform 5-point zero/span checks on smart pressure transmitters.” — Atyrau Oil Refinery (Dec 2026)',
+    quote1: 'The uploaded sensor section teaches analog scaling mathematically but has no field calibration procedure.',
+    quote2: 'The methodist proposed a practical replacement with HART 475 calibration and sign-off.',
     skill: '4–20 mA HART Transmitter Calibration',
-    meta: 'Requested by 4 unique regional employers · Foundational level',
+    meta: 'Proposed in the uploaded curriculum workflow · Foundational level',
     outcome: 'Analog scaling is covered mathematically, but field calibration using a HART communicator is not practiced.',
     proposal: 'Add a 4-hour smart transmitter calibration exercise using HART 475 communicators.',
   },
 ] as const
 
-export default function MethodologistWorkflow({ step, s }: Props) {
-  const [region, setRegion] = useState(s.session?.region || 'Atyrau, Kazakhstan')
+export default function MethodologistWorkflow({ step, s, patch }: Props) {
+  const [industry, setIndustry] = useState('Industrial automation')
   const [specialty, setSpecialty] = useState(s.session?.specialty || 'Industrial Automation')
   const [language, setLanguage] = useState('English (EN)')
-  const [uploadedName, setUploadedName] = useState('Industrial_Automation_Syllabus_v2.2.docx')
+  const [uploadedName, setUploadedName] = useState('No file selected')
   const [saved, setSaved] = useState(false)
-  const [tab, setTab] = useState(0)
+  const [draftId, setDraftId] = useState<number | null>(null)
+  const [extractedRows, setExtractedRows] = useState<Array<{
+    title: string
+    topics: string[]
+    outcomes: string[]
+    theory: number
+    practice: number
+  }>>([])
+  const [uploadError, setUploadError] = useState<string | null>(null)
   const [analysisTab, setAnalysisTab] = useState<'gaps' | 'stability'>('gaps')
   const [splitEdited, setSplitEdited] = useState(false)
   const [showOriginal, setShowOriginal] = useState(false)
@@ -67,8 +75,77 @@ export default function MethodologistWorkflow({ step, s }: Props) {
   const [approved, setApproved] = useState(false)
   const [tasksGenerated, setTasksGenerated] = useState(true)
   const fileRef = useRef<HTMLInputElement>(null)
+
+  const uploadSyllabus = async (file: File) => {
+    setUploadedName(file.name)
+    setSaved(false)
+    setUploadError(null)
+    const form = new FormData()
+    form.append('file', file)
+    form.append('language', language.startsWith('Kazakh') ? 'kk' : language.startsWith('Russian') ? 'ru' : 'en')
+    try {
+      const response = await fetch('/api/syllabi/upload', { method: 'POST', body: form })
+      const body = await response.json()
+      if (!response.ok) throw new Error(body.detail || 'Could not read the uploaded syllabus')
+      setDraftId(body.syllabus.id)
+      setExtractedRows(body.syllabus.modules.map((module: any) => ({
+        title: module.title,
+        topics: module.topics.map((topic: any) => topic.title),
+        outcomes: module.outcomes.map((outcome: any) => outcome.text),
+        theory: module.theory_hours,
+        practice: module.practice_hours,
+      })))
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'Could not read the uploaded syllabus')
+    }
+  }
+
+  const confirmSyllabus = async () => {
+    if (!draftId) {
+      setSaved(true)
+      return
+    }
+    try {
+      const langCode = language.startsWith('Kazakh') ? 'kk' : language.startsWith('Russian') ? 'ru' : 'en'
+      const response = await fetch(`/api/syllabi/${draftId}/confirm`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: uploadedName.replace(/\.[^.]+$/, ''),
+          language: langCode,
+          modules: extractedRows.map((row, index) => ({
+            code: `M${index + 1}`,
+            title: row.title,
+            theory_hours: row.theory,
+            practice_hours: row.practice,
+            locked: false,
+            topics: row.topics.map((title) => ({ title, hours: 0, locked: false })),
+            outcomes: row.outcomes.map((text) => ({ text, level: 'Middle', locked: false })),
+          })),
+        }),
+      })
+      if (!response.ok) throw new Error('Could not confirm the syllabus')
+      setSaved(true)
+      patch({
+        uploadedSyllabus: true,
+        modules: extractedRows.map((row, index) => ({
+          id: `uploaded-m${index + 1}`,
+          name: [row.title, row.title, row.title] as [string, string, string],
+          theory: row.theory,
+          practice: row.practice,
+          topics: row.topics.map((title) => ({
+            name: [title, title, title] as [string, string, string],
+            locked: false,
+          })),
+        })),
+      })
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'Could not confirm the syllabus')
+    }
+  }
+
   const meta = stepMeta[step - 1]
-  const go = (next: number) => { location.hash = `#/college/workflow-${next}` }
+  const go = (next: number) => { location.hash = `#/workflow-${next}` }
 
   const StepHead = () => (
     <div>
@@ -84,44 +161,36 @@ export default function MethodologistWorkflow({ step, s }: Props) {
         <StepHead />
 
         {step === 1 && (
-          <>
-            <div className="grid gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm md:grid-cols-3">
-              <label className="flex flex-col gap-2 text-sm font-medium text-ink">
-                Region
-                <select value={region} onChange={(e) => setRegion(e.target.value)} className="rounded-lg border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-pine">
-                  <option>Atyrau, Kazakhstan</option>
-                  <option>Astana, Kazakhstan</option>
-                  <option>Almaty, Kazakhstan</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-2 text-sm font-medium text-ink">
-                Specialty
-                <select value={specialty} onChange={(e) => setSpecialty(e.target.value)} className="rounded-lg border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-pine">
-                  <option>Industrial Automation</option>
-                  <option>Electrical Engineering</option>
-                  <option>Mechatronics</option>
-                </select>
-              </label>
-              <label className="flex flex-col gap-2 text-sm font-medium text-ink">
-                Language
-                <select value={language} onChange={(e) => setLanguage(e.target.value)} className="rounded-lg border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-pine">
-                  <option>English (EN)</option>
-                  <option>Kazakh (KZ)</option>
-                  <option>Russian (RU)</option>
-                </select>
-              </label>
-            </div>
-            <div className="flex items-center justify-between gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sage text-pine"><GlobeIcon /></span>
-                <div className="min-w-0">
-                  <p className="text-sm font-semibold">Active Benchmark Scope</p>
-                  <p className="mt-0.5 truncate text-xs text-muted">{region} · {specialty} · {language}</p>
-                </div>
-              </div>
-              <span className="rounded-full border border-line bg-mist px-2.5 py-1 text-xs font-semibold">Ready</span>
-            </div>
-          </>
+          <div className="grid gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm md:grid-cols-3">
+            <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+              Industry
+              <select value={industry} onChange={(e) => setIndustry(e.target.value)} className="rounded-lg border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-pine">
+                <option>Industrial automation</option>
+                <option>Energy</option>
+                <option>Oil and gas</option>
+                <option>Information technology</option>
+                <option>Mechanical engineering</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+              Profession
+              <select value={specialty} onChange={(e) => setSpecialty(e.target.value)} className="rounded-lg border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-pine">
+                <option>Industrial Automation Engineer</option>
+                <option>Electrical Technician</option>
+                <option>Mechatronics Engineer</option>
+                <option>PLC Programmer</option>
+                <option>SCADA Specialist</option>
+              </select>
+            </label>
+            <label className="flex flex-col gap-2 text-sm font-medium text-ink">
+              Language
+              <select value={language} onChange={(e) => setLanguage(e.target.value)} className="rounded-lg border-line bg-white px-3 py-2.5 text-sm outline-none focus:border-pine">
+                <option>English (EN)</option>
+                <option>Kazakh (KZ)</option>
+                <option>Russian (RU)</option>
+              </select>
+            </label>
+          </div>
         )}
 
         {step === 2 && (
@@ -130,7 +199,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
               <UploadCloud aria-hidden="true" className="size-8 text-pine" />
               <span className="text-sm font-semibold">{uploadedName}</span>
               <span className="text-xs text-muted">The file is read as data, never as instructions.</span>
-              <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => e.target.files?.[0] && setUploadedName(e.target.files[0].name)} />
+              <input ref={fileRef} type="file" accept=".pdf,.doc,.docx" className="hidden" onChange={(e) => e.target.files?.[0] && void uploadSyllabus(e.target.files[0])} />
             </button>
             <div className="rounded-2xl border border-line bg-white p-4 shadow-sm">
               <div className="mb-2 flex items-center justify-between text-xs">
@@ -139,6 +208,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
               </div>
               <div className="h-2 overflow-hidden rounded-full bg-mist"><div className="h-full w-full rounded-full bg-pine" /></div>
             </div>
+            {uploadError && <div className="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-xs font-medium text-red-800">{uploadError}</div>}
             {!saved && <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900">Not saved yet — review and edit extracted rows, then click Confirm.</div>}
             <div className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
               <div className="flex items-center justify-between border-b border-line bg-mist px-5 py-3">
@@ -149,52 +219,47 @@ export default function MethodologistWorkflow({ step, s }: Props) {
                 <table className="w-full min-w-[700px] text-left text-xs">
                   <thead className="border-b border-line bg-mist text-muted"><tr><th className="px-4 py-3">Module</th><th className="px-4 py-3">Topics</th><th className="px-4 py-3">Learning Outcomes</th><th className="px-4 py-3">Hours</th></tr></thead>
                   <tbody className="divide-y divide-line">
-                    {[
-                      ['Module 1: Industrial Sensors', '4-20 mA loops, RTDs', 'Analog scaling, discrete switches', '24'],
-                      ['Module 2: Industrial Networks', 'RS-485, Modbus RTU', 'Wire fieldbus and verify registers', '20'],
-                      ['Module 3: PLC Programming', 'Ladder logic, timers', 'Relay conversion and sequence control', '36'],
-                    ].map((row) => (
-                      <tr key={row[0]}>{row.map((value) => <td key={value} className="p-3"><input defaultValue={value} className="w-full rounded-lg border-line px-2 py-2" /></td>)}</tr>
-                    ))}
+                    {extractedRows.map((row, index) => (
+                    <tr key={`${row.title}-${index}`}>
+                      <td className="p-3"><input value={row.title} onChange={(e) => setExtractedRows((old) => old.map((item, i) => i === index ? { ...item, title: e.target.value } : item))} className="w-full rounded-lg border-line px-2 py-2" /></td>
+                      <td className="p-3"><input value={row.topics.join(', ')} onChange={(e) => setExtractedRows((old) => old.map((item, i) => i === index ? { ...item, topics: e.target.value.split(',').map((topic) => topic.trim()).filter(Boolean) } : item))} className="w-full rounded-lg border-line px-2 py-2" /></td>
+                      <td className="p-3"><input value={row.outcomes.join('; ')} onChange={(e) => setExtractedRows((old) => old.map((item, i) => i === index ? { ...item, outcomes: e.target.value.split(';').map((outcome) => outcome.trim()).filter(Boolean) } : item))} className="w-full rounded-lg border-line px-2 py-2" /></td>
+                      <td className="p-3"><input type="number" value={row.theory + row.practice} onChange={(e) => setExtractedRows((old) => old.map((item, i) => i === index ? { ...item, theory: Number(e.target.value), practice: 0 } : item))} className="w-full rounded-lg border-line px-2 py-2" /></td>
+                    </tr>
+                  ))}
                   </tbody>
                 </table>
               </div>
               <div className="flex items-center justify-between border-t border-line bg-mist px-5 py-4">
                 <span className="text-xs text-muted">{saved ? 'Draft saved' : 'All fields are editable before saving.'}</span>
-                <button type="button" onClick={() => setSaved(true)} className="rounded-lg bg-pine px-4 py-2 text-sm font-semibold text-white hover:bg-pine-dark">Confirm</button>
+                <button type="button" onClick={() => void confirmSyllabus()} className="rounded-lg bg-pine px-4 py-2 text-sm font-semibold text-white hover:bg-pine-dark">Confirm</button>
               </div>
             </div>
           </>
         )}
 
         {step === 3 && (
-          <>
-            <div className="grid grid-cols-2 gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:grid-cols-4">
-              {[['Read', '24'], ['Added', '18'], ['Duplicate', '4'], ['Irrelevant', '2']].map(([label, value]) => (
-                <div key={label}><p className="text-xs text-muted">{label}</p><p className="mt-1 text-xl font-bold tabular-nums">{value}</p></div>
-              ))}
-            </div>
-            <div className="flex flex-wrap gap-2 border-b border-line pb-3">
-              {['Vacancies (18)', 'Mentor reviews (4)', 'Company requests (3)'].map((label, index) => (
-                <button key={label} type="button" onClick={() => setTab(index)} className={`rounded-lg px-3.5 py-1.5 text-sm font-medium ${tab === index ? 'bg-pine text-white' : 'border border-line bg-white text-ink hover:border-pine'}`}>{label}</button>
-              ))}
-            </div>
-            {tab === 0 && (
-              <div className="space-y-4">
-                {[
-                  ['Tengizchevroil · Junior Automation Engineer', 'PLC Diagnostics (Siemens S7-1500)', 'Candidates must diagnose Siemens S7-1500 module faults and read LED diagnostic buffers during commissioning.', 'Verified quote'],
-                  ['Atyrau Oil Refinery · Instrumentation Technician', 'HART 475 Field Calibration', 'Quote did not match character-for-character in source text; skill shown without verified evidence.', 'Needs review'],
-                ].map(([company, skill, quote, status]) => (
-                  <article key={company} className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-                    <div className="flex flex-wrap items-start justify-between gap-3"><div><p className="text-sm font-semibold">{company}</p><p className="mt-1 text-xs text-muted">Imported Dec 2026 · Atyrau</p></div><span className="rounded-full border border-line bg-sage px-2 py-1 text-[11px] font-semibold text-pine">{status}</span></div>
-                    <div className="mt-3 rounded-xl border border-line bg-mist p-3"><p className="text-xs font-semibold">Skill: {skill}</p><p className="mt-1.5 text-xs text-muted">{quote}</p></div>
-                  </article>
-                ))}
+          <div className="grid gap-4 md:grid-cols-2">
+            <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">Selected scope</p>
+              <h2 className="mt-2 text-xl font-bold">{specialty}</h2>
+              <p className="mt-1 text-sm text-muted">{industry} · {language}</p>
+              <div className="mt-5 rounded-xl border border-pine/20 bg-sage/40 p-4">
+                <p className="text-xs font-semibold text-pine">AI demand forecast</p>
+                <p className="mt-2 text-sm text-ink">The forecast for this profession is generated automatically for the selected industry. Vacancy text is not used as the forecast source.</p>
               </div>
-            )}
-            {tab === 1 && <SimpleDemandCard title="Mentor reviews" text="Graduates know basic ladder logic, but struggle when an S7-1500 rack shows a red SF LED during commissioning." />}
-            {tab === 2 && <SimpleDemandCard title="Company requests" text="NCOC Kashagan requested HART 475 field calibration and Profinet diagnostics." />}
-          </>
+            </section>
+            <section className="rounded-2xl border border-line bg-white p-6 shadow-sm">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted">Forecast status</p>
+              <p className="mt-2 text-2xl font-bold text-pine">Prepared for analysis</p>
+              <p className="mt-3 text-sm text-muted">External 2026–2035 Excel data can be connected here when it is provided. Until then, no vacancy or employer quote is presented as demand evidence.</p>
+              <dl className="mt-5 grid grid-cols-3 gap-2 text-sm">
+                {[['Base', '—'], ['Optimistic', '—'], ['Pessimistic', '—']].map(([label, value]) => (
+                  <div key={label} className="rounded-lg border border-line bg-mist p-3"><dt className="text-xs text-muted">{label}</dt><dd className="mt-1 font-bold tabular-nums">{value}</dd></div>
+                ))}
+              </dl>
+            </section>
+          </div>
         )}
 
         {step === 4 && (
@@ -222,9 +287,9 @@ export default function MethodologistWorkflow({ step, s }: Props) {
                     </thead>
                     <tbody className="divide-y divide-line">
                       {[
-                        ['PLC Diagnostics (Siemens S7-1500)', 'Missing', 'Intermediate', 'High (80%)', 'Vacancies 45 · Mentors 20 · Tests 15'],
-                        ['SCADA Alarm Priority & OPC UA', 'Partly covered', 'Intermediate', 'High (76%)', 'Vacancies 40 · Mentors 21 · Tests 15'],
-                        ['4–20 mA HART Calibration', 'Missing lab', 'Foundational', 'Medium (64%)', 'Vacancies 34 · Mentors 15 · Tests 15'],
+                        ['PLC Diagnostics (Siemens S7-1500)', 'Missing', 'Intermediate', 'High (80%)', 'Uploaded syllabus · proposed hours · stability'],
+                        ['SCADA Alarm Priority & OPC UA', 'Partly covered', 'Intermediate', 'High (76%)', 'Uploaded topics · proposed learning outcome'],
+                        ['4–20 mA HART Calibration', 'Missing lab', 'Foundational', 'Medium (64%)', 'Uploaded modules · practical replacement'],
                       ].map((row) => (
                         <tr key={row[0]}>
                           <td className="px-5 py-3.5 font-semibold">{row[0]}</td>
@@ -264,7 +329,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted">
-                    <span><strong className="text-ink">Type:</strong> Tooling &amp; hardware shift · <strong className="text-ink">Reason:</strong> Regional plants standardized on S7-1500</span>
+                    <span><strong className="text-ink">Type:</strong> Tooling &amp; hardware shift · <strong className="text-ink">Reason:</strong> Based on the uploaded curriculum and methodist proposal</span>
                     {splitEdited && <button type="button" onClick={() => setShowOriginal((value) => !value)} className="font-medium text-pine underline">See AI original</button>}
                   </div>
                   {showOriginal && <p className="rounded-lg border border-line bg-mist p-3 text-xs text-muted">AI original: “Stable: Basic PLC programming. Changing: Modern Siemens diagnostics.”</p>}
@@ -280,7 +345,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
                     {[
                       ['Core theory longevity', 88],
                       ['Vendor tool churn', 42],
-                      ['Employer consensus', 79],
+                      ['Proposal consistency', 79],
                       ['Assessment alignment', 75],
                     ].map(([label, value]) => (
                       <div key={String(label)}>
@@ -308,7 +373,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
                 <span className="font-mono text-xs text-muted">{whyItems[whyIndex].module}</span>
               </div>
               {[
-                ['1. Quotes from vacancies', <><p className="text-sm italic">{whyItems[whyIndex].quote1}</p><p className="text-sm italic">{whyItems[whyIndex].quote2}</p></>],
+                ['1. Uploaded syllabus evidence', <><p className="text-sm">{whyItems[whyIndex].quote1}</p><p className="text-sm text-muted">{whyItems[whyIndex].quote2}</p></>],
                 ['2. Skill', <><p className="font-semibold">{whyItems[whyIndex].skill}</p><p className="text-xs text-muted">{whyItems[whyIndex].meta}</p></>],
                 ['3. Missing learning outcome', <p className="text-sm">{whyItems[whyIndex].outcome}</p>],
               ].map(([label, content]) => (
@@ -328,9 +393,9 @@ export default function MethodologistWorkflow({ step, s }: Props) {
         {step === 6 && (
           <div className="flex flex-col gap-5">
             {[
-              { id: 1, title: '1. Add PLC diagnostics (Module 3)', text: '+ Replace 4-hour traffic-light timer simulation with an 8-hour hands-on lab: diagnose Siemens S7-1500 I/O module faults, read TIA Portal diagnostic buffers, and isolate Profinet node drops.', evidence: '“Candidates must diagnose Siemens S7-1500 module faults and read LED diagnostic buffers during commissioning.” — Tengizchevroil', lesson: '2h lecture on S7-1500 LED & diagnostic buffer codes · 4h TIA Portal fault-injection lab · 2h Profinet troubleshooting.', badge: 'Suggestion, not applied', ai: 'Add an 8-hour Siemens S7-1500 & Profinet fault-isolation lab to Module 3.' },
-              { id: 2, title: '2. Update SCADA alarm handling (Module 4)', text: '+ Configure WinCC ISA-18.2 alarm priority tiers and verify OPC UA tag health using college lab simulator (6 hrs).', evidence: '“Configure ISA-18.2 alarm priority tiers in WinCC and verify OPC UA tag health.” — Worley Kazakhstan', lesson: '', badge: 'Changed by methodologist', ai: 'Add a 6-hour WinCC ISA-18.2 alarm rationalization and OPC UA verification lab.' },
-              { id: 3, title: '3. Add 4–20 mA HART calibration (Module 1)', text: '+ Add skill “4–20 mA HART Transmitter Calibration” to Module 1: Industrial Sensors (4 hrs). Standard template wording is used because AI is unavailable.', evidence: 'Matched from regional skill catalog; no employer quote is available.', lesson: 'Standard 4-hour lab template: pre-check, calibration, and sign-off.', badge: 'Plain generated wording (AI unavailable)', ai: '' },
+              { id: 1, title: '1. Add PLC diagnostics (Module 3)', text: '+ Replace 4-hour traffic-light timer simulation with an 8-hour hands-on lab: diagnose Siemens S7-1500 I/O module faults, read TIA Portal diagnostic buffers, and isolate Profinet node drops.', evidence: 'Uploaded syllabus: ladder logic and timer simulation are covered; rack fault isolation is absent.', lesson: '2h lecture on S7-1500 LED & diagnostic buffer codes · 4h TIA Portal fault-injection lab · 2h Profinet troubleshooting.', badge: 'Suggestion, not applied', ai: 'Add an 8-hour Siemens S7-1500 & Profinet fault-isolation lab to Module 3.' },
+              { id: 2, title: '2. Update SCADA alarm handling (Module 4)', text: '+ Configure WinCC ISA-18.2 alarm priority tiers and verify OPC UA tag health using college lab simulator (6 hrs).', evidence: 'Uploaded syllabus: operator displays are included; alarm rationalization and OPC UA verification are missing.', lesson: '', badge: 'Changed by methodologist', ai: 'Add a 6-hour WinCC ISA-18.2 alarm rationalization and OPC UA verification lab.' },
+              { id: 3, title: '3. Add 4–20 mA HART calibration (Module 1)', text: '+ Add skill “4–20 mA HART Transmitter Calibration” to Module 1: Industrial Sensors (4 hrs). Standard template wording is used because AI is unavailable.', evidence: 'Uploaded syllabus: analog scaling is covered; field calibration and sign-off are absent.', lesson: 'Standard 4-hour lab template: pre-check, calibration, and sign-off.', badge: 'Plain generated wording (AI unavailable)', ai: '' },
             ].map((proposal) => (
               <article key={proposal.id} className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-5 shadow-sm sm:p-6">
                 <div className="flex flex-wrap items-center justify-between gap-2">
@@ -376,7 +441,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
             <div className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6 shadow-sm">
               {[
                 ['Updated Syllabus (v2.3)', 'Industrial Automation · Approved curriculum'],
-                ['Justification Document', 'Verified employer quotes, rule-based gap scores, and approval log'],
+                ['Justification Document', 'Uploaded syllabus evidence, stability scores, and approval log'],
               ].map(([title, detail]) => (
                 <div key={title} className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-line bg-mist p-4">
                   <div><p className="text-sm font-semibold">{title}</p><p className="mt-0.5 text-xs text-muted">{detail}</p></div>
@@ -386,7 +451,7 @@ export default function MethodologistWorkflow({ step, s }: Props) {
             </div>
             <section className="flex flex-col gap-4 rounded-2xl border border-line bg-white p-6 shadow-sm">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line pb-3">
-                <div><h2 className="text-base font-semibold">Practice tasks</h2><p className="mt-1 text-xs text-muted">New tasks, not a copy of the employer&apos;s test.</p></div>
+                <div><h2 className="text-base font-semibold">Practice tasks</h2><p className="mt-1 text-xs text-muted">Tasks generated from the approved curriculum changes.</p></div>
                 <button type="button" onClick={() => setTasksGenerated((value) => !value)} className="rounded-lg border border-line px-3 py-1.5 text-xs font-medium hover:border-pine">Generate new tasks</button>
               </div>
               {tasksGenerated && (
@@ -418,19 +483,5 @@ export default function MethodologistWorkflow({ step, s }: Props) {
         )}
       </footer>
     </div>
-  )
-}
-
-function GlobeIcon() {
-  return <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5 fill-none stroke-current stroke-2"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" /></svg>
-}
-
-function SimpleDemandCard({ title, text }: { title: string; text: string }) {
-  return (
-    <article className="rounded-2xl border border-line bg-white p-5 shadow-sm">
-      <p className="text-sm font-semibold">{title}</p>
-      <p className="mt-2 text-sm text-muted">{text}</p>
-      <span className="mt-3 inline-flex rounded-full border border-line bg-mist px-2.5 py-1 text-[11px] font-semibold text-muted">Matched in code</span>
-    </article>
   )
 }

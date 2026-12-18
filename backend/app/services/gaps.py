@@ -313,7 +313,22 @@ def _upsert_proposal(
     vacancies: list[Vacancy],
     region: str | None,
     occupation_code: str | None,
-) -> ChangeProposal:
+) -> ChangeProposal | None:
+    if module is not None and module.locked:
+        existing = db.scalar(
+            select(ChangeProposal).where(
+                ChangeProposal.syllabus_id == syllabus.id,
+                ChangeProposal.gap_id == gap.id,
+                ChangeProposal.status == "pending",
+            )
+        )
+        if existing is not None:
+            db.delete(existing)
+        gap.status = "not_for_specialty"
+        gap.status_reason = "Модуль защищён методом; изменения для него не предлагаются"
+        db.flush()
+        return None
+
     level = gap.chosen_level or plan.recommended_level
     lp = next((l for l in plan.levels if l.level == level), None)
     theory = lp.theory_hours if lp else 0

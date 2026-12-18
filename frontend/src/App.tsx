@@ -9,7 +9,6 @@ import { useEffect, useState } from "react";
 
 import { api, type Dashboard, type Lang } from "./api";
 import { LANGUAGE_NAMES, useI18n } from "./i18n";
-import DashboardScreen from "./screens/Dashboard";
 import GapsScreen from "./screens/Gaps";
 import ReviewScreen from "./screens/Review";
 import StabilityScreen from "./screens/Stability";
@@ -23,7 +22,7 @@ import Portal from "./portal/app/Portal";
 import { Badge, Loading, useAsync } from "./ui";
 
 const SCREENS = [
-  { id: "dashboard", labelKey: "nav.dashboard", Component: DashboardScreen },
+  { id: "dashboard", labelKey: "nav.dashboard", Component: null },
   { id: "workflow", labelKey: "nav.workflow", Component: null },
   { id: "syllabus", labelKey: "nav.syllabus", Component: SyllabusScreen },
   { id: "vacancies", labelKey: "nav.vacancies", Component: VacanciesScreen },
@@ -60,6 +59,14 @@ function useHashRoute(): [Route, (id: ScreenId) => void] {
     const hash = window.location.hash;
     if (!hash.startsWith("#/")) return null;
     const path = hash.slice(2).split("?")[0];
+    if (path === "dashboard") {
+      window.location.hash = "#/workflow-1";
+      return null;
+    }
+    if (path === "vacancies") {
+      window.location.hash = "#/college/insights";
+      return null;
+    }
     const wf = /^workflow-(\d+)$/.exec(path);
     if (wf) {
       const step = Math.min(STEP_COUNT, Math.max(1, Number(wf[1])));
@@ -75,7 +82,11 @@ function useHashRoute(): [Route, (id: ScreenId) => void] {
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
   const navigate = (id: ScreenId) => {
-    window.location.hash = id === "workflow" ? "#/workflow-1" : `#/${id}`;
+    window.location.hash = id === "workflow"
+      ? "#/workflow-1"
+      : id === "vacancies"
+        ? "#/college/insights"
+        : `#/${id}`;
     setScreen(id === "workflow" ? { screen: id, step: 1 } : { screen: id });
   };
   return [screen, navigate];
@@ -89,6 +100,9 @@ export default function App() {
   // worked on without disturbing the screens that run on the API.
   const [portalRoute, setPortalRoute] = useState(() => window.location.hash);
   useEffect(() => {
+    if (window.location.hash === "#/vacancies") {
+      window.location.hash = "#/college/insights";
+    }
     const onChange = () => setPortalRoute(window.location.hash);
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
@@ -109,7 +123,7 @@ export default function App() {
 
   const onLanding = screen === null;
   const dash = useAsync<Dashboard>(
-    () => api.get<Dashboard>(`/dashboard?lang=${lang}`),
+    () => api.get<Dashboard>(`/dashboard?lang=${lang}&include_sample=false`),
     [lang, onLanding],
     { skip: onLanding },
   );
@@ -150,7 +164,7 @@ export default function App() {
 
       <header className="border-b border-line bg-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-3 px-4 py-3">
-          <div className="mr-auto">
+          <div>
             <h1 className="text-lg font-semibold tracking-tight text-ink">
               {/* the logo from the design, linking back to the landing page */}
               <a href="#home" className="flex items-center">
@@ -163,6 +177,23 @@ export default function App() {
             </h1>
             <p className="text-xs text-ink-soft">{t("app.tagline")}</p>
           </div>
+
+          <nav aria-label={t("nav.dashboard", "Sections")} className="ml-auto mr-auto flex gap-1">
+            {NAV.map((s) => {
+              const active = screen !== null && s.covers.includes(screen);
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => navigate(s.id)}
+                  aria-current={active ? "page" : undefined}
+                  className={`rounded-md px-3 py-2 text-sm font-medium transition ${active ? "bg-brand text-white" : "text-ink-soft hover:bg-paper hover:text-ink"}`}
+                >
+                  {t(s.labelKey)}
+                </button>
+              );
+            })}
+          </nav>
 
           {dash.data?.ai.demo_mode && <Badge tone="brand" icon="◆">DEMO_MODE</Badge>}
 
@@ -198,29 +229,6 @@ export default function App() {
           </label>
         </div>
 
-        <nav aria-label={t("nav.dashboard", "Sections")} className="mx-auto max-w-7xl px-2">
-          <ul className="flex flex-wrap gap-1 pb-2">
-            {NAV.map((s) => {
-              const active = screen !== null && s.covers.includes(screen);
-              return (
-                <li key={s.id}>
-                  <button
-                    type="button"
-                    onClick={() => navigate(s.id)}
-                    aria-current={active ? "page" : undefined}
-                    className={`rounded-md px-3 py-2 text-sm font-medium transition ${
-                      active
-                        ? "bg-brand text-white"
-                        : "text-ink-soft hover:bg-paper hover:text-ink"
-                    }`}
-                  >
-                    {t(s.labelKey)}
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
       </header>
 
       <div className="border-b border-brand/20 bg-brand-light/60">

@@ -183,11 +183,20 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
             {draft.modules.map((m, i) => (
               <fieldset key={i} className="rounded-md border border-line p-3">
                 <legend className="label px-1">{m.code ?? `#${i + 1}`}</legend>
+                <label className="mb-3 flex items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={m.locked}
+                    onChange={(e) => patchModule(i, { locked: e.target.checked })}
+                  />
+                  {m.locked ? "Защищённый модуль — нельзя изменять" : "Редактируемый модуль — можно предлагать изменения"}
+                </label>
                 <label className="block text-sm">
                   <span className="label">{t("syllabus.module")}</span>
                   <input
                     className="input mt-1"
                     value={m.title}
+                    disabled={m.locked}
                     onChange={(e) => patchModule(i, { title: e.target.value })}
                   />
                 </label>
@@ -199,6 +208,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                       min={0}
                       className="input mt-1"
                       value={m.theory_hours}
+                      disabled={m.locked}
                       onChange={(e) => patchModule(i, { theory_hours: Number(e.target.value) })}
                     />
                   </label>
@@ -209,6 +219,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                       min={0}
                       className="input mt-1"
                       value={m.practice_hours}
+                      disabled={m.locked}
                       onChange={(e) => patchModule(i, { practice_hours: Number(e.target.value) })}
                     />
                   </label>
@@ -216,10 +227,23 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                 <p className="label mt-3">{t("syllabus.topic")}</p>
                 <ul className="mt-1 space-y-1 text-sm">
                   {m.topics.map((topic, ti) => (
-                    <li key={ti} className="flex gap-2">
+                    <li key={ti} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={topic.locked}
+                        aria-label={topic.locked ? "Разблокировать тему" : "Защитить тему"}
+                        onChange={(e) =>
+                          patchModule(i, {
+                            topics: m.topics.map((x, k) =>
+                              k === ti ? { ...x, locked: e.target.checked } : x,
+                            ),
+                          })
+                        }
+                      />
                       <input
                         className="input"
                         value={topic.title}
+                        disabled={topic.locked}
                         aria-label={`${t("syllabus.topic")} ${ti + 1}`}
                         onChange={(e) =>
                           patchModule(i, {
@@ -234,6 +258,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                         min={0}
                         className="input w-24"
                         value={topic.hours}
+                        disabled={topic.locked}
                         aria-label={t("common.hours")}
                         onChange={(e) =>
                           patchModule(i, {
@@ -250,10 +275,23 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                 <p className="label mt-3">{t("syllabus.outcome")}</p>
                 <ul className="mt-1 space-y-1 text-sm">
                   {m.outcomes.map((outcome, oi) => (
-                    <li key={oi} className="flex gap-2">
+                    <li key={oi} className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={outcome.locked}
+                        aria-label={outcome.locked ? "Разблокировать результат" : "Защитить результат"}
+                        onChange={(e) =>
+                          patchModule(i, {
+                            outcomes: m.outcomes.map((x, k) =>
+                              k === oi ? { ...x, locked: e.target.checked } : x,
+                            ),
+                          })
+                        }
+                      />
                       <input
                         className="input"
                         value={outcome.text}
+                        disabled={outcome.locked}
                         aria-label={`${t("syllabus.outcome")} ${oi + 1}`}
                         onChange={(e) =>
                           patchModule(i, {
