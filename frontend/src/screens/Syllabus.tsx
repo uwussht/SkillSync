@@ -41,6 +41,9 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
   const [regionId, setRegionId] = useState("");
   const [specialtyId, setSpecialtyId] = useState("");
   const [draft, setDraft] = useState<Syllabus | null>(null);
+  // What the parser could not read out of the upload. Shown above the review,
+  // because an extraction that found nothing used to look like a normal one.
+  const [warnings, setWarnings] = useState<string[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -72,6 +75,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
       if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
       const body: UploadResponse = await res.json();
       setDraft(body.syllabus);
+      setWarnings(body.warnings ?? []);
     } catch (e) {
       setError(e);
     } finally {
@@ -98,6 +102,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
         })),
       });
       setDraft(null);
+      setWarnings([]);
       reloadDashboard();
     } catch (e) {
       setError(e);
@@ -180,6 +185,29 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
           action={<Badge tone="warn">⚠ {t("syllabus.needs_confirmation")}</Badge>}
         >
           <div className="space-y-3">
+            {warnings.length > 0 && (
+              <div
+                className="rounded-md border border-warn bg-warn-light p-3 text-sm"
+                role="status"
+              >
+                <p className="font-semibold">⚠ {t("syllabus.extraction_warnings")}</p>
+                <ul className="mt-1 list-disc space-y-1 pl-5">
+                  {warnings.map((code) => (
+                    <li key={code}>{t(`syllabus.${code}`, code)}</li>
+                  ))}
+                </ul>
+                {draft.declared_total_hours > 0 && (
+                  <p className="mt-2">
+                    {t("syllabus.declared_hours")}: {draft.declared_total_hours}{" "}
+                    {t("common.hours")} · {t("syllabus.parsed_hours")}: {draft.total_hours}{" "}
+                    {t("common.hours")}
+                  </p>
+                )}
+              </div>
+            )}
+            {draft.modules.length === 0 && (
+              <p className="text-sm text-ink-soft">{t("syllabus.no_modules_found")}</p>
+            )}
             {draft.modules.map((m, i) => (
               <fieldset key={i} className="rounded-md border border-line p-3">
                 <legend className="label px-1">{m.code ?? `#${i + 1}`}</legend>
@@ -296,10 +324,23 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
               </fieldset>
             ))}
             <div className="flex gap-2">
-              <button type="button" className="btn btn-primary" onClick={confirm} disabled={busy}>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={confirm}
+                disabled={busy || draft.modules.length === 0}
+                title={draft.modules.length === 0 ? t("syllabus.no_modules_found") : undefined}
+              >
                 ✓ {t("common.save")}
               </button>
-              <button type="button" className="btn" onClick={() => setDraft(null)}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setDraft(null);
+                  setWarnings([]);
+                }}
+              >
                 {t("common.cancel")}
               </button>
             </div>

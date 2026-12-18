@@ -210,7 +210,17 @@
     "needs_confirmation": "Check the extracted data before the analysis",
     "confirmed": "Extraction confirmed",
     "no_outcomes": "No learning outcomes were extracted — add them by hand",
-    "add_outcome": "Add a learning outcome"
+    "add_outcome": "Add a learning outcome",
+    "no_modules_found": "No section was recognised. Check the document or add the sections by hand — an empty programme cannot be analysed.",
+    "no_topics_found": "Sections were recognised but topics were not. Add the topics by hand.",
+    "no_outcomes_found": "No learning outcomes were recognised. A PDF runs the table columns together, so they are not guessed at — add them by hand or upload a DOCX.",
+    "module_hours_missing": "The document states no hours per section. Fill them in before the analysis.",
+    "hours_mismatch": "The hours per section do not add up to the total the document declares.",
+    "pdf_has_no_text_layer": "This PDF has no text layer (a scan). Upload a DOCX or a text-based PDF.",
+    "decoded_with_replacement": "The file's encoding was only partly recognised — check the text.",
+    "declared_hours": "Declared in the document",
+    "parsed_hours": "Recognised per section",
+    "extraction_warnings": "Worth checking"
   },
   "stability": {
     "title": "Skill stability",

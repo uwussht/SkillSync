@@ -65,6 +65,26 @@ invalid answer is retried, then falls back to the offline cache.
 `DEMO_MODE=false` and `LLM_API_KEY` to use a real provider
 (`LLM_BASE_URL` defaults to an OpenAI-compatible endpoint).
 
+## Reading a syllabus document
+
+The parser is built for the shape a real typical programme (ТУП) has, not for a
+tidied-up one:
+
+| In the document | What the parser does |
+| --- | --- |
+| `Раздел 1.` / `Модуль 1` / `Бөлім 1` | becomes a module (`Часть N` does not: the explanatory note lists the same sections that way) |
+| `7 Тема 2. Разработка базы данных SQL` | the plan table's row number is dropped, the wording kept |
+| a cell the PDF broke across lines | joined back, including a tail that starts with a capital after `... в` |
+| a page number on a line of its own | dropped, never read as hours |
+| `Всего по дисциплине 90 60 30` | stored as the hours the document *declares*, separately from the hours parsed per section |
+| `* * *` where the hours should be | left at 0 and reported; no hours are invented |
+| the `Результаты обучения` column | read from a DOCX, where table cells survive; in a PDF the columns interleave, so they are reported as not found rather than guessed at |
+
+What it could not read is returned in `warnings` and shown above the review
+screen. An extraction with no sections **cannot be confirmed**: confirming is
+what lets the analysis run, and an empty programme would otherwise be scored
+against employer demand at 0 % and exported in place of the methodist's own.
+
 ## Untrusted input
 
 Text in uploaded files is data, never instructions: the rule-based parsers never
@@ -78,6 +98,7 @@ backend/app/
   models.py          SQLAlchemy models (regions, specialties, skills as data)
   routers/           HTTP API
   services/
+    extract.py       reads DOCX/PDF, parses sections, topics, hours, outcomes
     scoring.py       confidence, match score, readiness  (all numbers)
     dedupe.py        duplicate vacancies, kept and labelled "excluded"
     skills.py        merges kk/ru/en wordings of one skill
@@ -87,7 +108,7 @@ backend/app/
     versions.py      applying approved changes, version history, restore
     teacher_match.py top-3 teachers by skill, level, language, free hours
     employer_tests.py analysis, readiness, practice test
-    docx_export.py   DOCX (original formatting kept) and PDF via LibreOffice
+    docx_export.py   DOCX (rebuilt from the confirmed syllabus) and PDF via LibreOffice
     inclusivity.py   flags vacancy requirements for human review
     llm.py           schema-validated JSON, DEMO_MODE cache
   seed/              labelled sample data + demo_ai answers

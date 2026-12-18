@@ -33,11 +33,18 @@ from app.ai.schemas import (
 
 # ------------------------------------------------------------------ patterns
 
+# A typical programme (ТУП) numbers its sections "Раздел 1.", not "Модуль 1".
+# "Часть N" is left out on purpose: the explanatory note lists the same sections
+# that way, which would make every module appear twice.
+SECTION_WORD = r"Модуль|Module|Модуль№|Модульі|Раздел|Бөлім|Тарау"
 MODULE_CODE = re.compile(
-    r"^(?:(?P<code>(?:[А-ЯA-Z]{2,4}\.\d{1,2})|(?:Модуль|Module|Модуль№|Модульі)\s*\d+)"
-    r"[.\s:-]*)?(?P<title>.+?)$"
+    rf"^(?:(?P<code>(?:[А-ЯA-Z]{{2,4}}\.\d{{1,2}})|(?:{SECTION_WORD})\s*№?\s*\d+)"
+    r"[.\s:-]*)?(?P<title>.+?)$",
+    re.IGNORECASE,
 )
-HAS_CODE = re.compile(r"^(?:[А-ЯA-Z]{2,4}\.\d{1,2}|(?:Модуль|Module)\s*\d+)\b")
+HAS_CODE = re.compile(
+    rf"^(?:[А-ЯA-Z]{{2,4}}\.\d{{1,2}}|(?:{SECTION_WORD})\s*№?\s*\d+)\b", re.IGNORECASE
+)
 
 HOURS_TOTAL = re.compile(
     r"(?:всего|барлығы|total)\s*[:\-–]?\s*(?P<total>\d+(?:[.,]\d+)?)", re.IGNORECASE
@@ -56,6 +63,12 @@ OUTCOMES_HEADER = re.compile(
     r"(результаты\s+обучения|оқу\s+нәтижелері|learning\s+outcomes)", re.IGNORECASE
 )
 TOPICS_HEADER = re.compile(r"^(тема|тақырып|topic)s?$", re.IGNORECASE)
+# A topic row of a ТУП carries the table's own row number first: "7 Тема 2. ...".
+NUMBERED_TOPIC = re.compile(
+    r"^\s*(?:\d{1,3}\s*[.)]?\s+)?(?:тема|тақырып|topic)\s*№?\s*\d*\s*[.:—-]?\s*"
+    r"(?P<title>.+)$",
+    re.IGNORECASE,
+)
 TOPICS_TABLE_HEADER = re.compile(
     r"^(?:тема|тақырып|topics?)\s+(?:часы|час|сағат|hours?)$", re.IGNORECASE
 )
@@ -277,6 +290,22 @@ def parse_blocks(blocks: list[Block]) -> tuple[dict, list[Module]]:
                         text=cleaned,
                         level=_guess_level(cleaned),
                     )
+                )
+            continue
+
+        # "7 Тема 2. Разработка базы данных SQL": a ТУП names its topics outright
+        # and prefixes them with the plan table's row number.
+        named_topic = NUMBERED_TOPIC.match(text)
+        if named_topic:
+            title = named_topic.group("title").strip(" .,:;—-*|")
+            hours_found = TRAILING_HOURS.search(title)
+            hours = _number(hours_found.group(1)) if hours_found else 0.0
+            if hours_found:
+                title = title[: hours_found.start()].strip(" .,:;—-")
+            if title:
+                current.topics.append(
+                    Topic(id=f"{current.id}t{len(current.topics) + 1}",
+                          title=title, hours=hours)
                 )
             continue
 

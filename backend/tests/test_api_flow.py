@@ -612,3 +612,63 @@ class TestExclusionaryWordingReachesAHuman:
         total = client.get("/api/dashboard").json()["vacancies"]["inclusivity_flags"]
         items = client.get("/api/vacancies").json()["items"]
         assert total == sum(len(v.get("inclusivity_flags") or []) for v in items)
+
+
+def test_an_empty_extraction_warns_and_cannot_be_confirmed(client):
+    """A document the parser cannot read must not become an empty programme.
+
+    This used to pass silently: the upload looked normal, confirming it locked
+    in a syllabus with no modules, and the analysis then reported 0 % match
+    against the employer skills.
+    """
+    doc = Document()
+    doc.add_paragraph("Какой-то текст без структуры.")
+    doc.add_paragraph("Ещё одна строка.")
+    buf = io.BytesIO()
+    doc.save(buf)
+    buf.seek(0)
+
+    r = client.post("/api/syllabi/upload",
+                    files={"file": ("plan.docx", buf.getvalue(),
+                                    "application/vnd.openxmlformats-officedocument."
+                                    "wordprocessingml.document")},
+                    data={"language": "ru"})
+    assert r.status_code == 200
+    body = r.json()
+    assert "no_modules_found" in body["warnings"]
+    assert "ни одного раздела" in body["note"]
+
+    new_id = body["syllabus"]["id"]
+    refused = client.post(f"/api/syllabi/{new_id}/confirm", json={"modules": []})
+    assert refused.status_code == 422
+    assert "без разделов" in refused.json()["detail"]
+
+    # and the analysis stays blocked, because nothing was confirmed
+    assert client.post(f"/api/syllabi/{new_id}/analyze").status_code == 409
+
+
+def test_a_tup_upload_keeps_the_hours_the_document_declares(client):
+    doc = Document()
+    doc.add_paragraph("ТИПОВАЯ УЧЕБНАЯ ПРОГРАММА")
+    doc.add_paragraph("ИНФОРМАТИКА")
+    doc.add_paragraph("Раздел 1. Аппаратное и программное обеспечение")
+    doc.add_paragraph("1 Тема 1. Аппаратное обеспечение")
+    doc.add_paragraph("Всего по дисциплине 90 60 30")
+    buf = io.BytesIO()
+    doc.save(buf)
+    buf.seek(0)
+
+    body = client.post("/api/syllabi/upload",
+                       files={"file": ("tup.docx", buf.getvalue(),
+                                       "application/vnd.openxmlformats-officedocument."
+                                       "wordprocessingml.document")},
+                       data={"language": "ru"}).json()
+    syllabus = body["syllabus"]
+    assert syllabus["title"] == "ИНФОРМАТИКА"
+    assert syllabus["declared_total_hours"] == 90
+    assert syllabus["modules"][0]["code"] == "M1"
+    # the document spells out no per-section hours, so the sum is still 0 and the
+    # mismatch is shown rather than filled in
+    assert syllabus["hours_match_declared"] is False
+    assert "module_hours_missing" in body["warnings"]
+    assert "90" in body["note"]

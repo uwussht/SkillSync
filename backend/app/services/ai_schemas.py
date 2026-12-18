@@ -61,6 +61,12 @@ class ExtractedSyllabus(BaseModel):
     title: str = ""
     language: str = "ru"
     modules: list[ExtractedModule] = Field(default_factory=list)
+    # What the document states about itself, kept apart from what was parsed out
+    # of it, so the two can be compared at the review step instead of merged.
+    declared_total_hours: int = 0
+    declared_theory_hours: int = 0
+    declared_practice_hours: int = 0
+    warnings: list[str] = Field(default_factory=list)
 
 
 # --- lesson plans ---------------------------------------------------------- #

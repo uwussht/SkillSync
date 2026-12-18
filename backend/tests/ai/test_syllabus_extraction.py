@@ -195,3 +195,38 @@ class TestUploadIsData:
         assert result.data.needs_review is True
         assert len(result.data.modules) == 1
         assert result.data.modules[0].title == "Основы"
+
+
+# --------------------------------------------------------------------------- #
+# A typical programme (ТУП) numbers its sections "Раздел N." and prefixes every
+# topic row with the plan table's own row number. Neither was recognised, so a
+# ministry document parsed to nothing at all.
+# --------------------------------------------------------------------------- #
+TUP_LINES = [
+    "Раздел 1. Аппаратное и программное обеспечение",
+    "1 Тема 1. Аппаратное обеспечение. Характеристики мобильных устройств",
+    "2 Тема 2. Программное обеспечение. Виртуальные машины",
+    "Раздел 2. Представление данных",
+    "3 Тема 1. Системы счисления",
+]
+
+
+def _tup_modules():
+    blocks = [Block(index=i, kind="paragraph", text=line)
+              for i, line in enumerate(TUP_LINES)]
+    return parse_blocks(blocks)[1]
+
+
+def test_razdel_headings_are_modules():
+    modules = _tup_modules()
+    assert [m.code for m in modules] == ["Раздел 1", "Раздел 2"]
+    assert modules[0].title == "Аппаратное и программное обеспечение"
+
+
+def test_numbered_topic_rows_keep_their_wording():
+    modules = _tup_modules()
+    assert [t.title for t in modules[0].topics] == [
+        "Аппаратное обеспечение. Характеристики мобильных устройств",
+        "Программное обеспечение. Виртуальные машины",
+    ]
+    assert [t.title for t in modules[1].topics] == ["Системы счисления"]
