@@ -56,7 +56,10 @@
     "next": "Next",
     "default": "Default",
     "saving": "Saving…",
-    "confidence": "Confidence"
+    "confidence": "Confidence",
+    "on": "on",
+    "off": "off",
+    "close": "Close"
   },
   "levels": {
     "Beginner": "Beginner",
@@ -320,5 +323,22 @@
     "justification_hint": "Each change with the verified quotes behind it and who approved it.",
     "practice_tasks": "Practice tasks",
     "practice_hint": "New tasks, never a copy of the employer's test. Generated on the employer tests screen, where the company's permission is recorded."
+  },
+  "ai": {
+    "by_rules": "Calculated by rules",
+    "assisted": "AI-assisted — you decide",
+    "demo_mode": "Demo mode",
+    "provider": "Provider",
+    "cached": "Recorded answers",
+    "key_set": "Model available",
+    "key_missing": "No model key — recorded answers only",
+    "status_unavailable": "Model status unavailable",
+    "not_applied": "Suggestion — not applied",
+    "verified_quote": "Verified quote",
+    "no_quote": "No verified quote",
+    "ask": "Ask AI",
+    "ask_scope": "The model may reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
+    "ask_unavailable": "No model key is set, so wording comes from the recorded answers.",
+    "ask_ready": "A model is available for this step."
   }
 }

@@ -17,6 +17,7 @@ import {
   type Gap,
   type Proposal,
   type Quote,
+  type SystemStatus,
 } from "../api";
 import { useI18n } from "../i18n";
 import type { ScreenProps } from "../App";
@@ -103,6 +104,8 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
         <p className="mt-1 text-sm text-ink-soft">{meta(`step${step}_hint`, "")}</p>
       </div>
 
+      {STEP_SOURCE[step] && <AiHeader step={step} />}
+
       {step === 1 && <StepScope {...props} />}
       {step === 2 && <SyllabusScreen {...props} />}
       {step === 3 && <StepCollect {...props} />}
@@ -113,6 +116,63 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
       {step === 8 && <StepExport {...props} />}
 
       <StepFooter step={step} />
+    </div>
+  );
+}
+
+/* --------------------------- the AI header ---------------------------- */
+
+/** Where the answers on this step come from. `rules` means code alone; `ai`
+ *  means a model was involved and the step says so. Nothing here is a claim
+ *  about a single answer -- each card carries its own mark. */
+const STEP_SOURCE: Record<number, "rules" | "ai"> = { 4: "ai", 5: "rules", 6: "ai" };
+
+function AiHeader({ step }: { step: number }) {
+  const { t } = useI18n();
+  const status = useAsync<SystemStatus>(() => api.get<SystemStatus>("/status"), []);
+  const ai = status.data?.ai;
+  const source = STEP_SOURCE[step];
+
+  return (
+    <div className="flex flex-wrap items-center gap-2 rounded-md border border-line bg-paper px-3 py-2 text-xs">
+      {source === "rules" && (
+        <Badge tone="brand" icon="∑">
+          {t("ai.by_rules", "Calculated by rules")}
+        </Badge>
+      )}
+      {source === "ai" && (
+        <Badge tone="warn" icon="✨">
+          {t("ai.assisted", "AI-assisted — you decide")}
+        </Badge>
+      )}
+      {ai && (
+        <>
+          <span className="text-ink-soft">
+            {t("ai.demo_mode", "Demo mode")}:{" "}
+            <strong className="text-ink">
+              {ai.demo_mode ? t("common.on", "on") : t("common.off", "off")}
+            </strong>
+          </span>
+          <span aria-hidden="true" className="text-line">|</span>
+          <span className="text-ink-soft">
+            {t("ai.provider", "Provider")}: <strong className="text-ink">{ai.provider}</strong>
+          </span>
+          <span aria-hidden="true" className="text-line">|</span>
+          <span className="text-ink-soft">
+            {t("ai.cached", "Recorded answers")}:{" "}
+            <strong className="text-ink tabular-nums">{ai.cached_tasks.length}</strong>
+          </span>
+          <span aria-hidden="true" className="text-line">|</span>
+          <Badge tone={ai.api_key_configured ? "good" : "neutral"}>
+            {ai.api_key_configured
+              ? t("ai.key_set", "Model available")
+              : t("ai.key_missing", "No model key — recorded answers only")}
+          </Badge>
+        </>
+      )}
+      {status.error ? (
+        <span className="text-ink-soft">{t("ai.status_unavailable", "Model status unavailable")}</span>
+      ) : null}
     </div>
   );
 }
@@ -129,23 +189,22 @@ function WorkflowStrip({ step, done }: { step: number; done: boolean[] }) {
           const current = n === step;
           return (
             <li key={n}>
-              <a
-                href={`#/workflow-${n}`}
+              <span
                 aria-current={current ? "step" : undefined}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
+                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium ${
                   current
                     ? "border-brand bg-brand text-white"
                     : isDone
                       ? "border-brand/30 bg-brand-light text-brand-dark"
-                      : "border-line bg-white text-ink-soft hover:border-brand"
+                      : "border-line bg-white text-ink-soft"
                 }`}
               >
-                <span aria-hidden="true">{isDone ? "✓" : "○"}</span>
+                <span aria-hidden="true">{isDone ? "✓" : current ? "●" : "○"}</span>
                 <span className="sr-only">
                   {isDone ? t("dashboard.done", "done") : t("dashboard.todo", "to do")}:
                 </span>
                 {n}. {t(`workflow.step${n}_title`, "")}
-              </a>
+              </span>
             </li>
           );
         })}
@@ -165,10 +224,15 @@ function StepFooter({ step }: { step: number }) {
       ) : (
         <span />
       )}
-      {step < STEP_COUNT && (
+      <span className="text-xs text-ink-soft tabular-nums">
+        {step} / {STEP_COUNT}
+      </span>
+      {step < STEP_COUNT ? (
         <a className="btn btn-primary" href={`#/workflow-${step + 1}`}>
           {t("common.next", "Next")} →
         </a>
+      ) : (
+        <span />
       )}
     </div>
   );
