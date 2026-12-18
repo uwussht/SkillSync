@@ -139,7 +139,12 @@
     "total": "Барлығы",
     "all": "Барлығы",
     "excluded": "Шығарылған",
-    "flagged": "Белгіленген"
+    "flagged": "Белгіленген",
+    "test_availability": "Жұмыс беруші тесттері",
+    "all_employers": "Барлық компания",
+    "employers_with_tests": "Тесті бар компаниялар",
+    "employers_without_tests": "Тесті жоқ компаниялар",
+    "linked_tests": "Байланыстырылған тесттер: {count}"
   },
   "tests": {
     "upload": "Жұмыс беруші тестін жүктеу",
@@ -162,7 +167,12 @@
     "choose_file": "Тест файлы (DOCX, мәтіні бар PDF немесе TXT)",
     "upload_hint": "Тек компания колледжге пайдалануға рұқсат берген тестілерді жүктеңіз.",
     "uploaded": "Тест жүктелді",
-    "tasks_found": "Табылған тапсырмалар"
+    "tasks_found": "Табылған тапсырмалар",
+    "linked_tests": "Жұмыс беруші тесттері",
+    "no_linked_tests": "Бұл компанияға байланыстырылған тест жоқ.",
+    "tengiz_kipia_title": "Теңізшевройл · КИПиА",
+    "embamunaygas_asu_tp_title": "Ембімұнайгаз · АБЖ ТП",
+    "atyrau_refinery_automation_title": "Атырау МӨЗ · Автоматтандыру"
   },
   "teachers": {
     "recommend": "Оқытушыларды таңдау",
