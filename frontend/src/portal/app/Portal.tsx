@@ -144,11 +144,14 @@ export default function Portal({ route, lang, setLang, size, setSize }: Props) {
       ) : area === 'college' ? (
         (() => {
           const workflowMatch = page?.match(/^workflow-(\d)$/)
+          // Landing directly on the curriculum tab with nothing uploaded yet
+          // (a bookmark, a refresh) should open the wizard, not a dead end.
+          const inWizard = !!workflowMatch || (page === 'curriculum' && !s.uploadedSyllabus)
           const workflowStep = workflowMatch ? Number(workflowMatch[1]) : 1
           return (
             <div className="min-h-screen">
               <div className="min-w-0 flex-1">
-                {workflowMatch
+                {inWizard
                   ? <MethodologistWorkflow {...store} step={workflowStep} />
                   : (
                     <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-5 sm:p-8">
