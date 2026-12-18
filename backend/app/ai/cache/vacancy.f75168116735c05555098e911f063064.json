@@ -1,0 +1,32 @@
+{
+  "skills": [
+    {
+      "raw_text": "Механик по КИПиА",
+      "level": null,
+      "quote": "Механик по КИПиА"
+    },
+    {
+      "raw_text": "Обслуживание датчиков",
+      "level": null,
+      "quote": "Обслуживание датчиков"
+    },
+    {
+      "raw_text": "проверка измерительных линий",
+      "level": null,
+      "quote": "проверка измерительных линий"
+    },
+    {
+      "raw_text": "Соблюдение требований промышленной безопасности",
+      "level": null,
+      "quote": "Соблюдение требований промышленной безопасности"
+    }
+  ],
+  "tools": [],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": null,
+  "relevant": true,
+  "relevance_reason": "Вакансия относится к промышленной автоматизации и КИПиА.",
+  "inclusivity_flags": []
+}
