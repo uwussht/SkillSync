@@ -249,12 +249,6 @@ export default function DashboardScreen({ dashboard }: ScreenProps) {
         </Card>
         <Card title="AI">
           <ul className="space-y-1 text-sm text-ink-soft">
-            <li>
-              DEMO_MODE:{" "}
-              <Badge tone={d.ai.demo_mode ? "brand" : "neutral"}>
-                {d.ai.demo_mode ? "on (offline)" : "off"}
-              </Badge>
-            </li>
             <li>{d.ai.provider}</li>
             <li className="tabular-nums">{d.ai.cached_tasks.length} cached answers</li>
           </ul>

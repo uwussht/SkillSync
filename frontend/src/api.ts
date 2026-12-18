@@ -116,12 +116,9 @@ export interface Quote {
   note_key?: string;
 }
 
-/** What `/api/status` reports about the model layer. Shown in the workflow
- *  header so the methodist can always see whether answers came from a model,
- *  from the recorded demo answers, or from code alone. */
+/** What `/api/status` reports about the model layer. */
 export interface SystemStatus {
   ai: {
-    demo_mode: boolean;
     provider: string;
     model: string | null;
     api_key_configured: boolean;
@@ -157,7 +154,7 @@ export interface AskResult {
   explanation: Explanation | null;
   wording: { topic_title: string; rationale: string } | null;
   warnings: { code: string; severity: string; message: string }[];
-  meta: { model: string; demo_mode: boolean; cache_hit: boolean; error: string | null };
+  meta: { model: string; cache_hit: boolean; error: string | null };
 }
 
 export interface Evidence {
@@ -428,7 +425,7 @@ export interface Dashboard {
   changes: Record<string, number>;
   scores: { match: MatchScore; projected_match: MatchScore } | null;
   employer_tests: { id: number; company: string; tasks: number; readiness: Readiness }[];
-  ai: { demo_mode: boolean; provider: string; model: string | null; api_key_configured: boolean; cached_tasks: string[] };
+  ai: { provider: string; model: string | null; api_key_configured: boolean; cached_tasks: string[] };
 }
 
 // --- stability score --------------------------------------------------------- //

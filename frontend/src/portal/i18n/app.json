@@ -75,9 +75,9 @@
 "Демо аккаунтпен кіру"
  ],
  "demoNote": [
-"Demo mode: there is no server yet, any valid email and password work and nothing is verified.",
-"Демо-режим: сервера пока нет, подойдут любые email и пароль, проверка не выполняется.",
-"Демо режим: сервер әзірге жоқ, кез келген email мен құпиясөз жарайды, тексерілмейді."
+"No server is connected yet, so any valid email and password work without verification.",
+"Сервер пока не подключён, поэтому подойдут любые email и пароль без проверки.",
+"Сервер әлі қосылмаған, сондықтан кез келген email мен құпиясөз тексерусіз жарайды."
  ],
  "noAccount": [
 "No account? Register",

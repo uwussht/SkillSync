@@ -327,17 +327,6 @@ function CourseStrip({ step, dashboard }: { step: number; dashboard: Dashboard |
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {ai && (
           <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-soft">
-            <span
-              aria-hidden="true"
-              className={`h-2 w-2 rounded-full ${ai.demo_mode ? "bg-good" : "bg-ink-faint"}`}
-            />
-            <span className="font-medium">
-              {t("ai.demo_mode", "Demo mode")}:{" "}
-              <strong className="text-ink">
-                {ai.demo_mode ? t("common.on", "on") : t("common.off", "off")}
-              </strong>
-            </span>
-            <span aria-hidden="true" className="text-line">|</span>
             <span>
               {t("ai.provider", "Provider")}: {ai.provider}
             </span>
