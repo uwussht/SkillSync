@@ -197,7 +197,7 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
           </div>
 
           {step === 1 && <StepScope {...props} />}
-          {step === 2 && <SyllabusScreen {...props} />}
+          {step === 2 && <SyllabusScreen {...props} initialScope={readScope()} />}
           {step === 3 && <StepCollect {...props} />}
           {step === 4 && <StepAnalyse {...props} />}
           {step === 5 && <StepEvidence {...props} />}
@@ -513,7 +513,7 @@ function ForecastDetails({ code, region }: { code: string; region: string }) {
   const forecast = useAsync<Forecast | null>(() => {
     if (!isNkzOccupation) return Promise.resolve(null);
     const params = region ? `?region=${encodeURIComponent(region)}` : "";
-    return api.get<Forecast>(`/forecast/${encodeURIComponent(code)}${params}`).catch(() => null);
+    return api.get<Forecast>(`/forecast/${encodeURIComponent(code)}${params}`);
   }, [code, region, isNkzOccupation]);
 
   if (!code) {
@@ -523,6 +523,9 @@ function ForecastDetails({ code, region }: { code: string; region: string }) {
     return <p className="text-sm text-ink-soft">{t("forecast.no_occupation_code", "This specialty has no linked NKZ occupation code, so an occupation forecast cannot be selected automatically.")}</p>;
   }
   if (forecast.loading) return <p className="text-sm text-ink-soft">{t("common.loading", "Loading…")}</p>;
+  if (forecast.error != null) {
+    return <ErrorBox error={forecast.error} onRetry={forecast.reload} />;
+  }
   if (!forecast.data) {
     return <p className="text-sm text-ink-soft">{t("forecast.unavailable", "No forecast is available for this selection.")}</p>;
   }

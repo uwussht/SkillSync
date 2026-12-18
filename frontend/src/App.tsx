@@ -80,9 +80,7 @@ function useHashRoute(): [Route, (id: ScreenId) => void] {
   const navigate = (id: ScreenId) => {
     window.location.hash = id === "workflow"
       ? "#/workflow-1"
-      : id === "vacancies"
-        ? "#/college/insights"
-        : `#/${id}`;
+      : `#/${id}`;
     setScreen(id === "workflow" ? { screen: id, step: 1 } : { screen: id });
   };
   return [screen, navigate];
@@ -96,9 +94,6 @@ export default function App() {
   // worked on without disturbing the screens that run on the API.
   const [portalRoute, setPortalRoute] = useState(() => window.location.hash);
   useEffect(() => {
-    if (window.location.hash === "#/vacancies") {
-      window.location.hash = "#/college/insights";
-    }
     const onChange = () => setPortalRoute(window.location.hash);
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);

@@ -558,17 +558,17 @@ export default function GapsScreen({
 
                 {data.items.length > 0 ? (
                   data.items.map((gap) => (
-                  <GapRow
-                    key={gap.id}
-                    gap={gap}
-                    syllabusId={syllabusId}
-                    region={region}
-                    occupationCode={occupationCode}
-                    onChanged={() => {
-                      gaps.reload();
-                      reloadDashboard();
-                    }}
-                  />
+                    <GapRow
+                      key={gap.id}
+                      gap={gap}
+                      syllabusId={syllabusId}
+                      region={region}
+                      occupationCode={occupationCode}
+                      onChanged={() => {
+                        gaps.reload();
+                        reloadDashboard();
+                      }}
+                    />
                   ))
                 ) : (
                   <Card title={t("nav.gaps")}>

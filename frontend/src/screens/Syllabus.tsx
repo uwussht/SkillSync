@@ -53,11 +53,15 @@ function rowName(row: CatalogRow, lang: string): string {
   return row.name_ru;
 }
 
-export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenProps) {
+export default function SyllabusScreen({
+  syllabusId,
+  reloadDashboard,
+  initialScope = { regionId: "", specialtyId: "" },
+}: ScreenProps & { initialScope?: { regionId: string; specialtyId: string } }) {
   const { t, lang } = useI18n();
   const fileRef = useRef<HTMLInputElement>(null);
-  const [regionId, setRegionId] = useState("");
-  const [specialtyId, setSpecialtyId] = useState("");
+  const [regionId, setRegionId] = useState(initialScope.regionId);
+  const [specialtyId, setSpecialtyId] = useState(initialScope.specialtyId);
   const [draft, setDraft] = useState<Syllabus | null>(null);
   // What the parser could not read out of the upload. Shown above the review,
   // because an extraction that found nothing used to look like a normal one.
@@ -90,9 +94,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
       // and specialty - neither is hardcoded anywhere.
       if (regionId) form.append("region_id", regionId);
       if (specialtyId) form.append("specialty_id", specialtyId);
-      const res = await fetch("/api/syllabi/upload", { method: "POST", body: form });
-      if (!res.ok) throw new Error((await res.json()).detail ?? res.statusText);
-      const body: UploadResponse = await res.json();
+      const body = await api.upload<UploadResponse>("/syllabi/upload", form);
       setDraft(body.syllabus);
       setWarnings(body.warnings ?? []);
       setSpecialtyMatch(body.specialty_match ?? null);
