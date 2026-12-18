@@ -1,0 +1,3036 @@
+{
+  "source_file": "courses_all_professions_2026_v3.xlsx",
+  "source_sheet": "Все курсы (204)",
+  "count": 204,
+  "tracks": {
+    "Программирование и IT": 30,
+    "Нефтегаз и добыча": 16,
+    "Автоматизация и управление": 16,
+    "Химическая промышленность": 14,
+    "Охрана труда и стандарты": 10,
+    "Управление и софт-скиллы": 18,
+    "Сельское хозяйство и агро": 25,
+    "Сервис и HoReCa": 25,
+    "Логистика и транспорт": 15,
+    "Медицина и образование": 15,
+    "Строительство и рабочие": 10,
+    "Финансы, бухучет и HR": 10
+  },
+  "courses": [
+    {
+      "id": "x001",
+      "track": "Программирование и IT",
+      "title": "Python for Everybody Specialization",
+      "provider": "Coursera (Univ. of Michigan)",
+      "skills": [
+        "Python",
+        "структуры данных",
+        "SQL",
+        "веб-данные",
+        "визуализация"
+      ],
+      "level": "Beginner",
+      "duration": "~2 мес. (10 ч/нед)",
+      "url": "https://www.coursera.org/specializations/python"
+    },
+    {
+      "id": "x002",
+      "track": "Программирование и IT",
+      "title": "Programming for Everybody (Getting Started with Python)",
+      "provider": "Coursera (Univ. of Michigan)",
+      "skills": [
+        "Основы Python 3",
+        "переменные",
+        "циклы",
+        "функции",
+        "отладка"
+      ],
+      "level": "Beginner",
+      "duration": "~2 нед. (10 ч/нед)",
+      "url": "https://www.coursera.org/learn/python"
+    },
+    {
+      "id": "x003",
+      "track": "Программирование и IT",
+      "title": "CS50's Introduction to Computer Science (CS50x)",
+      "provider": "edX (Harvard)",
+      "skills": [
+        "Алгоритмы",
+        "структуры данных",
+        "C",
+        "Python",
+        "SQL",
+        "веб-основы"
+      ],
+      "level": "Introductory",
+      "duration": "~11 недель",
+      "url": "https://www.edx.org/cs50"
+    },
+    {
+      "id": "x004",
+      "track": "Программирование и IT",
+      "title": "CS50's Introduction to Programming with Python",
+      "provider": "edX (Harvard)",
+      "skills": [
+        "Функции",
+        "исключения",
+        "тестирование",
+        "ООП",
+        "файлы",
+        "regex"
+      ],
+      "level": "Introductory",
+      "duration": "~9 недель",
+      "url": "https://www.edx.org/learn/python/harvard-university-cs50-s-introduction-to-programming-with-python"
+    },
+    {
+      "id": "x005",
+      "track": "Программирование и IT",
+      "title": "CS50's Web Programming with Python and JavaScript",
+      "provider": "edX (Harvard)",
+      "skills": [
+        "Django",
+        "JavaScript",
+        "React",
+        "SQL",
+        "CI/CD",
+        "API"
+      ],
+      "level": "Intermediate",
+      "duration": "~12 недель",
+      "url": "https://www.edx.org/learn/web-development/harvard-university-cs50-s-web-programming-with-python-and-javascript"
+    },
+    {
+      "id": "x006",
+      "track": "Программирование и IT",
+      "title": "Computer Science for Data Science",
+      "provider": "edX (Harvard)",
+      "skills": [
+        "R",
+        "анализ данных",
+        "машинное обучение",
+        "визуализация"
+      ],
+      "level": "Introductory",
+      "duration": "~19 недель",
+      "url": "https://www.edx.org/certificates/professional-certificate/harvardx-computer-science-for-data-science"
+    },
+    {
+      "id": "x007",
+      "track": "Программирование и IT",
+      "title": "Google IT Support Professional Certificate",
+      "provider": "Coursera (Google)",
+      "skills": [
+        "Сети",
+        "ОС (Linux/Windows)",
+        "безопасность",
+        "системное администрирование"
+      ],
+      "level": "Beginner",
+      "duration": "3–6 мес. (10 ч/нед)",
+      "url": "https://www.coursera.org/professional-certificates/google-it-support"
+    },
+    {
+      "id": "x008",
+      "track": "Программирование и IT",
+      "title": "Google Cybersecurity Professional Certificate",
+      "provider": "Coursera (Google)",
+      "skills": [
+        "SIEM",
+        "Linux",
+        "SQL",
+        "Python",
+        "защита сетей",
+        "анализ угроз"
+      ],
+      "level": "Beginner",
+      "duration": "3–6 мес. (10 ч/нед)",
+      "url": "https://www.coursera.org/professional-certificates/google-cybersecurity"
+    },
+    {
+      "id": "x009",
+      "track": "Программирование и IT",
+      "title": "Google Data Analytics Professional Certificate",
+      "provider": "Coursera (Google)",
+      "skills": [
+        "SQL",
+        "R",
+        "Tableau",
+        "очистка и анализ данных",
+        "дашборды"
+      ],
+      "level": "Beginner",
+      "duration": "3–6 мес. (10 ч/нед)",
+      "url": "https://www.coursera.org/professional-certificates/google-data-analytics"
+    },
+    {
+      "id": "x010",
+      "track": "Программирование и IT",
+      "title": "Google UX Design Professional Certificate",
+      "provider": "Coursera (Google)",
+      "skills": [
+        "Figma",
+        "прототипирование",
+        "UX-исследования",
+        "UI-дизайн"
+      ],
+      "level": "Beginner",
+      "duration": "3–6 мес. (10 ч/нед)",
+      "url": "https://www.coursera.org/professional-certificates/google-ux-design"
+    },
+    {
+      "id": "x011",
+      "track": "Программирование и IT",
+      "title": "IBM Full Stack Software Developer",
+      "provider": "Coursera (IBM)",
+      "skills": [
+        "HTML/CSS/JS",
+        "React",
+        "Node.js",
+        "Python",
+        "Django",
+        "Docker",
+        "Kubernetes"
+      ],
+      "level": "Beginner",
+      "duration": "~4–6 мес.",
+      "url": "https://www.coursera.org/professional-certificates/ibm-full-stack-cloud-developer"
+    },
+    {
+      "id": "x012",
+      "track": "Программирование и IT",
+      "title": "IBM Data Science Professional Certificate",
+      "provider": "Coursera (IBM)",
+      "skills": [
+        "Python",
+        "Pandas",
+        "SQL",
+        "машинное обучение",
+        "Jupyter"
+      ],
+      "level": "Beginner",
+      "duration": "~4–5 мес.",
+      "url": "https://www.coursera.org/professional-certificates/ibm-data-science"
+    },
+    {
+      "id": "x013",
+      "track": "Программирование и IT",
+      "title": "IBM DevOps and Software Engineering",
+      "provider": "Coursera (IBM)",
+      "skills": [
+        "CI/CD",
+        "Docker",
+        "Kubernetes",
+        "OpenShift",
+        "Agile",
+        "микросервисы"
+      ],
+      "level": "Beginner",
+      "duration": "~4–6 мес.",
+      "url": "https://www.coursera.org/professional-certificates/devops-and-software-engineering"
+    },
+    {
+      "id": "x014",
+      "track": "Программирование и IT",
+      "title": "Meta Front-End Developer Professional Certificate",
+      "provider": "Coursera (Meta)",
+      "skills": [
+        "HTML",
+        "CSS",
+        "JavaScript",
+        "React",
+        "Git",
+        "тестирование UI"
+      ],
+      "level": "Beginner",
+      "duration": "~7 мес. (6 ч/нед)",
+      "url": "https://www.coursera.org/professional-certificates/meta-front-end-developer"
+    },
+    {
+      "id": "x015",
+      "track": "Программирование и IT",
+      "title": "Meta Back-End Developer Professional Certificate",
+      "provider": "Coursera (Meta)",
+      "skills": [
+        "Python",
+        "Django",
+        "MySQL",
+        "REST API",
+        "Git",
+        "Linux"
+      ],
+      "level": "Beginner",
+      "duration": "~8 мес. (6 ч/нед)",
+      "url": "https://www.coursera.org/professional-certificates/meta-back-end-developer"
+    },
+    {
+      "id": "x016",
+      "track": "Программирование и IT",
+      "title": "Machine Learning Specialization",
+      "provider": "Coursera (DeepLearning.AI)",
+      "skills": [
+        "Линейная регрессия",
+        "нейросети",
+        "деревья решений",
+        "Python/NumPy"
+      ],
+      "level": "Beginner",
+      "duration": "~2–3 мес.",
+      "url": "https://www.coursera.org/specializations/machine-learning-introduction"
+    },
+    {
+      "id": "x017",
+      "track": "Программирование и IT",
+      "title": "Deep Learning Specialization",
+      "provider": "Coursera (DeepLearning.AI)",
+      "skills": [
+        "CNN",
+        "RNN",
+        "трансформеры",
+        "TensorFlow",
+        "оптимизация моделей"
+      ],
+      "level": "Intermediate",
+      "duration": "~3–5 мес.",
+      "url": "https://www.coursera.org/specializations/deep-learning"
+    },
+    {
+      "id": "x018",
+      "track": "Программирование и IT",
+      "title": "Generative AI with Large Language Models",
+      "provider": "Coursera (AWS / DeepLearning.AI)",
+      "skills": [
+        "LLM",
+        "промпт-инжиниринг",
+        "fine-tuning",
+        "RLHF",
+        "деплой ИИ"
+      ],
+      "level": "Intermediate",
+      "duration": "~3 недели",
+      "url": "https://www.coursera.org/learn/generative-ai-with-llms"
+    },
+    {
+      "id": "x019",
+      "track": "Программирование и IT",
+      "title": "AWS Cloud Solutions Architect",
+      "provider": "Coursera (AWS)",
+      "skills": [
+        "EC2",
+        "S3",
+        "VPC",
+        "IAM",
+        "бессерверные архитектуры",
+        "безопасность облака"
+      ],
+      "level": "Intermediate",
+      "duration": "~2–3 мес.",
+      "url": "https://www.coursera.org/professional-certificates/aws-cloud-solutions-architect"
+    },
+    {
+      "id": "x020",
+      "track": "Программирование и IT",
+      "title": "Algorithms, Part I",
+      "provider": "Coursera (Princeton)",
+      "skills": [
+        "Сортировки",
+        "очереди",
+        "стеки",
+        "графы",
+        "хеш-таблицы",
+        "Java"
+      ],
+      "level": "Intermediate",
+      "duration": "~54 часа",
+      "url": "https://www.coursera.org/learn/algorithms-part1"
+    },
+    {
+      "id": "x021",
+      "track": "Программирование и IT",
+      "title": "Algorithms, Part II",
+      "provider": "Coursera (Princeton)",
+      "skills": [
+        "Графовые алгоритмы",
+        "поиск строк",
+        "сжатие данных",
+        "Java"
+      ],
+      "level": "Intermediate",
+      "duration": "~62 часа",
+      "url": "https://www.coursera.org/learn/algorithms-part2"
+    },
+    {
+      "id": "x022",
+      "track": "Программирование и IT",
+      "title": "Foundational C# with Microsoft",
+      "provider": "Microsoft Learn / freeCodeCamp",
+      "skills": [
+        "C#",
+        ".NET",
+        "циклы",
+        "методы",
+        "отладка",
+        "консольные приложения"
+      ],
+      "level": "Beginner",
+      "duration": "~35 часов",
+      "url": "https://www.freecodecamp.org/learn/foundational-c-sharp-with-microsoft/"
+    },
+    {
+      "id": "x023",
+      "track": "Программирование и IT",
+      "title": "Responsive Web Design",
+      "provider": "freeCodeCamp",
+      "skills": [
+        "HTML5",
+        "CSS3",
+        "Flexbox",
+        "CSS Grid",
+        "адаптивная верстка"
+      ],
+      "level": "Beginner",
+      "duration": "~300 часов",
+      "url": "https://www.freecodecamp.org/learn/2022/responsive-web-design/"
+    },
+    {
+      "id": "x024",
+      "track": "Программирование и IT",
+      "title": "JavaScript Algorithms and Data Structures",
+      "provider": "freeCodeCamp",
+      "skills": [
+        "ES6",
+        "ООП",
+        "функциональное программирование",
+        "алгоритмы на JS"
+      ],
+      "level": "Beginner",
+      "duration": "~300 часов",
+      "url": "https://www.freecodecamp.org/learn/javascript-algorithms-and-data-structures-v8/"
+    },
+    {
+      "id": "x025",
+      "track": "Программирование и IT",
+      "title": "Scientific Computing with Python",
+      "provider": "freeCodeCamp",
+      "skills": [
+        "Python",
+        "алгоритмы",
+        "структуры данных",
+        "математические задачи"
+      ],
+      "level": "Beginner",
+      "duration": "~300 часов",
+      "url": "https://www.freecodecamp.org/learn/scientific-computing-with-python/"
+    },
+    {
+      "id": "x026",
+      "track": "Программирование и IT",
+      "title": "Поколение Python: курс для начинающих",
+      "provider": "Stepik",
+      "skills": [
+        "Синтаксис Python",
+        "условия",
+        "циклы",
+        "строки",
+        "списки",
+        "функции"
+      ],
+      "level": "Beginner",
+      "duration": "~1–2 мес.",
+      "url": "https://stepik.org/course/58852/promo"
+    },
+    {
+      "id": "x027",
+      "track": "Программирование и IT",
+      "title": "Поколение Python: курс для продвинутых",
+      "provider": "Stepik",
+      "skills": [
+        "Множества",
+        "словари",
+        "матрицы",
+        "файлы",
+        "лямбда-функции"
+      ],
+      "level": "Intermediate",
+      "duration": "~1–2 мес.",
+      "url": "https://stepik.org/course/68343/promo"
+    },
+    {
+      "id": "x028",
+      "track": "Программирование и IT",
+      "title": "Интерактивный тренажер по SQL",
+      "provider": "Stepik",
+      "skills": [
+        "SELECT",
+        "JOIN",
+        "агрегации",
+        "подзапросы",
+        "оконные функции"
+      ],
+      "level": "Beginner",
+      "duration": "~3–4 недели",
+      "url": "https://stepik.org/course/63054/promo"
+    },
+    {
+      "id": "x029",
+      "track": "Программирование и IT",
+      "title": "Алгоритмы: теория и практика. Методы",
+      "provider": "Stepik",
+      "skills": [
+        "Жадные алгоритмы",
+        "динамическое программирование",
+        "сортировки"
+      ],
+      "level": "Intermediate",
+      "duration": "~6–8 недель",
+      "url": "https://stepik.org/course/217/promo"
+    },
+    {
+      "id": "x030",
+      "track": "Программирование и IT",
+      "title": "Linux для начинающих (Введение в Linux)",
+      "provider": "Stepik",
+      "skills": [
+        "Bash",
+        "командная строка",
+        "права доступа",
+        "процессы",
+        "SSH"
+      ],
+      "level": "Beginner",
+      "duration": "~2–3 недели",
+      "url": "https://stepik.org/course/73/promo"
+    },
+    {
+      "id": "x031",
+      "track": "Нефтегаз и добыча",
+      "title": "Petroleum Engineering with AI Applications Specialization",
+      "provider": "Coursera",
+      "skills": [
+        "Геологоразведка",
+        "бурение",
+        "добыча",
+        "переработка",
+        "AI/ML в нефтегазе"
+      ],
+      "level": "Advanced",
+      "duration": "5 курсов (31 ч)",
+      "url": "https://www.coursera.org/specializations/petroleum-engineering-with-ai-applications"
+    },
+    {
+      "id": "x032",
+      "track": "Нефтегаз и добыча",
+      "title": "Oil & Gas Industry Operations and Markets",
+      "provider": "Coursera (Duke Univ.)",
+      "skills": [
+        "Операции нефтегаза",
+        "рынки",
+        "логистика",
+        "себестоимость"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.coursera.org/learn/oilandgas"
+    },
+    {
+      "id": "x033",
+      "track": "Нефтегаз и добыча",
+      "title": "Natural Gas",
+      "provider": "Coursera (Univ. at Buffalo)",
+      "skills": [
+        "Добыча",
+        "переработка",
+        "транспортировка и экономика природного газа"
+      ],
+      "level": "Beginner",
+      "duration": "~14 часов",
+      "url": "https://www.coursera.org/learn/natural-gas"
+    },
+    {
+      "id": "x034",
+      "track": "Нефтегаз и добыча",
+      "title": "Geology and Engineering of Oil and Gas",
+      "provider": "Coursera",
+      "skills": [
+        "Геология залежей",
+        "коллекторы",
+        "методы добычи углеводородов"
+      ],
+      "level": "Intermediate",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/learn/oil-and-gas-geology"
+    },
+    {
+      "id": "x035",
+      "track": "Нефтегаз и добыча",
+      "title": "Energy Transition: Innovation Towards a Low-Carbon Future",
+      "provider": "Coursera (IFP School)",
+      "skills": [
+        "Энергопереход",
+        "водород",
+        "декарбонизация",
+        "устойчивая добыча"
+      ],
+      "level": "Intermediate",
+      "duration": "~16 часов",
+      "url": "https://www.coursera.org/learn/energy-transition"
+    },
+    {
+      "id": "x036",
+      "track": "Нефтегаз и добыча",
+      "title": "Oil & Gas: From Exploration to Distribution",
+      "provider": "Coursera (IFP School)",
+      "skills": [
+        "Полный цикл: разведка",
+        "бурение",
+        "добыча",
+        "переработка",
+        "сбыт"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/learn/oil-and-gas-exploration-distribution"
+    },
+    {
+      "id": "x037",
+      "track": "Нефтегаз и добыча",
+      "title": "Reservoir Geomechanics",
+      "provider": "Coursera (Stanford)",
+      "skills": [
+        "Напряжения в пласте",
+        "устойчивость ствола скважины",
+        "ГРП"
+      ],
+      "level": "Advanced",
+      "duration": "~20 часов",
+      "url": "https://www.coursera.org/learn/reservoir-geomechanics"
+    },
+    {
+      "id": "x038",
+      "track": "Нефтегаз и добыча",
+      "title": "Safety in the Utility and Energy Industry",
+      "provider": "Coursera (Univ. at Buffalo)",
+      "skills": [
+        "Промышленная безопасность в энергетике и нефтегазе"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/learn/safety-in-the-utility-industry"
+    },
+    {
+      "id": "x039",
+      "track": "Нефтегаз и добыча",
+      "title": "Introduction to Petroleum Engineering",
+      "provider": "edX (Delft Univ.)",
+      "skills": [
+        "Основы разработки месторождений",
+        "свойства пласта",
+        "добыча"
+      ],
+      "level": "Introductory",
+      "duration": "~4 недели",
+      "url": "https://www.edx.org/learn/engineering"
+    },
+    {
+      "id": "x040",
+      "track": "Нефтегаз и добыча",
+      "title": "Drilling and Completion Engineering",
+      "provider": "Udemy",
+      "skills": [
+        "Проектирование скважин",
+        "буровые растворы",
+        "цементирование"
+      ],
+      "level": "Intermediate",
+      "duration": "~10 часов",
+      "url": "https://www.udemy.com/topic/petroleum-engineering/"
+    },
+    {
+      "id": "x041",
+      "track": "Нефтегаз и добыча",
+      "title": "Petroleum Geology & Reservoir Characterization",
+      "provider": "Udemy",
+      "skills": [
+        "Геология нефти и газа",
+        "каротаж",
+        "оценка запасов"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/petroleum-geology/"
+    },
+    {
+      "id": "x042",
+      "track": "Нефтегаз и добыча",
+      "title": "Oil & Gas Pipeline Design and Engineering",
+      "provider": "Udemy",
+      "skills": [
+        "Проектирование трубопроводов",
+        "гидравлический расчет",
+        "коррозия"
+      ],
+      "level": "Intermediate",
+      "duration": "~9 часов",
+      "url": "https://www.udemy.com/topic/pipeline-engineering/"
+    },
+    {
+      "id": "x043",
+      "track": "Нефтегаз и добыча",
+      "title": "LNG (Liquefied Natural Gas) Fundamentals",
+      "provider": "Udemy",
+      "skills": [
+        "Сжижение природного газа",
+        "криогенное оборудование",
+        "логистика"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/oil-and-gas-industry/"
+    },
+    {
+      "id": "x044",
+      "track": "Нефтегаз и добыча",
+      "title": "Upstream Oil & Gas Accounting & Economics",
+      "provider": "Udemy",
+      "skills": [
+        "CAPEX/OPEX",
+        "оценка проектов NPV/IRR",
+        "учет добычи"
+      ],
+      "level": "Intermediate",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/oil-and-gas-industry/"
+    },
+    {
+      "id": "x045",
+      "track": "Нефтегаз и добыча",
+      "title": "Основы нефтегазового дела",
+      "provider": "Stepik",
+      "skills": [
+        "Разведка",
+        "бурение",
+        "эксплуатация скважин",
+        "подготовка нефти и газа"
+      ],
+      "level": "Beginner",
+      "duration": "~1 месяц",
+      "url": "https://stepik.org/catalog/search?q=нефтегаз"
+    },
+    {
+      "id": "x046",
+      "track": "Нефтегаз и добыча",
+      "title": "Carbon Capture, Utilization and Storage (CCUS)",
+      "provider": "edX (Univ. of Edinburgh)",
+      "skills": [
+        "Улавливание",
+        "закачка и хранение CO2 в геологических пластах"
+      ],
+      "level": "Intermediate",
+      "duration": "~5 недель",
+      "url": "https://www.edx.org/learn/climate-change/university-of-edinburgh-climate-change-carbon-capture-and-storage"
+    },
+    {
+      "id": "x047",
+      "track": "Автоматизация и управление",
+      "title": "Learn PLC and HMI from Scratch (Basic) Specialization",
+      "provider": "Coursera",
+      "skills": [
+        "ПЛК",
+        "HMI",
+        "Siemens TIA Portal",
+        "логика",
+        "диагностика АСУ ТП"
+      ],
+      "level": "Intermediate",
+      "duration": "3 курса (29 ч)",
+      "url": "https://www.coursera.org/specializations/packt-learn-plc-and-hmi-from-scratch-basic"
+    },
+    {
+      "id": "x048",
+      "track": "Автоматизация и управление",
+      "title": "Learn Siemens S7-1200 PLC and HMI via TIA Portal (Advanced)",
+      "provider": "Coursera",
+      "skills": [
+        "PROFINET",
+        "MODBUS",
+        "RFID",
+        "аналоговое масштабирование",
+        "скрипты HMI"
+      ],
+      "level": "Advanced",
+      "duration": "~14 ч 15 мин",
+      "url": "https://www.coursera.org/learn/packt-learn-siemens-s7-1200-plc-and-hmi-via-tia-portal-advanced-e9df4"
+    },
+    {
+      "id": "x049",
+      "track": "Автоматизация и управление",
+      "title": "Delta PLC Simulation Unlocked",
+      "provider": "Coursera",
+      "skills": [
+        "Симуляция ПЛК",
+        "SCADA",
+        "Node-RED",
+        "Grafana",
+        "MQTT/HiveMQ"
+      ],
+      "level": "Intermediate",
+      "duration": "~7 часов",
+      "url": "https://www.coursera.org/learn/packt-delta-plc-simulation-unlocked-bzhuz"
+    },
+    {
+      "id": "x050",
+      "track": "Автоматизация и управление",
+      "title": "Modern Robotics: Mechanics, Planning, and Control",
+      "provider": "Coursera (Northwestern)",
+      "skills": [
+        "Кинематика",
+        "динамика",
+        "планирование траекторий",
+        "управление роботами"
+      ],
+      "level": "Advanced",
+      "duration": "~6 мес.",
+      "url": "https://www.coursera.org/specializations/modernrobotics"
+    },
+    {
+      "id": "x051",
+      "track": "Автоматизация и управление",
+      "title": "Control of Mobile Robots",
+      "provider": "Coursera (Georgia Tech)",
+      "skills": [
+        "ПИД-регуляторы",
+        "теория управления",
+        "датчики",
+        "локализация"
+      ],
+      "level": "Intermediate",
+      "duration": "~7 недель",
+      "url": "https://www.coursera.org/learn/mobile-robot"
+    },
+    {
+      "id": "x052",
+      "track": "Автоматизация и управление",
+      "title": "Industrial Internet of Things (IIoT) Specialization",
+      "provider": "Coursera (CU Boulder)",
+      "skills": [
+        "Промышленный IoT",
+        "протоколы связи",
+        "датчики",
+        "облачная аналитика"
+      ],
+      "level": "Intermediate",
+      "duration": "~3–4 мес.",
+      "url": "https://www.coursera.org/specializations/industrial-internet-of-things"
+    },
+    {
+      "id": "x053",
+      "track": "Автоматизация и управление",
+      "title": "Introduction to Embedded Systems Software",
+      "provider": "Coursera (CU Boulder)",
+      "skills": [
+        "Встраиваемые системы",
+        "микроконтроллеры",
+        "C",
+        "RTOS"
+      ],
+      "level": "Intermediate",
+      "duration": "~4 недели",
+      "url": "https://www.coursera.org/learn/introduction-embedded-systems"
+    },
+    {
+      "id": "x054",
+      "track": "Автоматизация и управление",
+      "title": "PLC Programming from Scratch (Allen Bradley / RSLogix)",
+      "provider": "Udemy",
+      "skills": [
+        "Ladder Logic",
+        "таймеры",
+        "счетчики",
+        "наладка ПЛК"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.udemy.com/topic/plc/"
+    },
+    {
+      "id": "x055",
+      "track": "Автоматизация и управление",
+      "title": "SCADA & HMI Design Fundamentals",
+      "provider": "Udemy",
+      "skills": [
+        "Архитектура SCADA",
+        "визуализация техпроцессов",
+        "тревоги",
+        "тренды"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/scada/"
+    },
+    {
+      "id": "x056",
+      "track": "Автоматизация и управление",
+      "title": "Modbus, Profibus & Industrial Networking",
+      "provider": "Udemy",
+      "skills": [
+        "Промышленные протоколы передачи данных",
+        "диагностика шин"
+      ],
+      "level": "Intermediate",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/industrial-automation/"
+    },
+    {
+      "id": "x057",
+      "track": "Автоматизация и управление",
+      "title": "Instrumentation and Process Control (КИПиА)",
+      "provider": "Udemy",
+      "skills": [
+        "Датчики давления",
+        "температуры",
+        "расхода",
+        "уровня",
+        "клапаны",
+        "P&ID"
+      ],
+      "level": "Intermediate",
+      "duration": "~9 часов",
+      "url": "https://www.udemy.com/topic/instrumentation/"
+    },
+    {
+      "id": "x058",
+      "track": "Автоматизация и управление",
+      "title": "Introduction to Control Systems with MATLAB/Simulink",
+      "provider": "MathWorks / Coursera",
+      "skills": [
+        "Передаточные функции",
+        "устойчивость",
+        "ПИД-настройка",
+        "Simulink"
+      ],
+      "level": "Intermediate",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/specializations/matlab-programming-engineers-scientists"
+    },
+    {
+      "id": "x059",
+      "track": "Автоматизация и управление",
+      "title": "Digital Twin and Industry 4.0",
+      "provider": "Coursera (EIT Digital)",
+      "skills": [
+        "Цифровые двойники",
+        "умное производство",
+        "киберфизические системы"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/learn/digital-twin"
+    },
+    {
+      "id": "x060",
+      "track": "Автоматизация и управление",
+      "title": "Arduino и основы робототехники",
+      "provider": "Stepik",
+      "skills": [
+        "Схемотехника",
+        "датчики",
+        "ШИМ",
+        "сервоприводы",
+        "программирование C++"
+      ],
+      "level": "Beginner",
+      "duration": "~1 месяц",
+      "url": "https://stepik.org/catalog/search?q=arduino"
+    },
+    {
+      "id": "x061",
+      "track": "Автоматизация и управление",
+      "title": "Теория автоматического управления (ТАУ)",
+      "provider": "Stepik",
+      "skills": [
+        "Моделирование систем",
+        "регуляторы",
+        "устойчивость",
+        "частотный анализ"
+      ],
+      "level": "Intermediate",
+      "duration": "~1–2 мес.",
+      "url": "https://stepik.org/catalog/search?q=автоматическое+управление"
+    },
+    {
+      "id": "x062",
+      "track": "Автоматизация и управление",
+      "title": "Building Systems and Automation",
+      "provider": "edX",
+      "skills": [
+        "Автоматизация зданий (BMS)",
+        "HVAC",
+        "энергоэффективность"
+      ],
+      "level": "Intermediate",
+      "duration": "~4 недели",
+      "url": "https://www.edx.org/learn/automation"
+    },
+    {
+      "id": "x063",
+      "track": "Химическая промышленность",
+      "title": "Chemical Hazards and Process Safety Specialization",
+      "provider": "Coursera",
+      "skills": [
+        "Анализ рисков",
+        "токсичность",
+        "моделирование выбросов",
+        "взрывобезопасность"
+      ],
+      "level": "Advanced",
+      "duration": "~16 нед. (4 ч/нед)",
+      "url": "https://www.coursera.org/specializations/chemical-hazards-and-process-safety"
+    },
+    {
+      "id": "x064",
+      "track": "Химическая промышленность",
+      "title": "Chemical Process Safety",
+      "provider": "Coursera",
+      "skills": [
+        "HAZOP",
+        "FMEA",
+        "FTA",
+        "ETA",
+        "LOPA",
+        "SIS/SIL",
+        "управление рисками"
+      ],
+      "level": "Intermediate",
+      "duration": "~5 часов",
+      "url": "https://www.coursera.org/learn/chemical-process-safety"
+    },
+    {
+      "id": "x065",
+      "track": "Химическая промышленность",
+      "title": "Industrial Chemistry and Chemical Engineering",
+      "provider": "Coursera",
+      "skills": [
+        "Материальный и тепловой баланс",
+        "реакторы",
+        "ректификация"
+      ],
+      "level": "Intermediate",
+      "duration": "~18 часов",
+      "url": "https://www.coursera.org/search?query=chemical+engineering"
+    },
+    {
+      "id": "x066",
+      "track": "Химическая промышленность",
+      "title": "Thermodynamics for Chemical Engineers",
+      "provider": "Coursera (Univ. of Michigan)",
+      "skills": [
+        "Законы термодинамики",
+        "фазовые равновесия",
+        "циклы"
+      ],
+      "level": "Intermediate",
+      "duration": "~30 часов",
+      "url": "https://www.coursera.org/learn/thermodynamics-intro"
+    },
+    {
+      "id": "x067",
+      "track": "Химическая промышленность",
+      "title": "Aspen HYSYS / Aspen Plus Process Simulation",
+      "provider": "Udemy",
+      "skills": [
+        "Моделирование НПЗ",
+        "газопереработки",
+        "колонн и теплообменников"
+      ],
+      "level": "Intermediate",
+      "duration": "~12 часов",
+      "url": "https://www.udemy.com/topic/aspen-hysys/"
+    },
+    {
+      "id": "x068",
+      "track": "Химическая промышленность",
+      "title": "Oil Refining & Petrochemical Processes",
+      "provider": "Udemy",
+      "skills": [
+        "Первичная переработка нефти",
+        "крекинг",
+        "риформинг",
+        "полимеры"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/chemical-engineering/"
+    },
+    {
+      "id": "x069",
+      "track": "Химическая промышленность",
+      "title": "P&ID Reading and Process Flow Diagrams",
+      "provider": "Udemy",
+      "skills": [
+        "Чтение технологических схем (PFD/P&ID)",
+        "арматура",
+        "КИП"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/chemical-engineering/"
+    },
+    {
+      "id": "x070",
+      "track": "Химическая промышленность",
+      "title": "Water Treatment and Wastewater Engineering",
+      "provider": "Coursera (Delft Univ.)",
+      "skills": [
+        "Водоподготовка",
+        "фильтрация",
+        "обратный осмос",
+        "очистка стоков"
+      ],
+      "level": "Intermediate",
+      "duration": "~20 часов",
+      "url": "https://www.coursera.org/learn/introduction-to-water-treatment"
+    },
+    {
+      "id": "x071",
+      "track": "Химическая промышленность",
+      "title": "Corrosion and Materials Protection",
+      "provider": "Coursera (Univ. of Manchester)",
+      "skills": [
+        "Механизмы коррозии",
+        "ингибиторы",
+        "защитные покрытия",
+        "металлы"
+      ],
+      "level": "Intermediate",
+      "duration": "~16 часов",
+      "url": "https://www.coursera.org/learn/protecting-the-world"
+    },
+    {
+      "id": "x072",
+      "track": "Химическая промышленность",
+      "title": "Polymer Science and Engineering",
+      "provider": "edX",
+      "skills": [
+        "Свойства полимеров",
+        "синтез",
+        "переработка пластмасс"
+      ],
+      "level": "Intermediate",
+      "duration": "~6 недель",
+      "url": "https://www.edx.org/learn/chemical-engineering"
+    },
+    {
+      "id": "x073",
+      "track": "Химическая промышленность",
+      "title": "Green Chemistry & Sustainable Manufacturing",
+      "provider": "edX",
+      "skills": [
+        "Экологичные катализаторы",
+        "снижение отходов",
+        "замкнутый цикл"
+      ],
+      "level": "Beginner",
+      "duration": "~5 недель",
+      "url": "https://www.edx.org/learn/chemistry"
+    },
+    {
+      "id": "x074",
+      "track": "Химическая промышленность",
+      "title": "Introduction to Chemical Engineering",
+      "provider": "edX",
+      "skills": [
+        "Массообмен",
+        "гидродинамика",
+        "химическая кинетика"
+      ],
+      "level": "Introductory",
+      "duration": "~6 недель",
+      "url": "https://www.edx.org/learn/chemical-engineering"
+    },
+    {
+      "id": "x075",
+      "track": "Химическая промышленность",
+      "title": "Общая и неорганическая химия",
+      "provider": "Stepik",
+      "skills": [
+        "Строение атома",
+        "химические связи",
+        "растворы",
+        "ОВР",
+        "кинетика"
+      ],
+      "level": "Beginner",
+      "duration": "~1–2 мес.",
+      "url": "https://stepik.org/catalog/search?q=химия"
+    },
+    {
+      "id": "x076",
+      "track": "Химическая промышленность",
+      "title": "Органическая химия и нефтехимия",
+      "provider": "Stepik",
+      "skills": [
+        "Углеводороды",
+        "полимеры",
+        "реакции органического синтеза"
+      ],
+      "level": "Intermediate",
+      "duration": "~1–2 мес.",
+      "url": "https://stepik.org/catalog/search?q=органическая+химия"
+    },
+    {
+      "id": "x077",
+      "track": "Охрана труда и стандарты",
+      "title": "ISO 45001 Occupational Health & Safety Management System",
+      "provider": "Coursera",
+      "skills": [
+        "ОТиТБ",
+        "оценка рисков",
+        "внутренний аудит",
+        "реагирование на ЧС"
+      ],
+      "level": "Beginner",
+      "duration": "~1 неделя",
+      "url": "https://www.coursera.org/learn/packt-iso45001-building-an-occupational-health-and-safety-management-system"
+    },
+    {
+      "id": "x078",
+      "track": "Охрана труда и стандарты",
+      "title": "Occupational Safety and Health Administration (OSHA) Basics",
+      "provider": "Coursera",
+      "skills": [
+        "Стандарты OSHA",
+        "выявление опасностей",
+        "корректирующие действия"
+      ],
+      "level": "Beginner",
+      "duration": "~4 часа",
+      "url": "https://www.coursera.org/learn/occupational-safety-and-health-administration-osha-basics"
+    },
+    {
+      "id": "x079",
+      "track": "Охрана труда и стандарты",
+      "title": "ISO 9001 Quality Management System",
+      "provider": "Coursera",
+      "skills": [
+        "Стандарты качества",
+        "процессный подход",
+        "аудит",
+        "СМК"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.coursera.org/search?query=iso+9001"
+    },
+    {
+      "id": "x080",
+      "track": "Охрана труда и стандарты",
+      "title": "ISO 14001 Environmental Management System",
+      "provider": "Coursera",
+      "skills": [
+        "Экологический менеджмент",
+        "оценка воздействия на среду (ОВОС)"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.coursera.org/search?query=iso+14001"
+    },
+    {
+      "id": "x081",
+      "track": "Охрана труда и стандарты",
+      "title": "Six Sigma Yellow Belt Specialization",
+      "provider": "Coursera (Kennesaw State)",
+      "skills": [
+        "DMAIC",
+        "снижение брака",
+        "базовая статистика",
+        "контроль качества"
+      ],
+      "level": "Beginner",
+      "duration": "~1–2 мес.",
+      "url": "https://www.coursera.org/specializations/six-sigma-yellow-belt"
+    },
+    {
+      "id": "x082",
+      "track": "Охрана труда и стандарты",
+      "title": "Six Sigma Green Belt Specialization",
+      "provider": "Coursera (Kennesaw State)",
+      "skills": [
+        "Углубленный DMAIC",
+        "ANOVA",
+        "регрессия",
+        "бережливое производство"
+      ],
+      "level": "Intermediate",
+      "duration": "~2–3 мес.",
+      "url": "https://www.coursera.org/specializations/six-sigma-green-belt"
+    },
+    {
+      "id": "x083",
+      "track": "Охрана труда и стандарты",
+      "title": "Environmental Impact Assessment (Оценка воздействия на среду)",
+      "provider": "edX",
+      "skills": [
+        "Экологический аудит",
+        "нормы выбросов",
+        "мониторинг"
+      ],
+      "level": "Intermediate",
+      "duration": "~4 недели",
+      "url": "https://www.edx.org/learn/environmental-science"
+    },
+    {
+      "id": "x084",
+      "track": "Охрана труда и стандарты",
+      "title": "First Aid and Emergency Response",
+      "provider": "Coursera",
+      "skills": [
+        "Первая доврачебная помощь",
+        "сердечно-легочная реанимация",
+        "ЧС"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.coursera.org/learn/first-aid"
+    },
+    {
+      "id": "x085",
+      "track": "Охрана труда и стандарты",
+      "title": "Root Cause Analysis (RCA) & Incident Investigation",
+      "provider": "Udemy",
+      "skills": [
+        "Метод 5 Почему",
+        "диаграмма Исикавы",
+        "расследование аварий"
+      ],
+      "level": "Beginner",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/root-cause-analysis/"
+    },
+    {
+      "id": "x086",
+      "track": "Охрана труда и стандарты",
+      "title": "Risk Management for Industrial Projects",
+      "provider": "Coursera",
+      "skills": [
+        "Матрица рисков",
+        "HIRA",
+        "предотвращение промышленных потерь"
+      ],
+      "level": "Intermediate",
+      "duration": "~10 часов",
+      "url": "https://www.coursera.org/search?query=industrial+risk+management"
+    },
+    {
+      "id": "x087",
+      "track": "Управление и софт-скиллы",
+      "title": "Google Project Management Professional Certificate",
+      "provider": "Coursera (Google)",
+      "skills": [
+        "Agile",
+        "Scrum",
+        "планирование",
+        "бюджеты",
+        "риски",
+        "стейкхолдеры",
+        "AI"
+      ],
+      "level": "Beginner",
+      "duration": "до 6 мес. (140+ ч)",
+      "url": "https://www.coursera.org/professional-certificates/google-project-management"
+    },
+    {
+      "id": "x088",
+      "track": "Управление и софт-скиллы",
+      "title": "Google Business Intelligence Professional Certificate",
+      "provider": "Coursera (Google)",
+      "skills": [
+        "BI-системы",
+        "моделирование данных",
+        "дашборды",
+        "Tableau",
+        "BigQuery"
+      ],
+      "level": "Intermediate",
+      "duration": "~2–3 мес.",
+      "url": "https://www.coursera.org/professional-certificates/google-business-intelligence"
+    },
+    {
+      "id": "x089",
+      "track": "Управление и софт-скиллы",
+      "title": "Excel Skills for Business Specialization",
+      "provider": "Coursera (Macquarie Univ.)",
+      "skills": [
+        "Формулы",
+        "ВПР/XLOOKUP",
+        "сводные таблицы",
+        "макросы",
+        "визуализация"
+      ],
+      "level": "Beginner",
+      "duration": "~3–4 мес.",
+      "url": "https://www.coursera.org/specializations/excel"
+    },
+    {
+      "id": "x090",
+      "track": "Управление и софт-скиллы",
+      "title": "Microsoft Power BI Data Analyst",
+      "provider": "Coursera (Microsoft)",
+      "skills": [
+        "DAX",
+        "Power Query",
+        "ETL",
+        "моделирование данных",
+        "отчеты"
+      ],
+      "level": "Intermediate",
+      "duration": "~3–5 мес.",
+      "url": "https://www.coursera.org/professional-certificates/microsoft-power-bi-data-analyst"
+    },
+    {
+      "id": "x091",
+      "track": "Управление и софт-скиллы",
+      "title": "Engineering Project Management",
+      "provider": "Coursera (Rice Univ.)",
+      "skills": [
+        "Управление EPC-проектами",
+        "календарные графики",
+        "контракты"
+      ],
+      "level": "Intermediate",
+      "duration": "~2–3 мес.",
+      "url": "https://www.coursera.org/specializations/engineering-project-management"
+    },
+    {
+      "id": "x092",
+      "track": "Управление и софт-скиллы",
+      "title": "Supply Chain Management Specialization",
+      "provider": "Coursera (Rutgers)",
+      "skills": [
+        "Логистика",
+        "управление запасами",
+        "закупки",
+        "планирование поставок"
+      ],
+      "level": "Beginner",
+      "duration": "~3–4 мес.",
+      "url": "https://www.coursera.org/specializations/supply-chain-management"
+    },
+    {
+      "id": "x093",
+      "track": "Управление и софт-скиллы",
+      "title": "Autodesk Certified Professional: AutoCAD",
+      "provider": "Coursera (Autodesk)",
+      "skills": [
+        "2D/3D черчение",
+        "слои",
+        "блоки",
+        "оформление проектной документации"
+      ],
+      "level": "Intermediate",
+      "duration": "~20 часов",
+      "url": "https://www.coursera.org/learn/autodesk-autocad-design-drafting"
+    },
+    {
+      "id": "x094",
+      "track": "Управление и софт-скиллы",
+      "title": "Introduction to CAD, CAM, and Practical CNC Machining",
+      "provider": "Coursera (Autodesk)",
+      "skills": [
+        "3D-моделирование Fusion 360",
+        "подготовка УП для ЧПУ"
+      ],
+      "level": "Beginner",
+      "duration": "~18 часов",
+      "url": "https://www.coursera.org/learn/cad-cam-cnc"
+    },
+    {
+      "id": "x095",
+      "track": "Управление и софт-скиллы",
+      "title": "SolidWorks 3D CAD for Mechanical Engineers",
+      "provider": "Udemy",
+      "skills": [
+        "Твердотельное моделирование",
+        "сборки",
+        "прочностной анализ FEA"
+      ],
+      "level": "Intermediate",
+      "duration": "~12 часов",
+      "url": "https://www.udemy.com/topic/solidworks/"
+    },
+    {
+      "id": "x096",
+      "track": "Управление и софт-скиллы",
+      "title": "Primavera P6 Project Scheduling",
+      "provider": "Udemy",
+      "skills": [
+        "Сетевое планирование EPC/строительных проектов",
+        "диаграмма Ганта"
+      ],
+      "level": "Intermediate",
+      "duration": "~10 часов",
+      "url": "https://www.udemy.com/topic/primavera-p6/"
+    },
+    {
+      "id": "x097",
+      "track": "Управление и софт-скиллы",
+      "title": "Negotiation Skills: Strategies for Success",
+      "provider": "Coursera (Univ. of Michigan)",
+      "skills": [
+        "Переговоры",
+        "разрешение конфликтов",
+        "аргументация",
+        "сделки"
+      ],
+      "level": "Beginner",
+      "duration": "~17 часов",
+      "url": "https://www.coursera.org/learn/negotiation-skills"
+    },
+    {
+      "id": "x098",
+      "track": "Управление и софт-скиллы",
+      "title": "English for Science, Technology, Engineering, and Mathematics",
+      "provider": "Coursera (UPenn)",
+      "skills": [
+        "Технический английский",
+        "чтение спецификаций",
+        "презентации"
+      ],
+      "level": "Beginner",
+      "duration": "~26 часов",
+      "url": "https://www.coursera.org/learn/stem"
+    },
+    {
+      "id": "x099",
+      "track": "Управление и софт-скиллы",
+      "title": "English for Business and Entrepreneurship",
+      "provider": "Coursera (UPenn)",
+      "skills": [
+        "Деловая переписка",
+        "встречи",
+        "коммерческие предложения"
+      ],
+      "level": "Beginner",
+      "duration": "~28 часов",
+      "url": "https://www.coursera.org/learn/business"
+    },
+    {
+      "id": "x100",
+      "track": "Управление и софт-скиллы",
+      "title": "Technical Writing",
+      "provider": "Coursera (Moscow Inst. / Google)",
+      "skills": [
+        "Написание технической документации",
+        "ТЗ",
+        "инструкций",
+        "отчетов"
+      ],
+      "level": "Beginner",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/learn/technical-writing"
+    },
+    {
+      "id": "x101",
+      "track": "Управление и софт-скиллы",
+      "title": "Agile with Atlassian Jira",
+      "provider": "Coursera (Atlassian)",
+      "skills": [
+        "Scrum",
+        "Kanban",
+        "спринты",
+        "бэклог",
+        "управление задачами в Jira"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/learn/agile-atlassian-jira"
+    },
+    {
+      "id": "x102",
+      "track": "Управление и софт-скиллы",
+      "title": "Financial Modeling & Valuation",
+      "provider": "Coursera (Wharton)",
+      "skills": [
+        "Финансовые модели",
+        "DCF",
+        "анализ инвестиций",
+        "Excel"
+      ],
+      "level": "Intermediate",
+      "duration": "~20 часов",
+      "url": "https://www.coursera.org/specializations/wharton-business-foundations"
+    },
+    {
+      "id": "x103",
+      "track": "Управление и софт-скиллы",
+      "title": "Product Management Fundamentals",
+      "provider": "Coursera (Univ. of Virginia)",
+      "skills": [
+        "CustDev",
+        "MVP",
+        "метрики продукта",
+        "дорожные карты"
+      ],
+      "level": "Beginner",
+      "duration": "~14 часов",
+      "url": "https://www.coursera.org/learn/uva-darden-digital-product-management"
+    },
+    {
+      "id": "x104",
+      "track": "Управление и софт-скиллы",
+      "title": "Learning How to Learn",
+      "provider": "Coursera (Deep Teaching Solutions)",
+      "skills": [
+        "Эффективное обучение",
+        "память",
+        "концентрация",
+        "борьба с прокрастинацией"
+      ],
+      "level": "Beginner",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/learn/learning-how-to-learn"
+    },
+    {
+      "id": "x105",
+      "track": "Сельское хозяйство и агро",
+      "title": "Sustainable Agricultural Land Management",
+      "provider": "Coursera (Univ. of Florida)",
+      "skills": [
+        "Устойчивое земледелие",
+        "управление почвами",
+        "удобрения",
+        "экология"
+      ],
+      "level": "Beginner",
+      "duration": "~16 часов",
+      "url": "https://www.coursera.org/learn/sustainable-agricultural-land-management"
+    },
+    {
+      "id": "x106",
+      "track": "Сельское хозяйство и агро",
+      "title": "Agriculture, Economics and Nature",
+      "provider": "Coursera (UWA)",
+      "skills": [
+        "Агроэкономика",
+        "ценообразование",
+        "управление фермой",
+        "риски"
+      ],
+      "level": "Beginner",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/learn/agriculture-economics-nature"
+    },
+    {
+      "id": "x107",
+      "track": "Сельское хозяйство и агро",
+      "title": "Precision Agriculture and Drones",
+      "provider": "Coursera",
+      "skills": [
+        "Точное земледелие",
+        "дроны",
+        "GIS",
+        "спутниковый мониторинг полей"
+      ],
+      "level": "Intermediate",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/search?query=precision+agriculture"
+    },
+    {
+      "id": "x108",
+      "track": "Сельское хозяйство и агро",
+      "title": "Global Food Security and Agrifood Systems",
+      "provider": "Coursera (Wageningen Univ.)",
+      "skills": [
+        "Продовольственная безопасность",
+        "агроцепочки",
+        "логистика урожая"
+      ],
+      "level": "Intermediate",
+      "duration": "~20 часов",
+      "url": "https://www.coursera.org/search?query=food+security+agriculture"
+    },
+    {
+      "id": "x109",
+      "track": "Сельское хозяйство и агро",
+      "title": "Smart Farming & IoT in Agriculture",
+      "provider": "Udemy",
+      "skills": [
+        "Датчики влажности почвы",
+        "автоматический полив",
+        "агро-IoT"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/agriculture/"
+    },
+    {
+      "id": "x110",
+      "track": "Сельское хозяйство и агро",
+      "title": "Soil Science and Fertility Management",
+      "provider": "Udemy",
+      "skills": [
+        "Анализ почвы",
+        "pH",
+        "NPK-удобрения",
+        "повышение урожайности"
+      ],
+      "level": "Beginner",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/agriculture/"
+    },
+    {
+      "id": "x111",
+      "track": "Сельское хозяйство и агро",
+      "title": "Crop Production and Management",
+      "provider": "Udemy",
+      "skills": [
+        "Выращивание зерновых",
+        "севооборот",
+        "защита растений от вредителей"
+      ],
+      "level": "Beginner",
+      "duration": "~9 часов",
+      "url": "https://www.udemy.com/topic/farming/"
+    },
+    {
+      "id": "x112",
+      "track": "Сельское хозяйство и агро",
+      "title": "Hydroponics and Vertical Farming",
+      "provider": "Udemy",
+      "skills": [
+        "Гидропоника",
+        "тепличные комплексы",
+        "питание растений",
+        "климат-контроль"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/hydroponics/"
+    },
+    {
+      "id": "x113",
+      "track": "Сельское хозяйство и агро",
+      "title": "Livestock Management and Animal Nutrition",
+      "provider": "Udemy",
+      "skills": [
+        "Животноводство",
+        "кормовые рационы",
+        "содержание КРС и МРС"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/animal-science/"
+    },
+    {
+      "id": "x114",
+      "track": "Сельское хозяйство и агро",
+      "title": "Dairy Farm Management",
+      "provider": "Coursera (Penn State)",
+      "skills": [
+        "Молочное животноводство",
+        "доение",
+        "здоровье стада",
+        "учет"
+      ],
+      "level": "Beginner",
+      "duration": "~14 часов",
+      "url": "https://www.coursera.org/learn/dairy-production"
+    },
+    {
+      "id": "x115",
+      "track": "Сельское хозяйство и агро",
+      "title": "Chicken Behaviour and Welfare",
+      "provider": "Coursera (Univ. of Edinburgh)",
+      "skills": [
+        "Птицеводство",
+        "содержание и благополучие птицы",
+        "биобезопасность"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.coursera.org/learn/chickens"
+    },
+    {
+      "id": "x116",
+      "track": "Сельское хозяйство и агро",
+      "title": "Understanding Plants: Fundamentals of Plant Biology",
+      "provider": "Coursera (Tel Aviv Univ.)",
+      "skills": [
+        "Биология растений",
+        "фотосинтез",
+        "рост",
+        "реакция на стресс"
+      ],
+      "level": "Beginner",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/learn/plantknows"
+    },
+    {
+      "id": "x117",
+      "track": "Сельское хозяйство и агро",
+      "title": "Food Safety and Quality (HACCP)",
+      "provider": "Coursera",
+      "skills": [
+        "Стандарты пищевой безопасности HACCP",
+        "контроль сырья и складов"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.coursera.org/search?query=haccp+food+safety"
+    },
+    {
+      "id": "x118",
+      "track": "Сельское хозяйство и агро",
+      "title": "Irrigation and Water Management in Agriculture",
+      "provider": "edX",
+      "skills": [
+        "Капельное орошение",
+        "мелиорация",
+        "расчет водопотребления"
+      ],
+      "level": "Intermediate",
+      "duration": "~5 недель",
+      "url": "https://www.edx.org/learn/agriculture"
+    },
+    {
+      "id": "x119",
+      "track": "Сельское хозяйство и агро",
+      "title": "Sustainable Food Systems",
+      "provider": "edX (Wageningen Univ.)",
+      "skills": [
+        "Устойчивые агросистемы",
+        "переработка сельхозпродукции"
+      ],
+      "level": "Introductory",
+      "duration": "~6 недель",
+      "url": "https://www.edx.org/learn/agriculture"
+    },
+    {
+      "id": "x120",
+      "track": "Сельское хозяйство и агро",
+      "title": "Agricultural Machinery and Tractor Maintenance",
+      "provider": "Udemy",
+      "skills": [
+        "Устройство и ТО сельхозтехники",
+        "тракторов и комбайнов"
+      ],
+      "level": "Beginner",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/agriculture/"
+    },
+    {
+      "id": "x121",
+      "track": "Сельское хозяйство и агро",
+      "title": "Greenhouse Design and Climate Control",
+      "provider": "Udemy",
+      "skills": [
+        "Проектирование теплиц",
+        "вентиляция",
+        "отопление",
+        "освещение"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/agriculture/"
+    },
+    {
+      "id": "x122",
+      "track": "Сельское хозяйство и агро",
+      "title": "Veterinary Medicine Basics (EDIVET)",
+      "provider": "Coursera (Univ. of Edinburgh)",
+      "skills": [
+        "Основы ветеринарии",
+        "диагностика",
+        "профилактика болезней животных"
+      ],
+      "level": "Beginner",
+      "duration": "~14 часов",
+      "url": "https://www.coursera.org/learn/becoming-a-veterinarian"
+    },
+    {
+      "id": "x123",
+      "track": "Сельское хозяйство и агро",
+      "title": "Organic Farming and Certification",
+      "provider": "Udemy",
+      "skills": [
+        "Органическое земледелие",
+        "биопрепараты",
+        "экосертификация"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/organic-farming/"
+    },
+    {
+      "id": "x124",
+      "track": "Сельское хозяйство и агро",
+      "title": "Beekeeping Fundamentals (Пчеловодство)",
+      "provider": "Udemy",
+      "skills": [
+        "Содержание пасеки",
+        "сбор меда",
+        "профилактика болезней пчел"
+      ],
+      "level": "Beginner",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/beekeeping/"
+    },
+    {
+      "id": "x125",
+      "track": "Сельское хозяйство и агро",
+      "title": "Aquaculture and Fish Farming",
+      "provider": "edX",
+      "skills": [
+        "Аквакультура",
+        "рыбоводство",
+        "контроль качества воды в прудах"
+      ],
+      "level": "Beginner",
+      "duration": "~5 недель",
+      "url": "https://www.edx.org/learn/agriculture"
+    },
+    {
+      "id": "x126",
+      "track": "Сельское хозяйство и агро",
+      "title": "Post-Harvest Handling and Storage",
+      "provider": "Udemy",
+      "skills": [
+        "Хранение зерна и овощей",
+        "элеваторы",
+        "снижение потерь урожая"
+      ],
+      "level": "Intermediate",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/agriculture/"
+    },
+    {
+      "id": "x127",
+      "track": "Сельское хозяйство и агро",
+      "title": "GIS for Agriculture (QGIS)",
+      "provider": "Udemy",
+      "skills": [
+        "Картирование полей",
+        "анализ рельефа",
+        "работа в QGIS"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/qgis/"
+    },
+    {
+      "id": "x128",
+      "track": "Сельское хозяйство и агро",
+      "title": "Основы агрономии и почвоведения",
+      "provider": "Stepik",
+      "skills": [
+        "Плодородие почвы",
+        "удобрения",
+        "защита растений",
+        "севооборот"
+      ],
+      "level": "Beginner",
+      "duration": "~1 месяц",
+      "url": "https://stepik.org/catalog/search?q=агрономия"
+    },
+    {
+      "id": "x129",
+      "track": "Сельское хозяйство и агро",
+      "title": "Agribusiness Management & Value Chains",
+      "provider": "Coursera",
+      "skills": [
+        "Управление агробизнесом",
+        "экспорт",
+        "контракты",
+        "финансирование"
+      ],
+      "level": "Intermediate",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/search?query=agribusiness"
+    },
+    {
+      "id": "x130",
+      "track": "Сервис и HoReCa",
+      "title": "Hotel Management: Distribution, Revenue and Demand",
+      "provider": "Coursera (ESSEC)",
+      "skills": [
+        "Управление отелем",
+        "доходность (RevPAR)",
+        "бронирование",
+        "каналы продаж"
+      ],
+      "level": "Beginner",
+      "duration": "~18 часов",
+      "url": "https://www.coursera.org/specializations/hotel-management"
+    },
+    {
+      "id": "x131",
+      "track": "Сервис и HoReCa",
+      "title": "Customer Service Fundamentals",
+      "provider": "Coursera (CVS Health)",
+      "skills": [
+        "Стандарты клиентского сервиса",
+        "работа с жалобами",
+        "эмпатия"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/search?query=customer+service"
+    },
+    {
+      "id": "x132",
+      "track": "Сервис и HoReCa",
+      "title": "Successful Negotiation and Conflict Resolution",
+      "provider": "Coursera (Univ. of Michigan)",
+      "skills": [
+        "Урегулирование конфликтов с клиентами",
+        "деловое общение"
+      ],
+      "level": "Beginner",
+      "duration": "~17 часов",
+      "url": "https://www.coursera.org/learn/negotiation-skills"
+    },
+    {
+      "id": "x133",
+      "track": "Сервис и HoReCa",
+      "title": "Culinary Arts & Professional Cooking Basics",
+      "provider": "Udemy",
+      "skills": [
+        "Техники нарезки",
+        "соусы",
+        "термообработка",
+        "подача блюд"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.udemy.com/topic/cooking/"
+    },
+    {
+      "id": "x134",
+      "track": "Сервис и HoReCa",
+      "title": "Food Hygiene and Kitchen Safety",
+      "provider": "Udemy",
+      "skills": [
+        "СанПиН на кухне",
+        "товарное соседство",
+        "личная гигиена повара"
+      ],
+      "level": "Beginner",
+      "duration": "~4 часа",
+      "url": "https://www.udemy.com/topic/food-safety/"
+    },
+    {
+      "id": "x135",
+      "track": "Сервис и HoReCa",
+      "title": "Restaurant Management and Operations",
+      "provider": "Udemy",
+      "skills": [
+        "Управление рестораном",
+        "фудкост",
+        "меню",
+        "работа зала и кухни"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/restaurant-management/"
+    },
+    {
+      "id": "x136",
+      "track": "Сервис и HoReCa",
+      "title": "Barista & Specialty Coffee Skills",
+      "provider": "Udemy",
+      "skills": [
+        "Приготовление эспрессо",
+        "вспенивание молока",
+        "обслуживание гостей"
+      ],
+      "level": "Beginner",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/coffee/"
+    },
+    {
+      "id": "x137",
+      "track": "Сервис и HoReCa",
+      "title": "Baking and Pastry Arts Fundamentals",
+      "provider": "Udemy",
+      "skills": [
+        "Выпечка хлеба",
+        "десерты",
+        "кондитерские кремы",
+        "рецептуры"
+      ],
+      "level": "Beginner",
+      "duration": "~9 часов",
+      "url": "https://www.udemy.com/topic/baking/"
+    },
+    {
+      "id": "x138",
+      "track": "Сервис и HoReCa",
+      "title": "Housekeeping Management in Hospitality",
+      "provider": "Udemy",
+      "skills": [
+        "Стандарты уборки номеров",
+        "химия",
+        "управление горничными"
+      ],
+      "level": "Beginner",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/hospitality/"
+    },
+    {
+      "id": "x139",
+      "track": "Сервис и HoReCa",
+      "title": "Front Desk & Reception Management",
+      "provider": "Udemy",
+      "skills": [
+        "Работа ресепшн",
+        "заселение/выселение",
+        "PMS-системы отеля"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/hospitality/"
+    },
+    {
+      "id": "x140",
+      "track": "Сервис и HoReCa",
+      "title": "Tourism and Travel Industry Management",
+      "provider": "Coursera",
+      "skills": [
+        "Туризм",
+        "организация туров",
+        "бронирование",
+        "сервис для туристов"
+      ],
+      "level": "Beginner",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/search?query=tourism+management"
+    },
+    {
+      "id": "x141",
+      "track": "Сервис и HoReCa",
+      "title": "Event Planning and Management",
+      "provider": "Udemy",
+      "skills": [
+        "Организация мероприятий",
+        "тайминг",
+        "подрядчики",
+        "бюджеты"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/event-planning/"
+    },
+    {
+      "id": "x142",
+      "track": "Сервис и HoReCa",
+      "title": "Call Center & Help Desk Support",
+      "provider": "Coursera",
+      "skills": [
+        "Обработка звонков",
+        "скрипты",
+        "CRM",
+        "KPI колл-центра"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.coursera.org/search?query=call+center"
+    },
+    {
+      "id": "x143",
+      "track": "Сервис и HoReCa",
+      "title": "Retail Operations & Store Management",
+      "provider": "Udemy",
+      "skills": [
+        "Мерчандайзинг",
+        "выкладка",
+        "кассовая дисциплина",
+        "инвентаризация"
+      ],
+      "level": "Beginner",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/retail/"
+    },
+    {
+      "id": "x144",
+      "track": "Сервис и HoReCa",
+      "title": "Visual Merchandising Essentials",
+      "provider": "Udemy",
+      "skills": [
+        "Витринистика",
+        "зонирование магазина",
+        "рост среднего чека"
+      ],
+      "level": "Beginner",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/merchandising/"
+    },
+    {
+      "id": "x145",
+      "track": "Сервис и HoReCa",
+      "title": "B2C & B2B Sales Training",
+      "provider": "Coursera (Salesforce)",
+      "skills": [
+        "Техники продаж",
+        "воронка",
+        "работа с возражениями",
+        "закрытие сделок"
+      ],
+      "level": "Beginner",
+      "duration": "~16 часов",
+      "url": "https://www.coursera.org/specializations/sales-operations"
+    },
+    {
+      "id": "x146",
+      "track": "Сервис и HoReCa",
+      "title": "CRM Management with Salesforce / HubSpot",
+      "provider": "Coursera (HubSpot)",
+      "skills": [
+        "Ведение клиентской базы",
+        "автоматизация воронки продаж"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/search?query=hubspot+crm"
+    },
+    {
+      "id": "x147",
+      "track": "Сервис и HoReCa",
+      "title": "Luxury Hospitality & VIP Service",
+      "provider": "Coursera (ESSEC)",
+      "skills": [
+        "Премиальный сервис",
+        "этикет",
+        "работа с VIP-клиентами"
+      ],
+      "level": "Intermediate",
+      "duration": "~14 часов",
+      "url": "https://www.coursera.org/search?query=luxury+management"
+    },
+    {
+      "id": "x148",
+      "track": "Сервис и HoReCa",
+      "title": "Facility Management & Building Services",
+      "provider": "Udemy",
+      "skills": [
+        "Эксплуатация зданий",
+        "клининг",
+        "охрана",
+        "работа с подрядчиками"
+      ],
+      "level": "Intermediate",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/facility-management/"
+    },
+    {
+      "id": "x149",
+      "track": "Сервис и HoReCa",
+      "title": "Security Guard & Access Control Basics",
+      "provider": "Udemy",
+      "skills": [
+        "Контрольно-пропускной режим",
+        "видеонаблюдение",
+        "реагирование на ЧС"
+      ],
+      "level": "Beginner",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/security/"
+    },
+    {
+      "id": "x150",
+      "track": "Сервис и HoReCa",
+      "title": "Personal Styling & Hair/Beauty Basics",
+      "provider": "Udemy",
+      "skills": [
+        "Основы клиентского сервиса в бьюти-сфере",
+        "гигиена",
+        "консультация"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/beauty/"
+    },
+    {
+      "id": "x151",
+      "track": "Сервис и HoReCa",
+      "title": "Fitness Trainer & Personal Coaching",
+      "provider": "Udemy",
+      "skills": [
+        "Составление программ тренировок",
+        "анатомия",
+        "работа с клиентами"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.udemy.com/topic/fitness/"
+    },
+    {
+      "id": "x152",
+      "track": "Сервис и HoReCa",
+      "title": "Nutrition and Healthy Meal Planning",
+      "provider": "Coursera (Stanford)",
+      "skills": [
+        "Основы питания",
+        "диетология",
+        "баланс БЖУ",
+        "планирование меню"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/learn/child-nutrition"
+    },
+    {
+      "id": "x153",
+      "track": "Сервис и HoReCa",
+      "title": "Основы клиентского сервиса и продаж",
+      "provider": "Stepik",
+      "skills": [
+        "Скрипты продаж",
+        "работа с возражениями",
+        "деловое общение"
+      ],
+      "level": "Beginner",
+      "duration": "~2 недели",
+      "url": "https://stepik.org/catalog/search?q=клиентский+сервис"
+    },
+    {
+      "id": "x154",
+      "track": "Сервис и HoReCa",
+      "title": "Деловой этикет и коммуникация в сервисе",
+      "provider": "Stepik",
+      "skills": [
+        "Телефонный этикет",
+        "переписка",
+        "предотвращение конфликтов"
+      ],
+      "level": "Beginner",
+      "duration": "~2 недели",
+      "url": "https://stepik.org/catalog/search?q=деловой+этикет"
+    },
+    {
+      "id": "x155",
+      "track": "Логистика и транспорт",
+      "title": "Supply Chain Logistics",
+      "provider": "Coursera (Rutgers)",
+      "skills": [
+        "Перевозки",
+        "складирование",
+        "маршрутизация",
+        "снижение затрат"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.coursera.org/learn/supply-chain-logistics"
+    },
+    {
+      "id": "x156",
+      "track": "Логистика и транспорт",
+      "title": "Supply Chain Operations",
+      "provider": "Coursera (Rutgers)",
+      "skills": [
+        "Бережливый склад",
+        "KPI логистики",
+        "оптимизация процессов"
+      ],
+      "level": "Beginner",
+      "duration": "~9 часов",
+      "url": "https://www.coursera.org/learn/supply-chain-operations"
+    },
+    {
+      "id": "x157",
+      "track": "Логистика и транспорт",
+      "title": "Warehouse Management & Inventory Control",
+      "provider": "Udemy",
+      "skills": [
+        "Приемка",
+        "адресное хранение",
+        "WMS",
+        "инвентаризация"
+      ],
+      "level": "Beginner",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/warehouse-management/"
+    },
+    {
+      "id": "x158",
+      "track": "Логистика и транспорт",
+      "title": "Procurement & Vendor Management",
+      "provider": "Coursera",
+      "skills": [
+        "Закупки",
+        "тендеры",
+        "оценка поставщиков",
+        "управление контрактами"
+      ],
+      "level": "Intermediate",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/search?query=procurement"
+    },
+    {
+      "id": "x159",
+      "track": "Логистика и транспорт",
+      "title": "International Freight Forwarding & Customs",
+      "provider": "Udemy",
+      "skills": [
+        "ВЭД",
+        "Инкотермс 2020",
+        "таможенное оформление",
+        "контейнеры"
+      ],
+      "level": "Intermediate",
+      "duration": "~9 часов",
+      "url": "https://www.udemy.com/topic/import-export/"
+    },
+    {
+      "id": "x160",
+      "track": "Логистика и транспорт",
+      "title": "Fleet Management & Transportation Safety",
+      "provider": "Udemy",
+      "skills": [
+        "Управление автопарком",
+        "ГСМ",
+        "путевые листы",
+        "безопасность ДТП"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/logistics/"
+    },
+    {
+      "id": "x161",
+      "track": "Логистика и транспорт",
+      "title": "Cold Chain Logistics",
+      "provider": "Udemy",
+      "skills": [
+        "Холодовая цепь для продуктов и фармы",
+        "контроль температуры"
+      ],
+      "level": "Intermediate",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/supply-chain/"
+    },
+    {
+      "id": "x162",
+      "track": "Логистика и транспорт",
+      "title": "Forklift Safety & Warehouse Operations",
+      "provider": "Udemy",
+      "skills": [
+        "Безопасность работы на погрузчике",
+        "строповка",
+        "паллетирование"
+      ],
+      "level": "Beginner",
+      "duration": "~4 часа",
+      "url": "https://www.udemy.com/topic/warehouse-management/"
+    },
+    {
+      "id": "x163",
+      "track": "Логистика и транспорт",
+      "title": "Maritime Logistics & Port Operations",
+      "provider": "edX",
+      "skills": [
+        "Портовая логистика",
+        "обработка грузов",
+        "судоходство"
+      ],
+      "level": "Intermediate",
+      "duration": "~5 недель",
+      "url": "https://www.edx.org/learn/supply-chain-management"
+    },
+    {
+      "id": "x164",
+      "track": "Логистика и транспорт",
+      "title": "Railway Operations & Safety Basics",
+      "provider": "Udemy",
+      "skills": [
+        "Основы ж/д перевозок",
+        "диспетчеризация",
+        "безопасность движения"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/logistics/"
+    },
+    {
+      "id": "x165",
+      "track": "Логистика и транспорт",
+      "title": "SAP S/4HANA Materials Management (MM)",
+      "provider": "Udemy",
+      "skills": [
+        "Учет материалов",
+        "заказы на закупку",
+        "склад в SAP"
+      ],
+      "level": "Intermediate",
+      "duration": "~10 часов",
+      "url": "https://www.udemy.com/topic/sap-mm/"
+    },
+    {
+      "id": "x166",
+      "track": "Логистика и транспорт",
+      "title": "1С:Управление торговлей и складом (основы)",
+      "provider": "Stepik",
+      "skills": [
+        "Номенклатура",
+        "приход/расход",
+        "остатки",
+        "отчеты в 1С"
+      ],
+      "level": "Beginner",
+      "duration": "~3 недели",
+      "url": "https://stepik.org/catalog/search?q=1С+склад"
+    },
+    {
+      "id": "x167",
+      "track": "Логистика и транспорт",
+      "title": "Основы транспортной логистики",
+      "provider": "Stepik",
+      "skills": [
+        "Выбор транспорта",
+        "расчет тарифов",
+        "маршруты доставки"
+      ],
+      "level": "Beginner",
+      "duration": "~2 недели",
+      "url": "https://stepik.org/catalog/search?q=логистика"
+    },
+    {
+      "id": "x168",
+      "track": "Логистика и транспорт",
+      "title": "E-Commerce Fulfillment & Last-Mile Delivery",
+      "provider": "Udemy",
+      "skills": [
+        "Фулфилмент",
+        "курьерская доставка",
+        "обработка возвратов"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/logistics/"
+    },
+    {
+      "id": "x169",
+      "track": "Логистика и транспорт",
+      "title": "Demand Forecasting & Planning",
+      "provider": "Coursera (Rutgers)",
+      "skills": [
+        "Прогнозирование спроса",
+        "страховой запас",
+        "Excel-модели"
+      ],
+      "level": "Intermediate",
+      "duration": "~10 часов",
+      "url": "https://www.coursera.org/learn/supply-chain-planning"
+    },
+    {
+      "id": "x170",
+      "track": "Медицина и образование",
+      "title": "Vital Signs: Understanding What the Body Is Telling Us",
+      "provider": "Coursera (UPenn)",
+      "skills": [
+        "Измерение давления",
+        "пульса",
+        "температуры",
+        "дыхания",
+        "первичный осмотр"
+      ],
+      "level": "Beginner",
+      "duration": "~11 часов",
+      "url": "https://www.coursera.org/learn/vital-signs"
+    },
+    {
+      "id": "x171",
+      "track": "Медицина и образование",
+      "title": "First Aid & Psychological First Aid",
+      "provider": "Coursera (Johns Hopkins)",
+      "skills": [
+        "Психологическая первая помощь в кризисных ситуациях",
+        "эмпатия"
+      ],
+      "level": "Beginner",
+      "duration": "~7 часов",
+      "url": "https://www.coursera.org/learn/psychological-first-aid"
+    },
+    {
+      "id": "x172",
+      "track": "Медицина и образование",
+      "title": "Infection Prevention in Nursing Homes / Hospitals",
+      "provider": "Coursera (UNC)",
+      "skills": [
+        "Асептика",
+        "антисептика",
+        "профилактика инфекций",
+        "дезинфекция"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.coursera.org/search?query=infection+prevention"
+    },
+    {
+      "id": "x173",
+      "track": "Медицина и образование",
+      "title": "Anatomy: Human Neuroanatomy & Musculoskeletal",
+      "provider": "Coursera (Univ. of Michigan)",
+      "skills": [
+        "Основы анатомии человека",
+        "опорно-двигательная и нервная системы"
+      ],
+      "level": "Beginner",
+      "duration": "~16 часов",
+      "url": "https://www.coursera.org/specializations/anatomy"
+    },
+    {
+      "id": "x174",
+      "track": "Медицина и образование",
+      "title": "Caregiving & Elderly Care Essentials",
+      "provider": "Udemy",
+      "skills": [
+        "Уход за пожилыми и маломобильными пациентами",
+        "гигиена"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/caregiving/"
+    },
+    {
+      "id": "x175",
+      "track": "Медицина и образование",
+      "title": "Medical Terminology for Healthcare",
+      "provider": "Coursera (Rice Univ.)",
+      "skills": [
+        "Медицинская терминология",
+        "ведение карт пациентов"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/specializations/medical-terminology"
+    },
+    {
+      "id": "x176",
+      "track": "Медицина и образование",
+      "title": "Pharmacy Technician Fundamentals",
+      "provider": "Udemy",
+      "skills": [
+        "Основы фармации",
+        "рецептура",
+        "хранение лекарств",
+        "консультация"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/pharmacy/"
+    },
+    {
+      "id": "x177",
+      "track": "Медицина и образование",
+      "title": "Foundations of Teaching for Learning",
+      "provider": "Coursera",
+      "skills": [
+        "Методика преподавания",
+        "планирование уроков",
+        "оценивание"
+      ],
+      "level": "Beginner",
+      "duration": "~14 часов",
+      "url": "https://www.coursera.org/specializations/foundations-of-teaching-for-learning"
+    },
+    {
+      "id": "x178",
+      "track": "Медицина и образование",
+      "title": "Early Childhood Development & Preschool Teaching",
+      "provider": "Coursera",
+      "skills": [
+        "Дошкольная педагогика",
+        "игровые методики",
+        "присмотр за детьми"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/search?query=early+childhood+education"
+    },
+    {
+      "id": "x179",
+      "track": "Медицина и образование",
+      "title": "Child Psychology and Classroom Management",
+      "provider": "Udemy",
+      "skills": [
+        "Возрастная психология",
+        "дисциплина в классе",
+        "мотивация учеников"
+      ],
+      "level": "Beginner",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/teaching/"
+    },
+    {
+      "id": "x180",
+      "track": "Медицина и образование",
+      "title": "Special Education Needs (Инклюзивное образование)",
+      "provider": "Udemy",
+      "skills": [
+        "Работа с детьми с ООП",
+        "адаптация учебных программ"
+      ],
+      "level": "Intermediate",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/special-education/"
+    },
+    {
+      "id": "x181",
+      "track": "Медицина и образование",
+      "title": "Digital Tools for Teachers (EdTech)",
+      "provider": "Coursera",
+      "skills": [
+        "Онлайн-уроки",
+        "интерактивные тесты",
+        "Google Classroom",
+        "Kahoot"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.coursera.org/search?query=educational+technology"
+    },
+    {
+      "id": "x182",
+      "track": "Медицина и образование",
+      "title": "Первая помощь: базовый курс",
+      "provider": "Stepik",
+      "skills": [
+        "Алгоритмы помощи при травмах",
+        "ожогах",
+        "кровотечениях",
+        "СЛР"
+      ],
+      "level": "Beginner",
+      "duration": "~2 недели",
+      "url": "https://stepik.org/catalog/search?q=первая+помощь"
+    },
+    {
+      "id": "x183",
+      "track": "Медицина и образование",
+      "title": "Педагогический дизайн и создание курсов",
+      "provider": "Stepik",
+      "skills": [
+        "Проектирование программ",
+        "сценарии уроков",
+        "оценка результатов"
+      ],
+      "level": "Beginner",
+      "duration": "~3 недели",
+      "url": "https://stepik.org/catalog/search?q=педагогический+дизайн"
+    },
+    {
+      "id": "x184",
+      "track": "Медицина и образование",
+      "title": "Social Work Practice & Case Management",
+      "provider": "Coursera (Univ. of Michigan)",
+      "skills": [
+        "Социальная работа",
+        "сопровождение семей",
+        "права граждан"
+      ],
+      "level": "Beginner",
+      "duration": "~14 часов",
+      "url": "https://www.coursera.org/search?query=social+work"
+    },
+    {
+      "id": "x185",
+      "track": "Строительство и рабочие",
+      "title": "Construction Management Specialization",
+      "provider": "Coursera (Columbia Univ.)",
+      "skills": [
+        "Управление стройкой",
+        "сметы",
+        "графики",
+        "финансирование",
+        "безопасность"
+      ],
+      "level": "Beginner",
+      "duration": "~4 мес.",
+      "url": "https://www.coursera.org/specializations/construction-management"
+    },
+    {
+      "id": "x186",
+      "track": "Строительство и рабочие",
+      "title": "BIM Fundamentals for Engineers",
+      "provider": "Coursera (NTU)",
+      "skills": [
+        "Информационное моделирование зданий (BIM)",
+        "координация проектов"
+      ],
+      "level": "Intermediate",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/learn/bim-fundamentals"
+    },
+    {
+      "id": "x187",
+      "track": "Строительство и рабочие",
+      "title": "Revit Architecture for Beginners",
+      "provider": "Udemy",
+      "skills": [
+        "3D-моделирование зданий",
+        "чертежи",
+        "спецификации в Autodesk Revit"
+      ],
+      "level": "Beginner",
+      "duration": "~10 часов",
+      "url": "https://www.udemy.com/topic/revit/"
+    },
+    {
+      "id": "x188",
+      "track": "Строительство и рабочие",
+      "title": "Blueprint Reading (Чтение строительных чертежей)",
+      "provider": "Udemy",
+      "skills": [
+        "Планы",
+        "разрезы",
+        "узлы",
+        "архитектурные и конструктивные чертежи"
+      ],
+      "level": "Beginner",
+      "duration": "~5 часов",
+      "url": "https://www.udemy.com/topic/construction/"
+    },
+    {
+      "id": "x189",
+      "track": "Строительство и рабочие",
+      "title": "Electrical Wiring & Residential Circuits",
+      "provider": "Udemy",
+      "skills": [
+        "Электромонтаж",
+        "щитки",
+        "заземление",
+        "защита сетей",
+        "чтение схем"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/electrical-engineering/"
+    },
+    {
+      "id": "x190",
+      "track": "Строительство и рабочие",
+      "title": "Plumbing & Pipefitting Basics",
+      "provider": "Udemy",
+      "skills": [
+        "Сантехнические работы",
+        "монтаж труб",
+        "арматура",
+        "отопление"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/plumbing/"
+    },
+    {
+      "id": "x191",
+      "track": "Строительство и рабочие",
+      "title": "HVAC Systems & Air Conditioning Maintenance",
+      "provider": "Udemy",
+      "skills": [
+        "Вентиляция",
+        "кондиционирование",
+        "тепловые насосы",
+        "сервис"
+      ],
+      "level": "Beginner",
+      "duration": "~8 часов",
+      "url": "https://www.udemy.com/topic/hvac/"
+    },
+    {
+      "id": "x192",
+      "track": "Строительство и рабочие",
+      "title": "Welding Fundamentals (MIG/TIG/Stick)",
+      "provider": "Udemy",
+      "skills": [
+        "Технологии сварки",
+        "подготовка металла",
+        "дефекты швов",
+        "ОТиТБ"
+      ],
+      "level": "Beginner",
+      "duration": "~7 часов",
+      "url": "https://www.udemy.com/topic/welding/"
+    },
+    {
+      "id": "x193",
+      "track": "Строительство и рабочие",
+      "title": "Automotive Maintenance & Repair Basics",
+      "provider": "Udemy",
+      "skills": [
+        "Диагностика авто",
+        "двигатель",
+        "тормоза",
+        "электрика",
+        "ТО"
+      ],
+      "level": "Beginner",
+      "duration": "~9 часов",
+      "url": "https://www.udemy.com/topic/auto-mechanics/"
+    },
+    {
+      "id": "x194",
+      "track": "Строительство и рабочие",
+      "title": "Woodworking & Carpentry Fundamentals",
+      "provider": "Udemy",
+      "skills": [
+        "Столярное дело",
+        "работа с деревом",
+        "инструмент",
+        "сборки"
+      ],
+      "level": "Beginner",
+      "duration": "~6 часов",
+      "url": "https://www.udemy.com/topic/woodworking/"
+    },
+    {
+      "id": "x195",
+      "track": "Финансы, бухучет и HR",
+      "title": "Intuit Academy Bookkeeping Professional Certificate",
+      "provider": "Coursera (Intuit)",
+      "skills": [
+        "Бухгалтерский учет",
+        "двойная запись",
+        "сверки",
+        "баланс",
+        "отчеты"
+      ],
+      "level": "Beginner",
+      "duration": "~2–3 мес.",
+      "url": "https://www.coursera.org/professional-certificates/intuit-bookkeeping"
+    },
+    {
+      "id": "x196",
+      "track": "Финансы, бухучет и HR",
+      "title": "Introduction to Financial Accounting",
+      "provider": "Coursera (Wharton)",
+      "skills": [
+        "Финансовая отчетность",
+        "P&L",
+        "баланс",
+        "движение денежных средств"
+      ],
+      "level": "Beginner",
+      "duration": "~13 часов",
+      "url": "https://www.coursera.org/learn/wharton-accounting"
+    },
+    {
+      "id": "x197",
+      "track": "Финансы, бухучет и HR",
+      "title": "Human Resource Management: HR for People Managers",
+      "provider": "Coursera (Univ. of Minnesota)",
+      "skills": [
+        "Подбор персонала",
+        "мотивация",
+        "оценка KPI",
+        "адаптация"
+      ],
+      "level": "Beginner",
+      "duration": "~2–3 мес.",
+      "url": "https://www.coursera.org/specializations/human-resource-management"
+    },
+    {
+      "id": "x198",
+      "track": "Финансы, бухучет и HR",
+      "title": "Recruiting, Hiring, and Onboarding Employees",
+      "provider": "Coursera (Univ. of Minnesota)",
+      "skills": [
+        "Интервью",
+        "воронка найма",
+        "офферы",
+        "онбординг"
+      ],
+      "level": "Beginner",
+      "duration": "~16 часов",
+      "url": "https://www.coursera.org/learn/recruiting-hiring-onboarding-employees"
+    },
+    {
+      "id": "x199",
+      "track": "Финансы, бухучет и HR",
+      "title": "1С:Бухгалтерия для начинающих",
+      "provider": "Stepik",
+      "skills": [
+        "Проводки",
+        "первичка",
+        "налоги",
+        "зарплата",
+        "закрытие месяца"
+      ],
+      "level": "Beginner",
+      "duration": "~1 месяц",
+      "url": "https://stepik.org/catalog/search?q=1С+бухгалтерия"
+    },
+    {
+      "id": "x200",
+      "track": "Финансы, бухучет и HR",
+      "title": "Основы финансовой грамотности и бюджета",
+      "provider": "Stepik",
+      "skills": [
+        "Личный и корпоративный бюджет",
+        "налоги",
+        "кредиты",
+        "учет"
+      ],
+      "level": "Beginner",
+      "duration": "~2 недели",
+      "url": "https://stepik.org/catalog/search?q=финансовая+грамотность"
+    },
+    {
+      "id": "x201",
+      "track": "Финансы, бухучет и HR",
+      "title": "Legal Foundations & Contract Law Basics",
+      "provider": "Coursera (Yale)",
+      "skills": [
+        "Договорное право",
+        "риски",
+        "проверка контрактов",
+        "споры"
+      ],
+      "level": "Beginner",
+      "duration": "~15 часов",
+      "url": "https://www.coursera.org/search?query=contract+law"
+    },
+    {
+      "id": "x202",
+      "track": "Финансы, бухучет и HR",
+      "title": "Business Analysis & Process Management",
+      "provider": "Coursera (Project Network)",
+      "skills": [
+        "Моделирование бизнес-процессов (BPMN)",
+        "сбор требований"
+      ],
+      "level": "Beginner",
+      "duration": "~4 часа",
+      "url": "https://www.coursera.org/projects/business-analysis-process-management"
+    },
+    {
+      "id": "x203",
+      "track": "Финансы, бухучет и HR",
+      "title": "Digital Marketing Fundamentals",
+      "provider": "Coursera (Google)",
+      "skills": [
+        "SMM",
+        "контент",
+        "SEO",
+        "аналитика",
+        "реклама для малого бизнеса"
+      ],
+      "level": "Beginner",
+      "duration": "~20 часов",
+      "url": "https://www.coursera.org/professional-certificates/google-digital-marketing-ecommerce"
+    },
+    {
+      "id": "x204",
+      "track": "Финансы, бухучет и HR",
+      "title": "Graphic Design & Canva for Business",
+      "provider": "Coursera",
+      "skills": [
+        "Дизайн презентаций",
+        "соцсетей",
+        "постеров",
+        "брендинг"
+      ],
+      "level": "Beginner",
+      "duration": "~12 часов",
+      "url": "https://www.coursera.org/search?query=graphic+design"
+    }
+  ]
+}
