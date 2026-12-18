@@ -49,8 +49,8 @@ const TEXT_SIZES = ["normal", "large", "xlarge"] as const;
 const PORTAL_AREAS = ["college", "company", "login", "register"] as const;
 
 /** `null` means "show the landing page": the hash is empty or a page anchor.
- *  `#/workflow-<n>` is the guided eight-step flow; it is a route rather than a
- *  screen id so the step survives a reload and can be linked to. */
+ *  `#/workflow-<n>` and the college workflow alias are the guided eight-step
+ *  flow; they are routes rather than screen ids so the step survives reloads. */
 type Route = { screen: ScreenId; step?: number } | null;
 
 function useHashRoute(): [Route, (id: ScreenId) => void] {
@@ -62,11 +62,7 @@ function useHashRoute(): [Route, (id: ScreenId) => void] {
       window.location.hash = "#/workflow-1";
       return null;
     }
-    if (path === "vacancies") {
-      window.location.hash = "#/college/insights";
-      return null;
-    }
-    const wf = /^workflow-(\d+)$/.exec(path);
+    const wf = /^(?:college\/)?workflow-(\d+)$/.exec(path);
     if (wf) {
       const step = Math.min(STEP_COUNT, Math.max(1, Number(wf[1])));
       return { screen: "workflow", step };
@@ -143,7 +139,11 @@ export default function App() {
 
   if (!ready) return <Loading />;
 
-  if (PORTAL_AREAS.some((a) => portalRoute.startsWith(`#/${a}`))) {
+  const isGuidedCollegeWorkflow = /^#\/college\/workflow-\d+$/.test(portalRoute);
+  if (
+    PORTAL_AREAS.some((a) => portalRoute.startsWith(`#/${a}`)) &&
+    !isGuidedCollegeWorkflow
+  ) {
     return (
       <Portal
         route={portalRoute.slice(1)}

@@ -168,7 +168,7 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
   const source = STEP_SOURCE[step];
 
   return (
-    <div className="-mx-4 flex flex-col lg:-my-6 lg:min-h-[78vh] lg:flex-row">
+    <div className="-mx-4 flex flex-col md:-my-6 md:min-h-[78vh] md:flex-row">
       <WorkflowSidebar step={step} done={done} />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -261,7 +261,7 @@ function IconLock() {
 function WorkflowSidebar({ step, done }: { step: number; done: boolean[] }) {
   const { t } = useI18n();
   return (
-    <aside className="shrink-0 border-b border-line bg-white lg:sticky lg:top-0 lg:w-80 lg:self-start lg:border-b-0 lg:border-r">
+    <aside className="shrink-0 border-b border-line bg-white md:sticky md:top-0 md:w-80 md:self-start md:border-b-0 md:border-r">
       <div className="flex flex-col gap-6 p-6">
         <p className="text-sm font-bold leading-none text-ink">
           {t("workflow.title", "Curriculum update flow")}
@@ -344,7 +344,7 @@ function CourseStrip({ step, dashboard }: { step: number; dashboard: Dashboard |
         </span>
       </p>
 
-      <div className="flex shrink-0 flex-wrap items-center gap-2">
+      <div className="flex min-w-0 flex-wrap items-center gap-2">
         {ai && (
           <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-soft">
             <span>
@@ -354,7 +354,7 @@ function CourseStrip({ step, dashboard }: { step: number; dashboard: Dashboard |
             <span className="tabular-nums">
               {t("ai.cached", "Recorded answers")}: {ai.cached_tasks.length}
             </span>
-            <span className="ml-1 rounded border border-line bg-white px-2 py-0.5 text-[11px] font-semibold text-ink">
+            <span className="ml-1 max-w-full rounded border border-line bg-white px-2 py-0.5 text-[11px] font-semibold text-ink">
               {ai.api_key_configured
                 ? t("ai.key_set", "Model available")
                 : t("ai.key_missing", "No model key — recorded answers only")}
