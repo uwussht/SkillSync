@@ -222,6 +222,22 @@ cd backend
 git add app/ai/cache && git commit -m "record AI answers for the demo"
 ```
 
+`record_demo.py` records what the pipelines ask when they run on the fixtures. The
+screens do not go through the fixtures: steps 4–6 read the seeded database, and the
+facts that come out of it differ — a different employer count, a different module
+title, a different quote order. The cache key is the hash of those facts, so a
+fixture recording never replays on screen. Record the screens' own calls too:
+
+```bash
+cd backend
+DEMO_MODE=false ../.venv/bin/python scripts/record_demo_app.py
+```
+
+It walks the database through the same services the API calls — `services/explain.py`
+for the "Why?" wording on steps 4 and 5, `services/ai_assist.py` for "Ask AI" on
+step 6 — so every answer lands under the key the UI looks up. Commit
+`backend/app/ai/cache/` afterwards, the same as above.
+
 It is idempotent — an answer already cached is skipped unless you pass `--force` — and
 it counts **answers actually written to the cache**, not calls that returned without an
 error, so its summary cannot disagree with `cli demo --check`. The target is 33, not 35:
