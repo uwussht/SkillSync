@@ -18,23 +18,40 @@ sitting in the syllabus vocabulary as if a programme could teach it for years.
 """
 from __future__ import annotations
 
-from app.ai.normalize.skills import get_registry
+from app.ai.normalize.skills import get_registry, get_specialty_registries
 
 
 def load_skills() -> list[dict]:
-    """The dictionary in the shape `app/seed/loader.py` stores."""
-    registry = get_registry()
-    return [
-        {
-            "key": key,
-            "name_en": skill.label.get("en", key),
-            "name_ru": skill.label.get("ru", key),
-            "name_kk": skill.label.get("kk", key),
-            "category": skill.category,
-            "aliases": list(skill.aliases),
-        }
-        for key, skill in sorted(registry.skills.items())
-    ]
+    """Every specialty's dictionary, in the shape `app/seed/loader.py` stores.
+
+    The Skill table is one catalog for the whole college, so it holds the
+    vocabulary of every specialty taught. That is not the same as merging the
+    dictionaries: each one keeps its own alias index for *matching* (see
+    `get_specialty_registries`), and a skill nobody's adverts ask for is simply
+    never in demand, so carrying it here costs nothing.
+
+    The deployment's own specialty is listed first, so a key defined twice keeps
+    the primary dictionary's wording.
+    """
+    rows: list[dict] = []
+    seen: set[str] = set()
+    primary = get_registry()
+    others = [r for code, r in sorted(get_specialty_registries().items())
+              if code != primary.specialty]
+    for registry in (primary, *others):
+        for key, skill in sorted(registry.skills.items()):
+            if key in seen:
+                continue
+            seen.add(key)
+            rows.append({
+                "key": key,
+                "name_en": skill.label.get("en", key),
+                "name_ru": skill.label.get("ru", key),
+                "name_kk": skill.label.get("kk", key),
+                "category": skill.category,
+                "aliases": list(skill.aliases),
+            })
+    return rows
 
 
 SKILLS: list[dict] = load_skills()

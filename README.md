@@ -121,6 +121,29 @@ reports `demand_is_other_specialty`, and the screen says the vacancies are for
 a different trade rather than letting the score read as a verdict on the
 programme.
 
+### One set of adverts per specialty
+
+Vacancies carry the specialty they were collected for, and the analysis reads
+only its own — a web developer's SQL is not evidence for an automation
+syllabus. An advert with **no** specialty counts for every programme, so
+nothing a methodist imported disappears for want of a label.
+
+| File | Specialty | Adverts |
+| --- | --- | --- |
+| `data/demo/vacancies.sample.json` | Автоматизация технологических процессов | 25 |
+| `data/demo/vacancies.informatics.json` | Информатика | 16 |
+
+The Informatics set is Atyrau employers asking for what the ТУП teaches: web
+development, SQL and databases, networks, information security, mobile apps,
+3D/VR, digitalisation. Four skills clear the "≥ 3 unique employers" bar
+(`sql`, `information_security`, `relational_databases`, `computer_networks`);
+the rest sit below it on purpose, so the threshold is visible. Two duplicates
+and two irrelevant postings are in there as well — detected, not declared.
+
+Note `atr-3003` (Backend-разработчик Java) is marked irrelevant in the
+automation set and would be relevant in this one. That is precisely why an
+advert carries a specialty.
+
 ## Untrusted input
 
 Text in uploaded files is data, never instructions: the rule-based parsers never

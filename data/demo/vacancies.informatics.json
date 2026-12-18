@@ -1,0 +1,636 @@
+{
+  "note": "SAMPLE DATA for the Informatics specialty, in the same shape as vacancies.sample.json and read by the same loader. `lines` plus `skills` are the labelled ground truth: each label points at the line it was read from, so every quote stands word for word in the advert. Dates are relative (`days_ago`). Contains deliberate duplicates and irrelevant postings - both are detected, not declared. Note atr-3003 in the automation file (Backend-разработчик Java) is irrelevant THERE and would be relevant here: that is the whole reason vacancies carry a specialty.",
+  "label": "sample data",
+  "specialty": "Informatics",
+  "specialty_code": "informatics",
+  "region": "Атырау",
+  "vacancies": [
+    {
+      "id": "inf-1001",
+      "title": "Веб-разработчик",
+      "employer": "ТОО «Caspian Digital»",
+      "region": "Атырау",
+      "days_ago": 12,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1001",
+      "experience": "от 1 года",
+      "required_level": "middle",
+      "tools": [
+        "VS Code",
+        "Git"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Веб-разработчик в студию, г. Атырау, полный день.",
+        "Требуется уверенная вёрстка: HTML, CSS, каскадные таблицы стилей.",
+        "Опыт работы с базами данных и написания SQL-запросов на выборку.",
+        "Плюсом будет внедрение мультимедиа на веб страницу (видео, галереи)."
+      ],
+      "skills": [
+        [
+          "web_development",
+          "middle",
+          1
+        ],
+        [
+          "sql",
+          "beginner",
+          2
+        ],
+        [
+          "web_multimedia",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1002",
+      "title": "Администратор баз данных",
+      "employer": "АО «Атырау Мұнай Өңдеу»",
+      "region": "Атырау",
+      "days_ago": 20,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1002",
+      "experience": "от 2 лет",
+      "required_level": "middle",
+      "tools": [
+        "PostgreSQL",
+        "MS SQL Server"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Администратор баз данных в ИТ-отдел завода, г. Атырау.",
+        "Проектирование и сопровождение реляционных баз данных предприятия.",
+        "Структурированные запросы: запросы на выборку средствами SQL, отчёты.",
+        "Резервное копирование и меры безопасности данных пользователя."
+      ],
+      "skills": [
+        [
+          "relational_databases",
+          "middle",
+          1
+        ],
+        [
+          "sql",
+          "middle",
+          2
+        ],
+        [
+          "information_security",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1003",
+      "title": "Системный администратор",
+      "employer": "ТОО «Атырау Телеком»",
+      "region": "Атырау",
+      "days_ago": 8,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1003",
+      "experience": "от 1 года",
+      "required_level": "middle",
+      "tools": [
+        "MikroTik",
+        "Windows Server"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Системный администратор, г. Атырау, график 5/2.",
+        "Обслуживание компьютерных сетей: узлы, маршрутизаторы, коммутаторы.",
+        "Настройка IP-адресов и DNS, поддержка частных виртуальных сетей.",
+        "Понимание виртуальных машин и работы операционных систем."
+      ],
+      "skills": [
+        [
+          "computer_networks",
+          "middle",
+          1
+        ],
+        [
+          "computer_networks",
+          "middle",
+          2
+        ],
+        [
+          "system_software",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1004",
+      "title": "Специалист по информационной безопасности",
+      "employer": "АО «Атырау Банк Сервис»",
+      "region": "Атырау",
+      "days_ago": 15,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1004",
+      "experience": "от 2 лет",
+      "required_level": "senior",
+      "tools": [],
+      "certificates": [
+        "Внутренний допуск к банковским системам"
+      ],
+      "relevant": true,
+      "lines": [
+        "Специалист по информационной безопасности, г. Атырау.",
+        "Информационная безопасность: конфиденциальность, целостность и доступность данных.",
+        "Шифрование данных, аутентификация, в том числе биометрическая аутентификация.",
+        "Контроль доступа к компьютерным сетям филиалов."
+      ],
+      "skills": [
+        [
+          "information_security",
+          "senior",
+          1
+        ],
+        [
+          "information_security",
+          "senior",
+          2
+        ],
+        [
+          "computer_networks",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1005",
+      "title": "Разработчик мобильных приложений",
+      "employer": "ТОО «Болашақ Софт»",
+      "region": "Атырау",
+      "days_ago": 25,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1005",
+      "experience": "от 1 года",
+      "required_level": "middle",
+      "tools": [
+        "Android Studio",
+        "Kotlin"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Разработчик мобильных приложений, г. Атырау, гибридный формат.",
+        "Разработка и установка мобильного приложения для клиентов компании.",
+        "Проектирование интерфейса мобильных приложений под Android.",
+        "Код пишется на языке программирования Kotlin; алгоритмы и структуры данных обязательны."
+      ],
+      "skills": [
+        [
+          "mobile_development",
+          "middle",
+          1
+        ],
+        [
+          "mobile_development",
+          "middle",
+          2
+        ],
+        [
+          "algorithms_programming",
+          "middle",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1006",
+      "title": "Веб-программист",
+      "employer": "ТОО «Нұр Технологии»",
+      "region": "Атырау",
+      "days_ago": 30,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1006",
+      "experience": "без опыта",
+      "required_level": "beginner",
+      "tools": [
+        "PHP",
+        "MySQL"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Веб-программист (junior), г. Атырау, обучение на месте.",
+        "Разработка web-страниц: HTML-теги, CSS, использование скриптов.",
+        "Связь web-страницы с базой данных, простые SQL-запросы.",
+        "Готовность разбираться в алгоритмах и писать пользовательские функции."
+      ],
+      "skills": [
+        [
+          "web_development",
+          "beginner",
+          1
+        ],
+        [
+          "web_database_link",
+          "beginner",
+          2
+        ],
+        [
+          "sql",
+          "beginner",
+          2
+        ],
+        [
+          "functions_procedures",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1007",
+      "title": "Ақпараттық жүйелер маманы",
+      "employer": "ТОО «Атырау IT Сервис»",
+      "region": "Атырау",
+      "days_ago": 18,
+      "language": "kk",
+      "source_url": "https://example.kz/vacancy/inf-1007",
+      "experience": "1 жылдан бастап",
+      "required_level": "middle",
+      "tools": [],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Ақпараттық жүйелер маманы, Атырау қаласы.",
+        "Дерекқор құру және сүйемелдеу, SQL сұраныстарын жазу.",
+        "Компьютерлік желілер мен жабдықтарға қызмет көрсету.",
+        "Ақпараттық қауіпсіздік талаптарын сақтау."
+      ],
+      "skills": [
+        [
+          "sql",
+          "middle",
+          1
+        ],
+        [
+          "computer_networks",
+          "middle",
+          2
+        ],
+        [
+          "information_security",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1008",
+      "title": "Специалист технической поддержки",
+      "employer": "ТОО «Атырау IT Сервис»",
+      "region": "Атырау",
+      "days_ago": 6,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1008",
+      "experience": "без опыта",
+      "required_level": "beginner",
+      "tools": [],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Специалист технической поддержки, г. Атырау, сменный график.",
+        "Знание аппаратного обеспечения: характеристики мобильных устройств, сборка ПК.",
+        "Установка программного обеспечения, работа с виртуальными машинами.",
+        "Консультации пользователей по мерам безопасности при работе в сети."
+      ],
+      "skills": [
+        [
+          "computer_hardware",
+          "beginner",
+          1
+        ],
+        [
+          "system_software",
+          "beginner",
+          2
+        ],
+        [
+          "information_security",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1009",
+      "title": "Преподаватель информатики (колледж)",
+      "employer": "ГУ «Отдел образования города Атырау»",
+      "region": "Атырау",
+      "days_ago": 35,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1009",
+      "experience": "от 1 года",
+      "required_level": "middle",
+      "tools": [],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Преподаватель информатики в колледж, г. Атырау.",
+        "Темы: системы счисления, логические основы компьютера, кодирование информации.",
+        "Ведение практикума по алгоритмам и программированию на Python.",
+        "Знакомство студентов с принципами машинного обучения и нейронных сетей."
+      ],
+      "skills": [
+        [
+          "number_systems",
+          "middle",
+          1
+        ],
+        [
+          "boolean_logic",
+          "middle",
+          1
+        ],
+        [
+          "information_coding",
+          "middle",
+          1
+        ],
+        [
+          "algorithms_programming",
+          "middle",
+          2
+        ],
+        [
+          "machine_learning",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1010",
+      "title": "Junior-разработчик",
+      "employer": "ТОО «Болашақ Софт»",
+      "region": "Атырау",
+      "days_ago": 40,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1010",
+      "experience": "без опыта",
+      "required_level": "beginner",
+      "tools": [
+        "Python",
+        "Git"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Junior-разработчик в продуктовую команду, г. Атырау.",
+        "Требуется писать код на языке программирования Python: алгоритмы, условия и циклы.",
+        "Пользовательские функции и процедуры, работа со строками и файлами.",
+        "Базовое понимание баз данных приветствуется."
+      ],
+      "skills": [
+        [
+          "algorithms_programming",
+          "beginner",
+          1
+        ],
+        [
+          "functions_procedures",
+          "beginner",
+          2
+        ],
+        [
+          "relational_databases",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1011",
+      "title": "Специалист по цифровизации услуг",
+      "employer": "ГУ «Отдел образования города Атырау»",
+      "region": "Атырау",
+      "days_ago": 22,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1011",
+      "experience": "от 1 года",
+      "required_level": "middle",
+      "tools": [],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Специалист по цифровизации государственных услуг, г. Атырау.",
+        "Работа с порталом электронного правительства, консультирование заявителей.",
+        "Ведение реляционной базы данных обращений.",
+        "Соблюдение мер безопасности данных пользователя."
+      ],
+      "skills": [
+        [
+          "digital_government",
+          "middle",
+          1
+        ],
+        [
+          "relational_databases",
+          "beginner",
+          2
+        ],
+        [
+          "information_security",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-1012",
+      "title": "Дизайнер 3D и VR-контента",
+      "employer": "ТОО «Caspian Digital»",
+      "region": "Атырау",
+      "days_ago": 45,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-1012",
+      "experience": "от 1 года",
+      "required_level": "middle",
+      "tools": [
+        "Blender"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Дизайнер 3D и VR-контента для музейных проектов, г. Атырау.",
+        "3D-моделирование объектов и сцен.",
+        "Создание 3D-панорамы и виртуального тура с видом от первого лица.",
+        "Вёрстка презентационной веб-страницы проекта."
+      ],
+      "skills": [
+        [
+          "three_d_modelling",
+          "middle",
+          1
+        ],
+        [
+          "virtual_augmented_reality",
+          "middle",
+          2
+        ],
+        [
+          "web_development",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-2001",
+      "title": "Веб-разработчик",
+      "employer": "ТОО «Caspian Digital»",
+      "region": "Атырау",
+      "days_ago": 11,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-2001",
+      "experience": "от 1 года",
+      "required_level": "middle",
+      "tools": [
+        "VS Code",
+        "Git"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Веб-разработчик в студию, г. Атырау, полный день.",
+        "Требуется уверенная вёрстка: HTML, CSS, каскадные таблицы стилей.",
+        "Опыт работы с базами данных и написания SQL-запросов на выборку.",
+        "Плюсом будет внедрение мультимедиа на веб страницу (видео, галереи)."
+      ],
+      "skills": [
+        [
+          "web_development",
+          "middle",
+          1
+        ],
+        [
+          "sql",
+          "beginner",
+          2
+        ],
+        [
+          "web_multimedia",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-2002",
+      "title": "Администратор баз данных (повтор объявления)",
+      "employer": "АО «Атырау Мұнай Өңдеу»",
+      "region": "Атырау",
+      "days_ago": 19,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-2002",
+      "experience": "от 2 лет",
+      "required_level": "middle",
+      "tools": [
+        "PostgreSQL",
+        "MS SQL Server"
+      ],
+      "certificates": [],
+      "relevant": true,
+      "lines": [
+        "Администратор баз данных в ИТ-отдел завода, г. Атырау.",
+        "Проектирование и сопровождение реляционных баз данных предприятия.",
+        "Структурированные запросы: запросы на выборку средствами SQL, отчёты.",
+        "Резервное копирование и меры безопасности данных пользователя."
+      ],
+      "skills": [
+        [
+          "relational_databases",
+          "middle",
+          1
+        ],
+        [
+          "sql",
+          "middle",
+          2
+        ],
+        [
+          "information_security",
+          "beginner",
+          3
+        ]
+      ],
+      "is_sample": true
+    },
+    {
+      "id": "inf-3001",
+      "title": "Продавец-консультант в салон связи",
+      "employer": "ТОО «Мобайл Маркет»",
+      "region": "Атырау",
+      "days_ago": 14,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/inf-3001",
+      "experience": "без опыта",
+      "required_level": "beginner",
+      "tools": [],
+      "certificates": [],
+      "relevant": false,
+      "relevance_reason": "Торговая профессия: знание техники на уровне покупателя, не входит в программу специальности.",
+      "lines": [
+        "Продавец-консультант в салон связи, г. Атырау.",
+        "Продажа телефонов и аксессуаров, выполнение плана продаж.",
+        "Приветливость и грамотная речь."
+      ],
+      "skills": [],
+      "is_sample": true
+    },
+    {
+      "id": "ast-3002",
+      "title": "Frontend-разработчик",
+      "employer": "ТОО «Астана Диджитал»",
+      "region": "Астана",
+      "days_ago": 9,
+      "language": "ru",
+      "source_url": "https://example.kz/vacancy/ast-3002",
+      "experience": "от 2 лет",
+      "required_level": "middle",
+      "tools": [
+        "React"
+      ],
+      "certificates": [],
+      "relevant": false,
+      "relevance_reason": "Другой регион (Астана): вне зоны трудоустройства выпускников колледжа.",
+      "lines": [
+        "Frontend-разработчик, г. Астана, офис.",
+        "Разработка web-страниц на React, HTML и CSS.",
+        "Опыт работы с REST API."
+      ],
+      "skills": [
+        [
+          "web_development",
+          "middle",
+          1
+        ]
+      ],
+      "is_sample": true
+    }
+  ]
+}

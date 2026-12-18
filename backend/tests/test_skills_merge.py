@@ -112,11 +112,15 @@ def test_both_sides_use_one_skill_dictionary(seeded, db):
     "hse_industrial_safety" there, "vfd" was "vfd_drives", "instrumentation" was
     "sensors_actuators". The two agreed only where the keys happened to coincide.
     """
-    from app.ai.normalize.skills import get_registry
+    from app.ai.normalize.skills import get_registry, get_specialty_registries
 
     stored = {s.key for s in db.query(Skill).all()}
-    dictionary = set(get_registry().skills)
-    assert stored == dictionary
+    # One catalog for the whole college: the vocabulary of every specialty it
+    # teaches, and nothing invented beside them. The dictionaries stay separate
+    # for matching; what is shared is the list of skills that exist.
+    everything = {key for r in get_specialty_registries().values() for key in r.skills}
+    assert stored == everything
+    assert set(get_registry().skills) <= stored
 
 
 def test_the_demand_count_agrees_for_every_labelled_skill(seeded, db):
@@ -132,9 +136,17 @@ def test_the_demand_count_agrees_for_every_labelled_skill(seeded, db):
     from app.ai.pipelines.vacancies import analyze_vacancies
     from app.services.scoring import unique_employers_per_skill
 
+    # The AI fixtures read the deployment's own specialty, so the comparison is
+    # over the same adverts: another specialty's demand belongs to another
+    # programme and is counted separately.
+    from app.models import Vacancy
+    from app.services.scoring import counted_vacancies
+
+    automation = [v for v in counted_vacancies(db)
+                  if v.specialty_code == "industrial_automation"]
     by_id = {s.id: s.key for s in db.query(Skill).all()}
     from_db = {by_id[sid]: len(emps)
-               for sid, emps in unique_employers_per_skill(db).items()}
+               for sid, emps in unique_employers_per_skill(db, automation).items()}
 
     rows = analyze_vacancies(load_sample_vacancies(), region=sample_region())
     from_ai: dict[str, set[str]] = {}

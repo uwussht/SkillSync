@@ -9,9 +9,17 @@ from app.services.scoring import (
 )
 from app.services.text import employer_key
 
+# The sample set now covers more than one specialty, and the AI fixtures read the
+# deployment's own. Comparisons against them scope to the same adverts.
+AUTOMATION = "industrial_automation"
+
+
+def _automation(db):
+    return db.query(Vacancy).filter(Vacancy.specialty_code == AUTOMATION).all()
+
 
 def test_sample_data_has_three_duplicates(seeded, db):
-    rows = db.query(Vacancy).all()
+    rows = _automation(db)
     assert len(rows) == 25
     assert sum(1 for v in rows if v.duplicate_of_id) == 3
     assert sum(1 for v in rows if not v.relevant) == 4
@@ -26,7 +34,8 @@ def test_duplicates_are_excluded_but_still_visible(seeded, db):
 
 
 def test_counted_vacancies_exclude_duplicates_and_irrelevant(seeded, db):
-    assert len(counted_vacancies(db)) == 25 - 3 - 4
+    counted = [v for v in counted_vacancies(db) if v.specialty_code == AUTOMATION]
+    assert len(counted) == 25 - 3 - 4
 
 
 def test_employer_key_ignores_legal_form_noise():
@@ -135,7 +144,7 @@ def test_both_sides_read_one_sample_set(seeded, db):
     from app.ai.fixtures import load_sample_vacancies, sample_region
     from app.ai.pipelines.vacancies import analyze_vacancies
 
-    stored = db.query(Vacancy).all()
+    stored = _automation(db)
     analyzed = analyze_vacancies(load_sample_vacancies(), region=sample_region())
     rows = analyzed.data["vacancies"]
 
@@ -155,6 +164,6 @@ def test_both_sides_date_an_advert_the_same(seeded, db):
     """One reference date, or every score that reads an age would differ."""
     from app.ai.fixtures import load_sample_vacancies
 
-    stored = {v.external_id: v.date_posted for v in db.query(Vacancy).all()}
+    stored = {v.external_id: v.date_posted for v in _automation(db)}
     for vacancy in load_sample_vacancies():
         assert stored[vacancy.id] == vacancy.posted_at, vacancy.id
