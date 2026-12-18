@@ -14,7 +14,7 @@ from ..schemas import LockIn, SyllabusConfirm
 from ..serializers import syllabus_dict
 from ..services.extract import parse_syllabus_text, read_upload
 from ..services.specialty_match import choose_specialty, rank_specialties
-from ..services.versions import ensure_initial_version
+from ..services.versions import record_confirmed_version
 
 router = APIRouter(prefix="/api/syllabi", tags=["syllabus"])
 
@@ -238,7 +238,7 @@ def confirm(syllabus_id: int, body: SyllabusConfirm, db: Session = Depends(get_d
     syl.extraction_confirmed = True
     db.commit()
     db.refresh(syl)
-    ensure_initial_version(db, syl, author="methodist")
+    record_confirmed_version(db, syl, author="methodist")
     return syllabus_dict(syl)
 
 

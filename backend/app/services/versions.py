@@ -20,7 +20,7 @@ from ..models import (
     SyllabusVersion,
     Topic,
 )
-from .diff import snapshot
+from .diff import snapshot, snapshot_diff
 from .scoring import match_score
 
 
@@ -50,6 +50,83 @@ def ensure_initial_version(db: Session, syllabus: Syllabus, *, author: str = "sy
     db.add(v)
     db.commit()
     return v
+
+
+def _version_content(snap: dict) -> dict:
+    """Return syllabus content without database IDs or derived values."""
+    return {
+        "title": snap.get("title"),
+        "language": snap.get("language"),
+        "modules": [
+            {
+                "code": module.get("code"),
+                "title": module.get("title"),
+                "theory_hours": module.get("theory_hours"),
+                "practice_hours": module.get("practice_hours"),
+                "locked": module.get("locked"),
+                "topics": [
+                    {
+                        "title": topic.get("title"),
+                        "hours": topic.get("hours"),
+                        "locked": topic.get("locked"),
+                        "skill_key": topic.get("skill_key"),
+                    }
+                    for topic in module.get("topics", [])
+                ],
+                "outcomes": [
+                    {
+                        "text": outcome.get("text"),
+                        "level": outcome.get("level"),
+                        "locked": outcome.get("locked"),
+                    }
+                    for outcome in module.get("outcomes", [])
+                ],
+            }
+            for module in snap.get("modules", [])
+        ],
+    }
+
+
+def record_confirmed_version(
+    db: Session,
+    syllabus: Syllabus,
+    *,
+    author: str = "methodist",
+) -> SyllabusVersion:
+    """Record a meaningful confirmed syllabus edit without ID-only revisions."""
+    ensure_initial_version(db, syllabus, author=author)
+    latest = db.query(SyllabusVersion).filter(
+        SyllabusVersion.syllabus_id == syllabus.id
+    ).order_by(SyllabusVersion.number.desc()).first()
+    if latest is None:
+        raise RuntimeError("initial syllabus version was not created")
+
+    current_snapshot = snapshot(syllabus)
+    if _version_content(latest.snapshot or {}) == _version_content(current_snapshot):
+        return latest
+
+    diff = snapshot_diff(latest.snapshot or {}, current_snapshot)
+    changes = [
+        {"title": row["text"], "kind": row["kind"]}
+        for row in diff
+        if row["kind"] != "unchanged"
+    ]
+    if not changes:
+        changes = [{"title": "Изменены данные учебной программы", "kind": "changed"}]
+
+    version = SyllabusVersion(
+        syllabus_id=syllabus.id,
+        number=next_number(db, syllabus.id),
+        author=author,
+        summary="; ".join(change["title"] for change in changes)[:2000],
+        reason="Изменения подтверждены методистом",
+        snapshot=current_snapshot,
+        changes=changes,
+        match_score=match_score(db, syllabus).score,
+    )
+    db.add(version)
+    db.commit()
+    return version
 
 
 def _apply_one(db: Session, syllabus: Syllabus, p: ChangeProposal) -> dict:

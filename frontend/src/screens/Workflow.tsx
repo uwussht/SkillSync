@@ -347,10 +347,6 @@ function CourseStrip({ step, dashboard }: { step: number; dashboard: Dashboard |
       <div className="flex min-w-0 flex-wrap items-center gap-2">
         {ai && (
           <span className="inline-flex max-w-full flex-wrap items-center gap-2 rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-soft">
-            <span>
-              {t("ai.provider", "Provider")}: {ai.provider}
-            </span>
-            <span aria-hidden="true" className="text-line">|</span>
             <span className="tabular-nums">
               {t("ai.cached", "Recorded answers")}: {ai.cached_tasks.length}
             </span>
@@ -703,7 +699,6 @@ function StepCollect(props: ScreenProps) {
 
       <VacanciesScreen
         {...props}
-        showImport={false}
         occupationCode={occupationCode}
         onOccupationCodeChange={chooseOccupation}
         region={region}
