@@ -568,3 +568,47 @@ def test_an_empty_cors_setting_allows_no_origin():
     from app.config import Settings
 
     assert Settings(cors_origins="  ,  ").cors_origin_list == []
+
+
+class TestExclusionaryWordingReachesAHuman:
+    """The spec asks for requirements that may exclude people to be flagged for
+    human review. The scanner is covered in the AI layer, but a flag nobody can
+    see is not a flag: it has to survive the endpoint the screen reads.
+    """
+
+    def test_the_vacancies_endpoint_carries_the_flags(self, client):
+        items = client.get("/api/vacancies").json()["items"]
+        flagged = [v for v in items if v.get("inclusivity_flags")]
+        assert flagged, "no vacancy reached the client with a flag on it"
+
+        for vacancy in flagged:
+            for flag in vacancy["inclusivity_flags"]:
+                assert flag["category"], flag
+                assert flag["fragment"], "a flag must quote what it objects to"
+                assert flag["explanation"], "and say why, for the person reading"
+                assert flag["needs_human_review"] is True
+
+    def test_the_categories_are_the_ones_the_spec_names(self, client):
+        items = client.get("/api/vacancies").json()["items"]
+        found = {f["category"] for v in items for f in (v.get("inclusivity_flags") or [])}
+        # Gender and age are the two the spec calls out by name.
+        assert {"gender", "age"} <= found, found
+
+    def test_a_flag_never_excludes_a_vacancy_by_itself(self, client):
+        """Flagging is for review, not filtering - the demand count must not move.
+
+        An advert with an age limit still describes real demand for the skills it
+        lists. Dropping it would quietly rewrite the evidence the whole syllabus
+        change rests on, and nobody would see it happen.
+        """
+        items = client.get("/api/vacancies").json()["items"]
+        flagged = [v for v in items if v.get("inclusivity_flags")]
+        assert flagged
+
+        counted = [v for v in flagged if not v["excluded_from_counts"]]
+        assert counted, "every flagged advert was dropped from the counts"
+
+    def test_the_dashboard_shows_how_many_need_review(self, client):
+        total = client.get("/api/dashboard").json()["vacancies"]["inclusivity_flags"]
+        items = client.get("/api/vacancies").json()["items"]
+        assert total == sum(len(v.get("inclusivity_flags") or []) for v in items)
