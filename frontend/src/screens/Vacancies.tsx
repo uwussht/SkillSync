@@ -1,4 +1,4 @@
-/** Screen 3 - Vacancies and mentor reviews. */
+/** Backend-backed published vacancy browsing and vacancy evidence in the workflow. */
 import { useState } from "react";
 
 import { api, type Vacancy, type VacancyOccupation } from "../api";
@@ -19,8 +19,8 @@ interface Listing {
   occupations: VacancyOccupation[];
 }
 
-/** The listing of vacancies and mentor reviews. */
-export default function VacanciesScreen({
+/** Evidence-review view used inside the analysis workflow. */
+export function VacancyEvidenceScreen({
   reloadDashboard,
   occupationCode,
   onOccupationCodeChange,
@@ -255,6 +255,242 @@ export default function VacanciesScreen({
           );
         }}
       </Async>
+    </div>
+  );
+}
+
+/** Published-vacancy view used by the Vacancies navigation destination. */
+export default function VacanciesScreen(_: ScreenProps) {
+  const { t, lang } = useI18n();
+  const [search, setSearch] = useState("");
+  const [region, setRegion] = useState("");
+  const [experience, setExperience] = useState("");
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+
+  const listing = useAsync<Listing>(
+    () => api.get<Listing>(`/vacancies?lang=${lang}`),
+    [lang],
+  );
+
+  return (
+    <div className="space-y-5">
+      <section>
+        <h1 className="text-xl font-semibold text-ink">
+          {t("vacancies.page_title", "Vacancies")}
+        </h1>
+        <p className="mt-1 text-sm text-ink-soft">
+          {t(
+            "vacancies.page_intro",
+            "Browse employer vacancies and open a role to see its details and required skills.",
+          )}
+        </p>
+        <div className="mt-4 grid gap-2 rounded-2xl border border-line bg-white p-3 shadow-sm md:grid-cols-[minmax(12rem,1fr)_minmax(10rem,0.65fr)_minmax(10rem,0.65fr)]">
+          <input
+            type="search"
+            className="input min-w-0"
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            placeholder={t("vacancies.search_roles", "Search title, company, or skill")}
+            aria-label={t("vacancies.search_roles", "Search title, company, or skill")}
+          />
+          <Async state={listing} onRetry={listing.reload}>
+            {(data) => {
+              const regions = [...new Set(data.items.map((vacancy) => vacancy.region).filter(
+                (value): value is string => Boolean(value),
+              ))].sort((a, b) => a.localeCompare(b, lang));
+              const experiences = [...new Set(data.items.map((vacancy) => vacancy.experience).filter(
+                (value): value is string => Boolean(value),
+              ))].sort((a, b) => a.localeCompare(b, lang));
+              const query = search.trim().toLocaleLowerCase(lang);
+              const filtered = data.items.filter((vacancy) => {
+                if (region && vacancy.region !== region) return false;
+                if (experience && vacancy.experience !== experience) return false;
+                if (!query) return true;
+                const searchable = [
+                  vacancy.title,
+                  vacancy.employer,
+                  vacancy.region,
+                  vacancy.occupation_name,
+                  vacancy.raw_text,
+                  ...vacancy.skills.map((skill) => skill.skill?.name ?? skill.raw_name),
+                ]
+                  .filter(Boolean)
+                  .join(" ")
+                  .toLocaleLowerCase(lang);
+                return searchable.includes(query);
+              });
+              const selected =
+                filtered.find((vacancy) => vacancy.id === selectedId) ?? filtered[0] ?? null;
+
+              return (
+                <>
+                  <select
+                    className="input min-w-0"
+                    value={region}
+                    onChange={(event) => setRegion(event.target.value)}
+                    aria-label={t("vacancies.location", "Location")}
+                  >
+                    <option value="">{t("vacancies.all_locations", "All locations")}</option>
+                    {regions.map((value) => (
+                      <option key={value} value={value}>{value}</option>
+                    ))}
+                  </select>
+                  <select
+                    className="input min-w-0"
+                    value={experience}
+                    onChange={(event) => setExperience(event.target.value)}
+                    aria-label={t("vacancies.experience", "Experience")}
+                  >
+                    <option value="">{t("vacancies.all_experience", "All experience levels")}</option>
+                    {experiences.map((value) => (
+                      <option key={value} value={value}>{value}</option>
+                    ))}
+                  </select>
+
+                  <div className={`grid items-start gap-5 md:col-span-3 ${selected ? "xl:grid-cols-[minmax(0,1fr)_26rem]" : ""}`}>
+                    <section>
+                      <p className="mb-3 text-sm text-ink-soft">
+                        {t("vacancies.showing", "Showing")} {filtered.length}{" "}
+                        {t("vacancies.vacancies_count", "vacancies")}
+                      </p>
+                      {filtered.length ? (
+                        <ul className="grid gap-3">
+                          {filtered.map((vacancy) => {
+                            const skills = [...new Set(vacancy.skills.map(
+                              (skill) => skill.skill?.name ?? skill.raw_name,
+                            ).filter(Boolean))];
+                            const active = selected?.id === vacancy.id;
+                            return (
+                              <li key={vacancy.id}>
+                                <button
+                                  type="button"
+                                  onClick={() => setSelectedId(vacancy.id)}
+                                  aria-pressed={active}
+                                  className={`w-full rounded-2xl border p-4 text-left transition-colors ${
+                                    active
+                                      ? "border-brand bg-white ring-1 ring-brand/10"
+                                      : "border-line bg-white hover:border-brand/60"
+                                  }`}
+                                >
+                                  <div className="flex items-start justify-between gap-3">
+                                    <div className="min-w-0">
+                                      <p className="text-xs font-medium text-ink-soft">
+                                        {[vacancy.employer, vacancy.region].filter(Boolean).join(" · ")}
+                                      </p>
+                                      <h2 className="mt-1 text-base font-semibold text-ink">
+                                        {vacancy.title}
+                                      </h2>
+                                    </div>
+                                    {vacancy.experience && (
+                                      <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+                                        {vacancy.experience}
+                                      </span>
+                                    )}
+                                  </div>
+                                  {vacancy.raw_text && (
+                                    <p className="mt-3 line-clamp-2 text-xs text-ink-soft">
+                                      {vacancy.raw_text}
+                                    </p>
+                                  )}
+                                  {skills.length > 0 && (
+                                    <ul className="mt-3 flex flex-wrap gap-1.5">
+                                      {skills.slice(0, 5).map((skill) => (
+                                        <li
+                                          key={skill}
+                                          className="rounded-full bg-brand-light px-2 py-1 text-[11px] font-semibold text-brand-dark"
+                                        >
+                                          {skill}
+                                        </li>
+                                      ))}
+                                    </ul>
+                                  )}
+                                </button>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      ) : (
+                        <p className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-ink-soft">
+                          {t("vacancies.no_results", "No vacancies match these filters.")}
+                        </p>
+                      )}
+                    </section>
+
+                    {selected && (
+                      <aside className="rounded-2xl border border-line bg-white p-5 shadow-sm xl:sticky xl:top-5">
+                        <p className="text-xs font-semibold uppercase tracking-wide text-brand-dark">
+                          {selected.employer}
+                        </p>
+                        <h2 className="mt-1 text-xl font-semibold text-ink">{selected.title}</h2>
+
+                        <dl className="mt-5 grid grid-cols-2 gap-3">
+                          <div className="rounded-xl border border-line bg-paper p-3">
+                            <dt className="text-xs text-ink-soft">
+                              {t("vacancies.location", "Location")}
+                            </dt>
+                            <dd className="mt-1 text-sm font-medium text-ink">
+                              {selected.region || "—"}
+                            </dd>
+                          </div>
+                          <div className="rounded-xl border border-line bg-paper p-3">
+                            <dt className="text-xs text-ink-soft">
+                              {t("vacancies.experience", "Experience")}
+                            </dt>
+                            <dd className="mt-1 text-sm font-medium text-ink">
+                              {selected.experience || "—"}
+                            </dd>
+                          </div>
+                        </dl>
+
+                        <section className="mt-5">
+                          <h3 className="text-sm font-semibold text-ink">
+                            {t("vacancies.description", "Job description")}
+                          </h3>
+                          <p className="mt-2 whitespace-pre-line text-sm leading-6 text-ink-soft">
+                            {selected.raw_text || t(
+                              "vacancies.description_unavailable",
+                              "No description was provided for this vacancy.",
+                            )}
+                          </p>
+                        </section>
+
+                        {selected.skills.length > 0 && (
+                          <section className="mt-5 border-t border-line pt-4">
+                            <h3 className="text-sm font-semibold text-ink">
+                              {t("vacancies.required_skills", "Required skills")}
+                            </h3>
+                            <ul className="mt-3 flex flex-wrap gap-2">
+                              {selected.skills.map((skill, index) => (
+                                <li
+                                  key={`${skill.raw_name}-${index}`}
+                                  className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-medium text-ink"
+                                >
+                                  {skill.skill?.name ?? skill.raw_name}
+                                </li>
+                              ))}
+                            </ul>
+                          </section>
+                        )}
+
+                        {selected.source_url && (
+                          <a
+                            className="btn mt-5"
+                            href={selected.source_url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            ↗ {t("vacancies.open_source", "Open original vacancy")}
+                          </a>
+                        )}
+                      </aside>
+                    )}
+                  </div>
+                </>
+              );
+            }}
+          </Async>
+        </div>
+      </section>
     </div>
   );
 }

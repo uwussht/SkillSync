@@ -29,7 +29,7 @@ import ReviewScreen from "./Review";
 import { ExplanationBlock } from "./Why";
 import StabilityScreen from "./Stability";
 import SyllabusScreen from "./Syllabus";
-import VacanciesScreen from "./Vacancies";
+import { VacancyEvidenceScreen } from "./Vacancies";
 
 interface VacancyReading {
   read: number;
@@ -692,7 +692,7 @@ function StepCollect(props: ScreenProps) {
         )}
       </Card>
 
-      <VacanciesScreen
+      <VacancyEvidenceScreen
         {...props}
         occupationCode={occupationCode}
         onOccupationCodeChange={chooseOccupation}
