@@ -400,7 +400,7 @@ export default function StabilityScreen() {
               .filter((row) => row.total > 0 || row.classification)
               .map((row) => (
                 <StabilityCard
-                  key={row.skill?.id ?? Math.random()}
+                  key={row.skill?.id ?? row.classification?.id ?? row.classification?.skill_id}
                   row={row}
                   onChanged={() => scores.reload()}
                 />
