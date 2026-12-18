@@ -382,3 +382,38 @@ class TestPlanningSpendsNothing:
         with no_live_calls():
             assert planning_only()
         assert not planning_only()
+
+
+class TestTheRecorderCanFindItsOwnTasks:
+    """The recorder skips what is cached by looking tasks up by id.
+
+    It matched on the end of the task's name, but demo_status names a vacancy
+    task "vacancy <id> (<employer>)" - so the test compared the id against the
+    employer, matched nothing, and every run re-fetched all 25 adverts and paid
+    for answers already on disk. The two sides have to agree on the name.
+    """
+
+    def test_every_sample_advert_has_exactly_one_task_found_by_id(self):
+        from app.ai.demo import _vacancy_tasks
+        from app.ai.fixtures import load_sample_vacancies
+        from app.ai.llm import no_live_calls
+
+        with no_live_calls():
+            tasks = _vacancy_tasks()
+        by_id = {t.name.split(" ")[1]: t for t in tasks
+                 if t.name.startswith("vacancy ")}
+
+        ids = [v.id for v in load_sample_vacancies()]
+        assert len(by_id) == len(set(ids)), "an id did not survive the name"
+        for vacancy_id in ids:
+            assert vacancy_id in by_id, f"{vacancy_id} is unreachable by id"
+
+    def test_the_explain_tasks_are_named_exactly_as_the_recorder_asks(self):
+        """The same agreement, for the group whose names already matched."""
+        from app.ai.demo import _explain_tasks
+        from app.ai.llm import no_live_calls
+
+        with no_live_calls():
+            names = {t.name for t in _explain_tasks()}
+        assert names, "there should be explain tasks to record"
+        assert all(n.startswith("why ") for n in names), sorted(names)[:3]
