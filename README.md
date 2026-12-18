@@ -230,7 +230,15 @@ fixture recording never replays on screen. Record the screens' own calls too:
 
 ```bash
 cd backend
-DEMO_MODE=false ../.venv/bin/python scripts/record_demo_app.py
+DEMO_MODE=false .venv/bin/python scripts/record_demo_app.py
+```
+
+On Windows, PowerShell sets the variable on its own line and the interpreter
+lives under `Scripts`:
+
+```bash
+cd backend
+$env:DEMO_MODE="false"; .venv\Scripts\python.exe scripts\record_demo_app.py
 ```
 
 It walks the database through the same services the API calls — `services/explain.py`
