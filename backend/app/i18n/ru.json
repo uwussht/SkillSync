@@ -353,6 +353,9 @@
     "prompt_simpler": "Проще",
     "prompt_shorter": "Короче",
     "prompt_evidence": "Объяснить доказательство",
-    "you": "Вы"
+    "you": "Вы",
+    "wording_model": "Формулировка ИИ, факты — из доказательств",
+    "unchanged": "Не меняется",
+    "use_wording": "Взять эту формулировку"
   }
 }

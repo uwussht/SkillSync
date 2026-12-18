@@ -17,6 +17,7 @@ from ..schemas import (
     ProposalEditIn,
 )
 from ..serializers import gap_dict, proposal_dict, version_dict
+from ..services.ai_assist import ask_about_change
 from ..services.explain import explain
 from ..services.gaps import analyze, build_evidence
 from ..services.levels import hours_balance
@@ -135,6 +136,22 @@ def why(syllabus_id: int, gap_id: int, lang: str = "ru",
 # --------------------------------------------------------------------------- #
 # Proposals
 # --------------------------------------------------------------------------- #
+@router.post("/changes/{change_id}/ask")
+def ask_about_proposal(syllabus_id: int, change_id: int, lang: str = "ru",
+                       db: Session = Depends(get_db)) -> dict:
+    """"Ask AI" on the review screen: wording only, and nothing is saved.
+
+    The answer carries the explanation behind the proposal and, where the model
+    answered within the guards, a suggested rewording of the proposal's own title
+    and reason. Applying it is an ordinary edit the methodist makes.
+    """
+    s = _syllabus(syllabus_id, db)
+    p = db.get(ChangeProposal, change_id)
+    if p is None or p.syllabus_id != s.id:
+        raise HTTPException(404, "change not found")
+    return ask_about_change(db, s, p, language=lang)
+
+
 @router.get("/changes")
 def list_changes(syllabus_id: int, status: str | None = None, lang: str = "ru",
                  db: Session = Depends(get_db)) -> dict:

@@ -353,6 +353,9 @@
     "prompt_simpler": "Қарапайымырақ",
     "prompt_shorter": "Қысқарақ",
     "prompt_evidence": "Дәлелді түсіндіру",
-    "you": "Сіз"
+    "you": "Сіз",
+    "wording_model": "Тұжырым — ЖИ-дан, фактілер — дәлелдерден",
+    "unchanged": "Өзгермейді",
+    "use_wording": "Осы тұжырымды алу"
   }
 }

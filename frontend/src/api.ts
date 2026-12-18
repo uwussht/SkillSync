@@ -131,6 +131,35 @@ export interface SystemStatus {
   data: { syllabi: number; has_sample_data: boolean };
 }
 
+export interface ExplanationPoint {
+  code: string;
+  text: string;
+  fact: string;
+}
+
+/** The "Why?" answer in sentences. Every number in it was computed in code;
+ *  `wording_from` says whether the model was allowed to word it. */
+export interface Explanation {
+  skill_key: string;
+  headline: string;
+  paragraph: string;
+  why: ExplanationPoint[];
+  what_changes: string[];
+  what_does_not_change: string[];
+  stability_label: string;
+  recheck_after: string;
+  wording_from: string;
+  warnings?: { code: string; severity: string; message: string }[];
+}
+
+/** What "Ask AI" may answer with: wording, never a decision. */
+export interface AskResult {
+  explanation: Explanation | null;
+  wording: { topic_title: string; rationale: string } | null;
+  warnings: { code: string; severity: string; message: string }[];
+  meta: { model: string; demo_mode: boolean; cache_hit: boolean; error: string | null };
+}
+
 export interface Evidence {
   skill: { id: number; key: string; name_ru: string; name_en: string; name_kk: string };
   quotes: Quote[];
@@ -143,6 +172,7 @@ export interface Evidence {
   confidence: Confidence;
   missing_outcome: { detail: string; detail_key?: string; skill_key: string } | null;
   covered_by_module: { id: number; code: string; title: string } | null;
+  explanation?: Explanation;
   changes?: { id: number; title: string; status: string; level: string; hours: number }[];
 }
 

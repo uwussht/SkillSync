@@ -24,7 +24,6 @@ from app.ai.schemas import (
     StabilityBreakdown,
 )
 from app.ai.scoring import IN_DEMAND_MIN_EMPLOYERS
-from app.config import settings
 from app.models import CompanyRequest, Skill, SkillGap, StabilityScore, Syllabus
 from app.services._bridge import as_skill_gap
 from app.services.gaps import build_evidence
@@ -117,9 +116,12 @@ def explain(db: Session, syllabus: Syllabus, gap_row: SkillGap, *,
         kind=kind,
     )
 
-    wants_llm = settings.demo_mode is False and bool(settings.llm_api_key) \
-        if use_llm is None else use_llm
-    builder = explain_gap_with_ai if wants_llm else explain_gap
+    # The client decides what a call means: with DEMO_MODE it answers from the
+    # recorded files and opens no connection, with a key it asks the model, and
+    # with neither it returns nothing and the templated wording stands. So the
+    # AI path is the default here - it degrades on its own, and `use_llm=False`
+    # is for callers that want the templates whatever is configured.
+    builder = explain_gap if use_llm is False else explain_gap_with_ai
     result = builder(gap, split, asked_by=asked_by, lang=lang)
 
     explanation = result.data["explanation"]

@@ -24,6 +24,7 @@ import type { ScreenProps } from "../App";
 import { Async, Badge, Card, Empty, ErrorBox, Loading, ScoreBar, useAsync } from "../ui";
 import GapsScreen from "./Gaps";
 import ReviewScreen from "./Review";
+import { ExplanationBlock } from "./Why";
 import StabilityScreen from "./Stability";
 import SyllabusScreen from "./Syllabus";
 import VacanciesScreen from "./Vacancies";
@@ -566,6 +567,11 @@ function EvidenceChain({ evidence }: { evidence: Evidence }) {
   const all = [...evidence.quotes, ...evidence.mentor_quotes, ...evidence.test_quotes];
   return (
     <Card title={t("gaps.why", "Why?")}>
+      {evidence.explanation && (
+        <div className="mb-4">
+          <ExplanationBlock explanation={evidence.explanation} />
+        </div>
+      )}
       <ol className="flex flex-col gap-3">
         <ChainBlock n={1} title={t("why.quotes", "Quotes from the sources")}>
           {all.length === 0 ? (

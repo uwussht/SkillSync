@@ -1,7 +1,7 @@
 /** The "Why?" panel: quotes -> skill -> missing outcome -> change. */
 import { useEffect, useRef } from "react";
 
-import type { Evidence, Quote } from "../api";
+import type { Evidence, Explanation, Quote } from "../api";
 import { useI18n } from "../i18n";
 import { Badge, confidenceTone, ScoreBar } from "../ui";
 
@@ -40,6 +40,56 @@ function QuoteList({ quotes, heading }: { quotes: Quote[]; heading: string }) {
   );
 }
 
+
+/** The explanation in sentences, with the fact each one rests on.
+ *
+ *  The sentences are templated; the model is allowed to reword them and nothing
+ *  else, and a guard rejects wording that introduces a number the facts do not
+ *  contain. `wording_from` says which of the two the methodist is reading, so an
+ *  AI sentence is never mistaken for a computed one. */
+export function ExplanationBlock({ explanation }: { explanation: Explanation }) {
+  const { t } = useI18n();
+  if (!explanation.headline && explanation.why.length === 0) return null;
+  const byModel = explanation.wording_from === "model";
+  return (
+    <section className="rounded-xl border border-line bg-paper p-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="text-sm font-semibold text-ink">{explanation.headline}</h4>
+        <Badge tone={byModel ? "warn" : "brand"}>
+          {byModel
+            ? `✨ ${t("ai.wording_model", "Wording by AI, facts from the evidence")}`
+            : `∑ ${t("ai.by_rules", "Calculated by rules")}`}
+        </Badge>
+      </div>
+      {explanation.paragraph && (
+        <p className="mt-2 text-sm text-ink-soft">{explanation.paragraph}</p>
+      )}
+      <ul className="mt-2 space-y-1 text-sm text-ink-soft">
+        {explanation.why.map((point, i) => (
+          <li key={i} className="flex flex-wrap items-baseline gap-2">
+            <span>{point.text}</span>
+            {point.fact && (
+              <code className="rounded bg-white px-1.5 py-0.5 text-xs text-ink-faint">
+                {point.fact}
+              </code>
+            )}
+          </li>
+        ))}
+      </ul>
+      {explanation.what_does_not_change.length > 0 && (
+        <p className="mt-2 text-xs text-ink-soft">
+          {t("ai.unchanged", "Unchanged")}: {explanation.what_does_not_change.join("; ")}
+        </p>
+      )}
+      {(explanation.warnings ?? []).map((w, i) => (
+        <p key={i} className="mt-2 text-xs text-warn">
+          ⓘ {w.message}
+        </p>
+      ))}
+    </section>
+  );
+}
+
 export default function WhyPanel({
   evidence,
   onClose,
@@ -74,6 +124,12 @@ export default function WhyPanel({
           {t("common.cancel", "Close")} (Esc)
         </button>
       </div>
+
+      {evidence.explanation && (
+        <div className="mt-3">
+          <ExplanationBlock explanation={evidence.explanation} />
+        </div>
+      )}
 
       {/* 1. quotes -> 2. skill -> 3. missing outcome -> 4. change */}
       <ol className="mt-3 space-y-3 text-sm">

@@ -353,6 +353,9 @@
     "prompt_simpler": "Simpler",
     "prompt_shorter": "Shorter",
     "prompt_evidence": "Explain the evidence",
-    "you": "You"
+    "you": "You",
+    "wording_model": "Wording by AI, facts from the evidence",
+    "unchanged": "Unchanged",
+    "use_wording": "Use this wording"
   }
 }

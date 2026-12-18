@@ -7,6 +7,7 @@ import { useCallback, useState } from "react";
 
 import {
   api,
+  type AskResult,
   type EmployerTest,
   type MatchScore,
   type Proposal,
@@ -105,28 +106,55 @@ function Warnings({ proposal }: { proposal: Proposal }) {
  *  invents evidence; at most it rewords an explanation whose facts already come
  *  from the quote chain. The chat opens below the proposal and says plainly
  *  what is available, so nothing here can be mistaken for a decision. */
-function AskChat({ onClose, onEditText }: { onClose: () => void; onEditText: () => void }) {
+function AskChat({
+  askUrl,
+  onClose,
+  onEditText,
+  onUseWording,
+}: {
+  askUrl: string;
+  onClose: () => void;
+  onEditText: () => void;
+  onUseWording: (wording: { topic_title: string; rationale: string }) => void;
+}) {
   const { t } = useI18n();
   const status = useAsync<SystemStatus>(() => api.get<SystemStatus>("/status"), []);
   const ai = status.data?.ai;
   const [draft, setDraft] = useState("");
-  const [thread, setThread] = useState<{ from: "ai" | "you"; text: string }[]>([]);
+  const [busy, setBusy] = useState(false);
+  const [thread, setThread] = useState<
+    { from: "ai" | "you"; text: string; wording?: AskResult["wording"] }[]
+  >([]);
 
-  const ask = (text: string) => {
+  /* The model is asked for wording and nothing else. Whatever comes back, the
+     proposal on screen is untouched until the methodist applies it. */
+  const ask = async (text: string) => {
     const question = text.trim();
-    if (!question) return;
+    if (!question || busy) return;
     setDraft("");
-    setThread((prev) => [
-      ...prev,
-      { from: "you", text: question },
-      {
-        from: "ai",
-        text: t(
-          "ai.chat_offline",
-          "The model is not wired to this screen yet, so no new wording is produced. You can change the text yourself with “Edit text”.",
-        ),
-      },
-    ]);
+    setThread((prev) => [...prev, { from: "you", text: question }]);
+    setBusy(true);
+    try {
+      const res = await api.post<AskResult>(askUrl, { question });
+      const lines: string[] = [];
+      if (res.explanation?.headline) lines.push(res.explanation.headline);
+      if (res.explanation?.paragraph) lines.push(res.explanation.paragraph);
+      for (const w of res.warnings) lines.push(w.message);
+      if (!lines.length) {
+        lines.push(t("ai.chat_offline", "No new wording was produced."));
+      }
+      setThread((prev) => [
+        ...prev,
+        { from: "ai", text: lines.join("\n\n"), wording: res.wording },
+      ]);
+    } catch (e) {
+      setThread((prev) => [
+        ...prev,
+        { from: "ai", text: `${t("common.error", "Error")}: ${String(e)}` },
+      ]);
+    } finally {
+      setBusy(false);
+    }
   };
 
   return (
@@ -165,7 +193,20 @@ function AskChat({ onClose, onEditText }: { onClose: () => void; onEditText: () 
             <p className="label mb-1">
               {m.from === "you" ? t("ai.you", "You") : t("ai.ask", "Ask AI")}
             </p>
-            {m.text}
+            <p className="whitespace-pre-line">{m.text}</p>
+            {m.wording && (
+              <div className="mt-2 rounded-lg border border-line bg-paper p-2">
+                <p className="text-sm font-semibold text-ink">{m.wording.topic_title}</p>
+                <p className="mt-1 text-xs">{m.wording.rationale}</p>
+                <button
+                  type="button"
+                  className="btn mt-2 !px-3 !py-1.5 !text-xs"
+                  onClick={() => m.wording && onUseWording(m.wording)}
+                >
+                  {t("ai.use_wording", "Use this wording")}
+                </button>
+              </div>
+            )}
           </div>
         ))}
 
@@ -199,7 +240,7 @@ function AskChat({ onClose, onEditText }: { onClose: () => void; onEditText: () 
             placeholder={t("ai.chat_placeholder", "Say what to reword…")}
             onChange={(e) => setDraft(e.target.value)}
           />
-          <button type="submit" className="btn btn-primary" disabled={!draft.trim()}>
+          <button type="submit" className="btn btn-primary" disabled={!draft.trim() || busy}>
             {t("ai.send", "Send")}
           </button>
           <button type="button" className="btn" onClick={onEditText}>
@@ -221,11 +262,13 @@ function AskChat({ onClose, onEditText }: { onClose: () => void; onEditText: () 
 function ProposalCard({
   index,
   proposal,
+  askUrl,
   onDecision,
   onEdit,
 }: {
   index: number;
   proposal: Proposal;
+  askUrl: string;
   onDecision: (status: "accepted" | "rejected" | "pending") => void;
   onEdit: (payload: Record<string, unknown>) => void;
 }) {
@@ -520,6 +563,12 @@ function ProposalCard({
 
       {showAsk && (
         <AskChat
+          askUrl={askUrl}
+          onUseWording={(w) => {
+            setTitle(w.topic_title || title);
+            setEditing(true);
+            setShowAsk(false);
+          }}
           onClose={() => setShowAsk(false)}
           onEditText={() => {
             setEditing(true);
@@ -764,6 +813,7 @@ export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProp
                     key={p.id}
                     index={i + 1}
                     proposal={p}
+                    askUrl={`/syllabi/${syllabusId}/changes/${p.id}/ask?lang=${lang}`}
                     onDecision={(status) =>
                       act(() =>
                         api.post(`/syllabi/${syllabusId}/changes/${p.id}/decision?lang=${lang}`, {
