@@ -1,0 +1,21 @@
+{
+  "skip": "Skip to content",
+  "nav": { "home": "Home", "about": "About", "how": "How It Works", "colleges": "For Colleges", "companies": "For Companies", "signIn": "Sign In", "start": "Get Started", "menu": "Menu", "language": "Language", "textSize": "Text size" },
+  "hero": { "title1": "Bridging the Gap Between", "title2": "Education and Industry.", "text": "SkillSync helps colleges modernize their educational programs using real employer demand, industry assessments and expert feedback.", "placeholder": "Explore 25+ vacancies, PLC diagnostics...", "search": "Search vacancies and skills", "chips": ["For Colleges", "For Companies", "AI Skill Analysis", "Demo Accounts"] },
+  "partners": { "label": "Sample partner organizations", "names": ["Caspian Energy ", "Ural Automation ", "Atyrau Polytechnic ", "Steppe Control Systems", "West Instruments "] },
+  "evolves": { "title": "Education That Evolves With Industry", "text": "SkillSync connects educational institutions and employers to ensure that educational programs reflect real workplace requirements.", "cards": [
+    { "title": "Industry Intelligence", "text": "Analyze employer vacancies and identify the skills companies actually need." },
+    { "title": "AI Curriculum Analysis", "text": "Identify missing skills and generate evidence-based syllabus recommendations." },
+    { "title": "Collaborative Education", "text": "Connect colleges and companies through employer feedback, assessment tests and expertise." } ] },
+  "how": { "title": "How It Works", "text": "Four transparent steps with the college methodist always in control.", "steps": [
+    { "tag": "Collect", "title": "Collect Industry Data", "text": "Companies submit vacancies, required skills and assessment tests." },
+    { "tag": "Analyze", "title": "Analyze Skill Gaps", "text": "AI compares industry requirements with existing educational programs." },
+    { "tag": "Review", "title": "Review Recommendations", "text": "College methodists review evidence and approve or edit suggested changes." },
+    { "tag": "Modernize", "title": "Modernize Curriculum", "text": "Approved changes become part of the updated educational syllabus." } ] },
+  "colleges": { "badge": "For Colleges", "title": "Modernize Your Curriculum", "text": "Analyze industry demand, identify missing competencies and improve educational programs using real-world evidence.", "items": ["Curriculum management", "Skill gap analysis", "AI recommendations", "Teacher management", "Employer test readiness", "Version history"], "button": "Join as a College" },
+  "companies": { "badge": "For Companies", "title": "Shape the Future Workforce", "text": "Help educational institutions understand your industry's needs and contribute to developing relevant professional skills.", "items": ["Submit job vacancies", "Define required competencies", "Upload authorized assessment tests", "Share industry feedback", "Collaborate with educational institutions"], "button": "Join as a Company" },
+  "stats": { "title": "Platform Impact Overview", "badge": "Sample / Demo Statistics", "labels": ["Companies contributing data", "Skills analyzed", "Modules evaluated", "Improvements proposed"] },
+  "cta": { "title": "Let's Build a Workforce Ready for Tomorrow." },
+  "footer": { "tagline": "Where Education Meets Industry.", "links": ["About SkillSync", "For Colleges", "For Companies", "How It Works", "Contact", "Privacy Policy", "Terms of Service"] },
+  "notice": { "soon": "This section is not built yet. It will be added in the next step.", "close": "Close" }
+}
