@@ -330,11 +330,6 @@ function CourseStrip({ step, dashboard }: { step: number; dashboard: Dashboard |
             <span className="tabular-nums">
               {t("ai.cached", "Recorded answers")}: {ai.cached_tasks.length}
             </span>
-            <span className="ml-1 max-w-full rounded border border-line bg-white px-2 py-0.5 text-[11px] font-semibold text-ink">
-              {ai.api_key_configured
-                ? t("ai.key_set", "Model available")
-                : t("ai.key_missing", "No model key — recorded answers only")}
-            </span>
           </span>
         )}
         <Pill tone="brand">
