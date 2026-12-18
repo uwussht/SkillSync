@@ -116,6 +116,21 @@ export interface Quote {
   note_key?: string;
 }
 
+/** What `/api/status` reports about the model layer. Shown in the workflow
+ *  header so the methodist can always see whether answers came from a model,
+ *  from the recorded demo answers, or from code alone. */
+export interface SystemStatus {
+  ai: {
+    demo_mode: boolean;
+    provider: string;
+    model: string | null;
+    api_key_configured: boolean;
+    cached_tasks: string[];
+  };
+  defaults: { region: string; specialty: string; language: string };
+  data: { syllabi: number; has_sample_data: boolean };
+}
+
 export interface Evidence {
   skill: { id: number; key: string; name_ru: string; name_en: string; name_kk: string };
   quotes: Quote[];

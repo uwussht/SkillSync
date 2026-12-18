@@ -261,3 +261,40 @@ class TestWhenTheProviderSaysWhy:
             text = ""
 
         assert _retry_after(Resp()) == 3.0
+
+    def test_a_daily_cap_is_not_waited_out(self):
+        """Per-day is a stop, not a wait.
+
+        Groq's free tier allows 100 requests a day and then says "try again in
+        14m24s". The client waited 70s five times over, burying that sentence
+        under six minutes of silence, and still failed.
+        """
+        import time
+
+        from app.ai.llm import LLMError
+
+        server, calls = self._serve(429, {"error": {"message":
+            "Rate limit reached for model `openai/gpt-oss-120b` on requests per "
+            "day (RPD): Limit 100, Used 100. Please try again in 14m24s."}})
+        try:
+            client = self._client(server.server_port)
+            started = time.monotonic()
+            with pytest.raises(LLMError) as exc:
+                client._post([{"role": "user", "content": "hi"}])
+            waited = time.monotonic() - started
+        finally:
+            server.shutdown()
+
+        assert len(calls) == 1, f"a daily cap was asked {len(calls)} times"
+        assert waited < 5, f"it waited {waited:.0f}s for a window 14 minutes away"
+        assert "per day" in str(exc.value)
+
+    def test_a_compound_wait_is_read_in_full(self):
+        """"14m24s" is 864 seconds, not 14."""
+        from app.ai.llm import _retry_after
+
+        class Resp:
+            headers: dict = {}
+            text = "Please try again in 14m24s."
+
+        assert 860 <= _retry_after(Resp()) <= 870
