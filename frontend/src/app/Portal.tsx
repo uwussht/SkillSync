@@ -9,7 +9,6 @@ import {
   Compass,
   FileCheck2,
   Check,
-  Globe2,
   LayoutDashboard,
   Layers,
   Lock,
@@ -21,7 +20,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react'
-import { languages, type Lang } from '../i18n'
+import { languages, type Lang } from '../i18n/index'
 import { Logo } from '../components/ui'
 import Auth from './Auth'
 import { collegePages } from './College'

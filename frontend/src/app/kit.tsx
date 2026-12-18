@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 import dict from '../i18n/app.json'
-import type { Lang } from '../i18n'
+import type { Lang } from '../i18n/index'
 import type { L } from './data'
 
 export type K = keyof typeof dict

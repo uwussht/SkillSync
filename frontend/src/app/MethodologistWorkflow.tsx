@@ -3,9 +3,7 @@ import {
   ArrowLeft,
   ArrowRight,
   Check,
-  CheckCircle2,
   FileText,
-  Lock,
   UploadCloud,
 } from 'lucide-react'
 import type { Store } from './store'

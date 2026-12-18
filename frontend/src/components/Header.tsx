@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { Menu, X } from 'lucide-react'
-import { languages, type Dict, type Lang } from '../i18n'
+import { languages, type Dict, type Lang } from '../i18n/index'
 import { Button, Container, Logo } from './ui'
 
 type Props = { t: Dict; lang: Lang; setLang: (l: Lang) => void; size: number; setSize: (n: number) => void }
