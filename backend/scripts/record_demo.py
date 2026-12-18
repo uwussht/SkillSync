@@ -42,7 +42,7 @@ def main() -> int:
     from app.ai.llm import set_client
 
     from app.ai.config import CACHE_DIR
-    from app.ai.llm import read_cache
+    from app.ai.llm import no_live_calls, read_cache
 
     settings = get_settings()
     if not settings.llm_api_key:
@@ -161,15 +161,21 @@ def main() -> int:
         from app.ai.pipelines.mentors import analyze_mentor_reviews
         from app.ai.pipelines.vacancies import analyze_vacancies
 
+        # Working out which suggestions exist re-runs the vacancy pipeline, which
+        # calls the model once per advert - 25 live calls, for answers recorded
+        # minutes earlier in this same run. The adverts are already in the cache
+        # by now, so read them.
         syllabus = load_sample_syllabus()
-        vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
-        gaps = analyze_gaps(syllabus, vacancies,
-                            analyze_mentor_reviews(load_sample_mentor_reviews()),
-                            today=SAMPLE_TODAY)
+        with no_live_calls():
+            vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+            gaps = analyze_gaps(syllabus, vacancies,
+                                analyze_mentor_reviews(load_sample_mentor_reviews()),
+                                today=SAMPLE_TODAY)
+            suggestions = list(suggest_changes(syllabus, gaps))
         by_skill = {g.skill_key: g for g in gaps}
         titles = {m.id: m.title for m in syllabus.modules}
 
-        for suggestion in suggest_changes(syllabus, gaps):
+        for suggestion in suggestions:
             seen = on_disk()
             announce(suggestion.id)
             _, meta, warnings = enrich_suggestion(
@@ -207,13 +213,16 @@ def main() -> int:
         from app.ai.pipelines.routing import decide_all
         from app.ai.pipelines.vacancies import analyze_vacancies
 
-        vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
-        requests = analyze_requests(load_sample_requests()).data["requests"]
-        gaps = analyze_gaps(load_sample_syllabus(), vacancies,
-                            analyze_mentor_reviews(load_sample_mentor_reviews()),
-                            requests=requests, today=SAMPLE_TODAY)
-        decisions = decide_all(gaps, vacancies, requests=requests,
-                               courses=load_sample_courses(), today=SAMPLE_TODAY)
+        # Same again: the plan is read from what is already recorded, and only
+        # the explanations themselves are fetched.
+        with no_live_calls():
+            vacancies = analyze_vacancies(load_sample_vacancies()).data["vacancies"]
+            requests = analyze_requests(load_sample_requests()).data["requests"]
+            gaps = analyze_gaps(load_sample_syllabus(), vacancies,
+                                analyze_mentor_reviews(load_sample_mentor_reviews()),
+                                requests=requests, today=SAMPLE_TODAY)
+            decisions = decide_all(gaps, vacancies, requests=requests,
+                                   courses=load_sample_courses(), today=SAMPLE_TODAY)
 
         for decision in decisions:
             name = f"why {decision.gap.skill_key}"
