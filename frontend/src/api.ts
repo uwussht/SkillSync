@@ -438,7 +438,12 @@ export interface Dashboard {
 }
 
 // --- stability score --------------------------------------------------------- //
-export type SkillType = "general" | "mixed" | "product_specific" | "company_internal";
+export type SkillType =
+  | "general"
+  | "mixed"
+  | "product_specific"
+  | "company_internal"
+  | "unclear";
 export type Recommendation = "company_training" | "watch_list" | "short_course" | "syllabus";
 export type FutureNeed = "yes" | "no" | "not_sure";
 
@@ -476,6 +481,73 @@ export interface Stability {
   override_reason: string | null;
   calculated_at: string | null;
   not_enough_history_key: string | null;
+}
+
+/* --- where a skill goes, and what to do about it (steps 4-6) -------------- */
+
+/** One row of the college's course catalogue, measured against a skill. */
+export interface CatalogCourse {
+  id: string;
+  track: string;
+  title: string;
+  provider: string;
+  skills: string[];
+  level: string | null;
+  level_key: "beginner" | "middle" | "senior" | null;
+  duration: string | null;
+  url: string | null;
+  score: number;
+  matched: string[];
+  missing: string[];
+}
+
+export interface PlanAction {
+  kind: "study_plan" | "courses" | "company_training" | "watch";
+  headline_key: string;
+  next_step_key: string;
+  /* study_plan */
+  gap_id?: number | null;
+  gap_status?: string | null;
+  module?: { id: number; code: string; title: string } | null;
+  topic_title?: string | null;
+  rationale?: string | null;
+  level?: string | null;
+  hours?: { theory: number; practice: number; total: number } | null;
+  outcomes?: string[];
+  steps?: string[];
+  proposal?: { id: number; kind: string; title: string; status: string } | null;
+  /* courses */
+  courses?: CatalogCourse[];
+  build_new?: { hours: number; level: string; title_key: string } | null;
+  catalog?: { source_file: string; count: number };
+  searched_for?: { core: string[]; product: string[] };
+  /* company_training */
+  companies?: { name: string; source: string; date: string | null; quote: string | null }[];
+  /* watch */
+  missing?: { key: string; have: number; need: number }[];
+  recheck_after?: string;
+}
+
+export interface SkillRoutePlan {
+  skill: { id: number; key: string; name: string };
+  skill_type: SkillType;
+  stable_part: string | null;
+  changing_part: string | null;
+  needs_review: boolean;
+  type_source: string | null;
+  total: number;
+  route: Recommendation;
+  recommendation: Recommendation;
+  decision: Recommendation | null;
+  decided: boolean;
+  why_key: string;
+  action: PlanAction;
+}
+
+export interface SkillRoutePlans {
+  items: SkillRoutePlan[];
+  counts: Record<Recommendation, number>;
+  catalog: { source_file: string; count: number };
 }
 
 export interface CompanyRequest {

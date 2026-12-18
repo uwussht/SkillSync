@@ -8,16 +8,26 @@ import { useState } from "react";
 
 import {
   api,
+  type CatalogCourse,
   type CompanyRequest,
   type FutureNeed,
+  type PlanAction,
   type Recommendation,
+  type SkillRoutePlan,
+  type SkillRoutePlans,
   type SkillType,
   type Stability,
 } from "../api";
 import { useI18n } from "../i18n";
 import { Async, Badge, Card, ErrorBox, SampleTag, ScoreBar, useAsync, type Tone } from "../ui";
 
-const SKILL_TYPES: SkillType[] = ["general", "mixed", "product_specific", "company_internal"];
+const SKILL_TYPES: SkillType[] = [
+  "general",
+  "mixed",
+  "product_specific",
+  "company_internal",
+  "unclear",
+];
 const RECOMMENDATIONS: Recommendation[] = [
   "syllabus",
   "short_course",
@@ -169,7 +179,205 @@ function DecisionRow({
   );
 }
 
-function StabilityCard({ row, onChanged }: { row: Stability; onChanged: () => void }) {
+
+/** Fill {name} placeholders in a translated string - t() does no interpolation. */
+function fill(text: string, values: Record<string, string | number>) {
+  return Object.entries(values).reduce(
+    (out, [key, value]) => out.split(`{${key}}`).join(String(value)),
+    text,
+  );
+}
+
+function CourseRow({ course }: { course: CatalogCourse }) {
+  const { t } = useI18n();
+  return (
+    <li className="rounded-lg border border-line bg-white p-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <p className="font-semibold text-ink">{course.title}</p>
+        <span className="text-xs tabular-nums text-ink-soft">{course.score}</span>
+      </div>
+      <p className="mt-1 text-xs text-ink-soft">
+        {t("plan.provider")}: {course.provider || "—"}
+        {course.level ? ` · ${course.level}` : ""}
+        {course.duration ? ` · ${course.duration}` : ""}
+        {course.track ? ` · ${course.track}` : ""}
+      </p>
+      {course.matched.length > 0 && (
+        <p className="mt-1 text-xs">
+          <span className="label">{t("plan.matched")}:</span> {course.matched.join(" · ")}
+        </p>
+      )}
+      {course.missing.length > 0 && (
+        <p className="mt-1 text-xs text-warn-dark">
+          <span className="label">{t("plan.missing")}:</span>{" "}
+          {course.missing
+            .map((m) => (m.startsWith("level:") ? t("plan.level_mismatch") : m))
+            .join(" · ")}
+        </p>
+      )}
+      {course.url && (
+        <a className="mt-1 inline-block text-xs underline" href={course.url}
+           target="_blank" rel="noreferrer">
+          {t("plan.open_course")} ↗
+        </a>
+      )}
+    </li>
+  );
+}
+
+/** The body of the panel: one shape per route, never two at once. */
+function ActionBody({ action }: { action: PlanAction }) {
+  const { t } = useI18n();
+
+  if (action.kind === "study_plan") {
+    return (
+      <dl className="space-y-1 text-sm">
+        {action.module && (
+          <div>
+            <dt className="label">{t("plan.module")}</dt>
+            <dd>
+              {action.module.code}. {action.module.title}
+            </dd>
+          </div>
+        )}
+        {action.topic_title && (
+          <div>
+            <dt className="label">{t("plan.topic")}</dt>
+            <dd>{action.topic_title}</dd>
+          </div>
+        )}
+        {action.hours && (
+          <div>
+            <dt className="label">{t("plan.hours")}</dt>
+            <dd className="tabular-nums">
+              {action.hours.total} ({t("plan.theory")} {action.hours.theory} ·{" "}
+              {t("plan.practice")} {action.hours.practice})
+            </dd>
+          </div>
+        )}
+        {(action.outcomes ?? []).length > 0 && (
+          <div>
+            <dt className="label">{t("plan.outcome")}</dt>
+            <dd>{(action.outcomes ?? [])[0]}</dd>
+          </div>
+        )}
+        {action.proposal && (
+          <div>
+            <dt className="label">{t("plan.proposal")}</dt>
+            <dd>
+              {action.proposal.title}{" "}
+              <Badge tone="neutral">
+                {t(`changes.status_${action.proposal.status}`, action.proposal.status)}
+              </Badge>
+            </dd>
+          </div>
+        )}
+      </dl>
+    );
+  }
+
+  if (action.kind === "courses") {
+    const courses = action.courses ?? [];
+    return (
+      <div className="text-sm">
+        {action.catalog && (
+          <p className="text-xs text-ink-soft">
+            {fill(t("plan.catalog_source"), {
+              file: action.catalog.source_file || "—",
+              count: action.catalog.count,
+            })}
+          </p>
+        )}
+        {courses.length > 0 ? (
+          <ul className="mt-2 flex flex-col gap-2">
+            {courses.map((c) => (
+              <CourseRow key={c.id} course={c} />
+            ))}
+          </ul>
+        ) : (
+          <p className="mt-2">
+            {action.catalog?.count ? t("plan.no_courses") : t("plan.no_catalog")}
+          </p>
+        )}
+        {action.build_new && (
+          <p className="mt-2 text-sm">
+            ✎ {t("plan.build_course_title")} —{" "}
+            {fill(t("plan.build_course_hours"), { hours: action.build_new.hours })}
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  if (action.kind === "company_training") {
+    const companies = action.companies ?? [];
+    return (
+      <ul className="space-y-2 text-sm">
+        {companies.map((c) => (
+          <li key={`${c.name}-${c.date ?? ""}`} className="rounded-lg border border-line bg-white p-2">
+            <p className="font-semibold">{c.name}</p>
+            {c.date && <p className="text-xs text-ink-soft">{c.date}</p>}
+            {c.quote && (
+              <blockquote className="mt-1 border-l-2 border-brand pl-2 text-xs text-ink-soft">
+                «{c.quote}»
+              </blockquote>
+            )}
+          </li>
+        ))}
+      </ul>
+    );
+  }
+
+  return (
+    <div className="text-sm">
+      <ul className="list-disc space-y-1 pl-5">
+        {(action.missing ?? []).map((m) => (
+          <li key={m.key}>{fill(t(m.key), { have: m.have, need: m.need })}</li>
+        ))}
+      </ul>
+      {action.recheck_after && (
+        <p className="mt-2 text-xs text-ink-soft">
+          {t("plan.recheck_after")}: {action.recheck_after}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** "This skill is X, so it goes to Y, and here is Y." */
+function PlanPanel({ plan }: { plan: SkillRoutePlan }) {
+  const { t } = useI18n();
+  const action = plan.action;
+  return (
+    <section className="mt-3 rounded-xl border border-brand/30 bg-brand-light/40 p-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <p className="label">{t("plan.title")}</p>
+        <Badge tone="neutral">{t(`stability.${plan.skill_type}`)}</Badge>
+        <span aria-hidden="true">→</span>
+        <Badge tone={REC_TONE[plan.route]}>
+          {REC_ICON[plan.route]} {t(`stability.${plan.route}`)}
+        </Badge>
+        {plan.decided && <Badge tone="good">✓ {t("stability.decided")}</Badge>}
+      </div>
+      <p className="mt-2 text-sm font-semibold text-ink">{t(action.headline_key)}</p>
+      <p className="mt-1 text-xs text-ink-soft">{t(plan.why_key)}</p>
+      <div className="mt-2">
+        <ActionBody action={action} />
+      </div>
+      <p className="mt-2 text-sm">→ {t(action.next_step_key)}</p>
+    </section>
+  );
+}
+
+function StabilityCard({
+  row,
+  plan,
+  onChanged,
+}: {
+  row: Stability;
+  plan: SkillRoutePlan | null;
+  onChanged: () => void;
+}) {
   const { t } = useI18n();
   const [editing, setEditing] = useState(false);
   const [error, setError] = useState<unknown>(null);
@@ -262,6 +470,7 @@ function StabilityCard({ row, onChanged }: { row: Stability; onChanged: () => vo
       </div>
 
       {editing && <SplitEditor row={row} onSaved={saved} onError={setError} />}
+      {plan && <PlanPanel plan={plan} />}
       <DecisionRow row={row} onSaved={onChanged} onError={setError} />
     </Card>
   );
@@ -370,12 +579,24 @@ export default function StabilityScreen() {
     () => api.get(`/company-requests?lang=${lang}`),
     [lang],
   );
+  /* What to do about each skill: the route turned into a study plan, courses
+     from the catalogue, the company to send it back to, or a watch note. */
+  const plans = useAsync<SkillRoutePlans>(
+    () => api.get(`/stability/plans?lang=${lang}`),
+    [lang],
+  );
+  const planBySkill = new Map<number, SkillRoutePlan>(
+    (plans.data?.items ?? []).map((p) => [p.skill.id, p]),
+  );
 
   const recalculate = () => {
     setBusy(true);
     api
       .post(`/stability/recalculate?lang=${lang}`, {})
-      .then(() => scores.reload())
+      .then(() => {
+        scores.reload();
+        plans.reload();
+      })
       .catch(setError)
       .finally(() => setBusy(false));
   };
@@ -402,7 +623,11 @@ export default function StabilityScreen() {
                 <StabilityCard
                   key={row.skill?.id ?? Math.random()}
                   row={row}
-                  onChanged={() => scores.reload()}
+                  plan={row.skill ? planBySkill.get(row.skill.id) ?? null : null}
+                  onChanged={() => {
+                    scores.reload();
+                    plans.reload();
+                  }}
                 />
               ))}
           </div>
@@ -413,6 +638,7 @@ export default function StabilityScreen() {
         onSaved={() => {
           requests.reload();
           scores.reload();
+          plans.reload();
         }}
       />
 

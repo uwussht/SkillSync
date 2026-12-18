@@ -17,7 +17,8 @@ from ..db import get_db
 from ..models import CompanyRequest, Skill, SkillClassification, StabilityScore
 from ..schemas import ClassificationIn, CompanyRequestIn, StabilityDecisionIn
 from ..serializers import company_request_dict, stability_dict
-from ..services import stability, stability_config as cfg
+from ..models import Syllabus
+from ..services import routing_plan, stability, stability_config as cfg
 from ..services.quotes import verify_quote
 from ..services.skills import skill_mentioned_in
 from ..services.text import employer_key
@@ -74,6 +75,36 @@ def recalculate(lang: str = "ru", classify: bool = True,
     return {"scored": len(rows),
             "items": sorted((stability_dict(db, r, lang) for r in rows),
                             key=lambda d: -d["total"])}
+
+
+def _syllabus(db: Session, syllabus_id: int | None) -> Syllabus | None:
+    """The programme the plan is read against: the one asked for, else the latest."""
+    if syllabus_id is not None:
+        return db.get(Syllabus, syllabus_id)
+    return db.query(Syllabus).order_by(Syllabus.id.desc()).first()
+
+
+# Declared before "/{skill_id}", which takes an int: FastAPI matches in order, so
+# "/plans" would otherwise be read as a skill id and rejected as one.
+@router.get("/plans")
+def list_plans(lang: str = "ru", syllabus_id: int | None = None,
+               db: Session = Depends(get_db)) -> dict:
+    """What to do about every scored skill, by what type of skill it is.
+
+    Stable skills point at the study plan already drafted for the syllabus;
+    changing ones at courses from the college's catalogue; a company's own
+    system at that company; and anything still unclear at the watch list, with
+    what is missing named.
+    """
+    return routing_plan.plans(db, language=lang, syllabus=_syllabus(db, syllabus_id))
+
+
+@router.get("/{skill_id}/plan")
+def skill_plan(skill_id: int, lang: str = "ru", syllabus_id: int | None = None,
+               db: Session = Depends(get_db)) -> dict:
+    skill = _get_skill(skill_id, db)
+    return routing_plan.plan_for_skill(db, skill, language=lang,
+                                       syllabus=_syllabus(db, syllabus_id))
 
 
 @router.get("/{skill_id}")

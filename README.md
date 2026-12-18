@@ -168,6 +168,47 @@ Company requests are the source of the future-need signal:
 `POST /api/company-requests` with `future_need` of `yes`, `no` or
 `not_sure` — only `yes` counts.
 
+## Where each skill goes, and what to do about it
+
+The score says *where* a skill belongs; this says *what to do about it*, on
+steps 4–6. The AI's only say is the type — it splits the skill and classifies it,
+the quote is verified in code, and the methodist can correct both.
+
+| Type | Example | Where it goes | What the screen then offers |
+| --- | --- | --- | --- |
+| Stable | Reading electrical diagrams, PLC diagnostics | Syllabus | the study plan already drafted for it: module, topic, hours, learning outcome, and the change proposal waiting on step 6 |
+| Changing | A specific PLC model or software version | Short course | courses from the college's catalogue, each with the words it matched on; if nothing fits, the hours a new short course would take |
+| Company-specific | One company's internal system | Training at that company | the companies that asked for it, with their quotes |
+| Unclear | A new skill seen in one vacancy | Watch list | what is missing — employers, months of history, a future-need answer — and when to look again |
+
+```
+GET /api/stability/plans?lang=ru              every scored skill, act first, watch last
+GET /api/stability/{skill_id}/plan?lang=ru    one skill
+GET /api/courses?q=SCADA                      the catalogue itself
+```
+
+A methodist decision outranks the suggestion: decide "short course" for a skill
+the score sends to the syllabus and the panel shows courses, not the plan that
+was rejected. The service is `backend/app/services/routing_plan.py`; it reads
+what the other services computed and calls no model.
+
+### The course catalogue
+
+`data/courses/courses_all_professions_2026_v3.xlsx` — 204 online courses across
+twelve tracks, with the platform, the skills, a level, a duration and a link.
+`scripts/export_courses.py` flattens it to JSON, which
+`backend/app/services/course_catalog.py` reads. Replacing the workbook and
+re-running that script is the whole update procedure.
+
+Matching is code, not AI, and every weight is at the top of that module: the
+product the employers named counts most (the base name without the release
+counts less, and the release is then listed as missing), then the skill's own
+wordings and aliases, then shared words, then the level. A course below the
+threshold is not shown at all — with 204 courses something always overlaps a
+little, and a weak suggestion costs the methodist more time than none. Each
+suggestion carries the words it matched on, so a list is never a black box, and
+the order is stable between runs.
+
 ## The AI layer (`backend/app/ai/`)
 
 Person 2's module: extraction, skill merging, quote verification, scoring,

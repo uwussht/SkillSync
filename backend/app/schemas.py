@@ -174,7 +174,11 @@ class RestoreIn(BaseModel):
 
 # --- stability score ---------------------------------------------------------- #
 FutureNeed = Literal["yes", "no", "not_sure"]
-SkillTypeIn = Literal["general", "mixed", "product_specific", "company_internal"]
+# "unclear" is one of the four the specification's table names ("a new skill seen
+# in one vacancy"), and the score already reads it: generality 0, straight to the
+# watch list. The methodist can therefore set it, not only live with it.
+SkillTypeIn = Literal["general", "mixed", "product_specific", "company_internal",
+                      "unclear"]
 RecommendationIn = Literal["company_training", "watch_list", "short_course", "syllabus"]
 
 

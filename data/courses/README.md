@@ -2,6 +2,11 @@
 
 Canonical dataset of external online courses mapped to professional tracks.
 
+Read by `backend/app/services/course_catalog.py`, which matches a skill against
+it in code and serves `GET /api/courses`. It is what the app suggests when a
+skill turns out to be the *changing* kind — tied to a product or a release — so
+it goes to a short course rather than into the syllabus.
+
 ## Files
 
 | File | What it is |

@@ -13,7 +13,7 @@ from ..db import get_db
 from ..models import Region, Skill, Specialty, Syllabus
 from ..seed.loader import reset_samples, seed_all
 from ..serializers import skill_dict
-from ..services import llm
+from ..services import course_catalog, llm
 
 router = APIRouter(prefix="/api", tags=["catalog"])
 I18N_DIR = Path(__file__).resolve().parent.parent / "i18n"
@@ -76,3 +76,24 @@ def seed(db: Session = Depends(get_db)) -> dict:
 def reset(kinds: list[str] | None = None, db: Session = Depends(get_db)) -> dict:
     """Remove sample rows so real data can replace them."""
     return reset_samples(db, kinds=kinds)
+
+
+@router.get("/courses")
+def courses(q: str = "", track: str | None = None, limit: int = 20) -> dict:
+    """The external course catalogue the college supplied.
+
+    Data, not AI output: `data/courses/*.xlsx`, exported by
+    `scripts/export_courses.py`. `q` is matched in code, and every row carries
+    the words it matched on.
+    """
+    catalog = course_catalog.load_catalog()
+    matches = course_catalog.search(q, track=track, limit=max(1, min(limit, 100)))
+    return {
+        "source_file": catalog.source_file,
+        "source_sheet": catalog.source_sheet,
+        "count": catalog.count,
+        "tracks": catalog.tracks,
+        "query": q,
+        "track": track,
+        "items": [m.as_dict() for m in matches],
+    }
