@@ -171,3 +171,37 @@ class TestTheLabelsThemselves:
                 owners.setdefault(skeleton(alias), []).append(key)
         shared = {phrase: keys for phrase, keys in owners.items() if len(set(keys)) > 1}
         assert shared == {}
+
+
+class TestAProvisionalSkillIsReadable:
+    """A skill the dictionary does not know is shown to the methodist by key.
+
+    The key was built from the matching skeleton, which folds the Cyrillic
+    letters that look Latin and leaves the rest to be stripped as punctuation:
+    "Конфигурирование мнемосхем SCADA WinCC" became
+    "koh_yp_pobah_e_mhemocxem_scada_wincc". Fine for comparing two phrases,
+    unreadable as a name on a review screen.
+    """
+
+    def test_a_russian_phrase_transliterates_whole(self):
+        from app.ai.normalize.skills import get_registry
+
+        key = get_registry().resolve_or_new("Конфигурирование мнемосхем SCADA WinCC")
+        assert key == "new:konfigurirovanie_mnemoshem_scada_wincc"
+
+    def test_kazakh_letters_survive_too(self):
+        from app.ai.normalize.skills import get_registry
+
+        key = get_registry().resolve_or_new("Жабдықтарды баптау")
+        assert key == "new:zhabdyqtardy_baptau"
+
+    def test_no_provisional_key_loses_most_of_its_letters(self):
+        """The old slug dropped every unfolded letter; count what survives."""
+        from app.ai.normalize.skills import get_registry
+
+        registry = get_registry()
+        for phrase in ("Механик-наладчик", "Техническая поддержка АСУ ТП",
+                       "Проверка измерительных приборов"):
+            slug = registry.resolve_or_new(phrase).removeprefix("new:")
+            letters = sum(ch.isalpha() for ch in phrase)
+            assert sum(ch.isalpha() for ch in slug) >= letters * 0.8, (phrase, slug)
