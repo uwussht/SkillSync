@@ -218,9 +218,7 @@ function TestUploadForm({ onUploaded }: { onUploaded: () => void }) {
     setError(null);
     setDone(null);
     try {
-      const res = await fetch("/api/employer-tests/upload/file", { method: "POST", body: form });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.detail ?? `HTTP ${res.status}`);
+      const body = await api.upload<{ tasks?: unknown[] }>("/employer-tests/upload/file", form);
       setDone(`${t("tests.uploaded")} — ${t("tests.tasks_found")}: ${body.tasks?.length ?? 0}`);
       formEl.reset();
       setPermission(false);
@@ -473,10 +471,27 @@ export default function GapsScreen({
   const params = new URLSearchParams({ lang });
   if (region) params.set("region", region);
   if (occupationCode) params.set("occupation_code", occupationCode);
+  const [analysisBusy, setAnalysisBusy] = useState(false);
+  const [analysisError, setAnalysisError] = useState<unknown>(null);
   const gaps = useAsync<GapsResponse | null>(
     () => (syllabusId ? api.get<GapsResponse>(`/syllabi/${syllabusId}/gaps?${params}`) : Promise.resolve(null)),
     [syllabusId, lang, region, occupationCode],
   );
+
+  const runAnalysis = async () => {
+    if (!syllabusId) return;
+    setAnalysisBusy(true);
+    setAnalysisError(null);
+    try {
+      await api.post(`/syllabi/${syllabusId}/analyze?${params}`);
+      gaps.reload();
+      reloadDashboard();
+    } catch (error) {
+      setAnalysisError(error);
+    } finally {
+      setAnalysisBusy(false);
+    }
+  };
 
   if (!syllabusId) return <ErrorBox error="Нет учебной программы." />;
 
@@ -504,6 +519,9 @@ export default function GapsScreen({
           {(data) =>
             data ? (
               <div className="space-y-4">
+                {analysisError != null && (
+                  <ErrorBox error={analysisError} onRetry={runAnalysis} />
+                )}
                 <Card title={t("scores.match")}>
                   <div className="grid gap-4 md:grid-cols-2">
                     <ScoreBar
@@ -531,20 +549,15 @@ export default function GapsScreen({
                   <button
                     type="button"
                     className="btn mt-3"
-                    onClick={() =>
-                      api
-                        .post(`/syllabi/${syllabusId}/analyze?${params}`)
-                        .then(() => {
-                          gaps.reload();
-                          reloadDashboard();
-                        })
-                    }
+                    disabled={analysisBusy}
+                    onClick={runAnalysis}
                   >
-                    ↻ {t("changes.rerun", "Re-run analysis")}
+                    ↻ {analysisBusy ? t("common.loading", "Working…") : t("changes.rerun", "Re-run analysis")}
                   </button>
                 </Card>
 
-                {data.items.map((gap) => (
+                {data.items.length > 0 ? (
+                  data.items.map((gap) => (
                   <GapRow
                     key={gap.id}
                     gap={gap}
@@ -556,7 +569,14 @@ export default function GapsScreen({
                       reloadDashboard();
                     }}
                   />
-                ))}
+                  ))
+                ) : (
+                  <Card title={t("nav.gaps")}>
+                    <p className="text-sm text-ink-soft">
+                      {t("gaps.none", "No analysis results yet. Run the analysis to load skill gaps from the backend.")}
+                    </p>
+                  </Card>
+                )}
               </div>
             ) : null
           }
