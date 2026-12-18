@@ -31,7 +31,13 @@ const SAMPLE_JSON = `[
   }
 ]`;
 
-export default function VacanciesScreen({ reloadDashboard }: ScreenProps) {
+/** The listing of what the project holds, and - outside the workflow - the import
+ *  form. Step 3 reads the vacancies already in the project, so it hides the form:
+ *  there is nothing for the methodist to paste there. */
+export default function VacanciesScreen({
+  reloadDashboard,
+  showImport = true,
+}: ScreenProps & { showImport?: boolean }) {
   const { t, lang } = useI18n();
   const [format, setFormat] = useState<"json" | "csv" | "text">("json");
   const [content, setContent] = useState("");
@@ -102,95 +108,97 @@ export default function VacanciesScreen({ reloadDashboard }: ScreenProps) {
     <div className="space-y-4">
       {error != null && <ErrorBox error={error} onRetry={() => setError(null)} />}
 
-      <Card title={t("vacancies.import")}>
-        <div className="grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)]">
-          <div className="space-y-2">
-            <label className="block text-sm">
-              <span className="label">{t("vacancies.format")}</span>
-              <select
-                className="input mt-1"
-                value={format}
-                onChange={(e) => setFormat(e.target.value as "json")}
-              >
-                <option value="json">JSON</option>
-                <option value="csv">CSV</option>
-                <option value="text">{t("vacancies.text")}</option>
-              </select>
-            </label>
-            <label className="flex items-start gap-2 text-sm">
-              <input
-                type="checkbox"
-                className="mt-1"
-                checked={replace}
-                onChange={(e) => setReplace(e.target.checked)}
-              />
-              <span>{t("vacancies.replace_samples")}</span>
-            </label>
-            <button type="button" className="btn btn-primary w-full" onClick={doImport} disabled={busy || !content.trim()}>
-              ⭱ {t("vacancies.import")}
-            </button>
-            <button type="button" className="btn w-full" onClick={() => setContent(SAMPLE_JSON)}>
-              {t("vacancies.paste_example")}
-            </button>
-            <div className="rounded-md border border-line p-2">
+      {showImport && (
+        <Card title={t("vacancies.import")}>
+          <div className="grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)]">
+            <div className="space-y-2">
               <label className="block text-sm">
-                <span className="label">{t("vacancies.choose_file")}</span>
-                <input
-                  ref={fileRef}
-                  type="file"
-                  accept=".json,.csv,.txt"
-                  className="mt-1 w-full text-xs"
-                />
+                <span className="label">{t("vacancies.format")}</span>
+                <select
+                  className="input mt-1"
+                  value={format}
+                  onChange={(e) => setFormat(e.target.value as "json")}
+                >
+                  <option value="json">JSON</option>
+                  <option value="csv">CSV</option>
+                  <option value="text">{t("vacancies.text")}</option>
+                </select>
               </label>
-              <button type="button" className="btn mt-2 w-full" onClick={importFile} disabled={busy}>
-                ⭱ {t("vacancies.import_file")}
+              <label className="flex items-start gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  className="mt-1"
+                  checked={replace}
+                  onChange={(e) => setReplace(e.target.checked)}
+                />
+                <span>{t("vacancies.replace_samples")}</span>
+              </label>
+              <button type="button" className="btn btn-primary w-full" onClick={doImport} disabled={busy || !content.trim()}>
+                ⭱ {t("vacancies.import")}
               </button>
-            </div>
-            <p className="text-xs text-ink-soft">
-              ⓘ {t("vacancies.no_scraping")}
-            </p>
-          </div>
-          <label className="block text-sm">
-            <span className="label">{t("vacancies.content")}</span>
-            <textarea
-              className="input mt-1 font-mono text-xs"
-              rows={12}
-              value={content}
-              onChange={(e) => setContent(e.target.value)}
-              placeholder={SAMPLE_JSON}
-            />
-          </label>
-        </div>
-        {result && (
-          <div
-            role="status"
-            className="mt-3 rounded-md border border-good bg-good-light p-3 text-sm text-good"
-          >
-            <p className="font-semibold">✓ {t("vacancies.import")}</p>
-            <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
-              {(
-                [
-                  ["imported", "vacancies.imported"],
-                  ["counted", "vacancies.counted"],
-                  ["duplicates_excluded", "vacancies.duplicate"],
-                  ["irrelevant", "vacancies.irrelevant"],
-                  ["quotes_discarded", "vacancies.quotes_discarded"],
-                ] as const
-              ).map(([key, label]) => (
-                <div key={key} className="flex justify-between gap-2">
-                  <dt>{t(label)}</dt>
-                  <dd className="font-semibold tabular-nums">{String(result[key] ?? 0)}</dd>
-                </div>
-              ))}
-            </dl>
-            {Array.isArray(result.skipped) && result.skipped.length > 0 && (
-              <p className="mt-2">
-                {t("vacancies.skipped")}: {(result.skipped as string[]).join(", ")}
+              <button type="button" className="btn w-full" onClick={() => setContent(SAMPLE_JSON)}>
+                {t("vacancies.paste_example")}
+              </button>
+              <div className="rounded-md border border-line p-2">
+                <label className="block text-sm">
+                  <span className="label">{t("vacancies.choose_file")}</span>
+                  <input
+                    ref={fileRef}
+                    type="file"
+                    accept=".json,.csv,.txt"
+                    className="mt-1 w-full text-xs"
+                  />
+                </label>
+                <button type="button" className="btn mt-2 w-full" onClick={importFile} disabled={busy}>
+                  ⭱ {t("vacancies.import_file")}
+                </button>
+              </div>
+              <p className="text-xs text-ink-soft">
+                ⓘ {t("vacancies.no_scraping")}
               </p>
-            )}
+            </div>
+            <label className="block text-sm">
+              <span className="label">{t("vacancies.content")}</span>
+              <textarea
+                className="input mt-1 font-mono text-xs"
+                rows={12}
+                value={content}
+                onChange={(e) => setContent(e.target.value)}
+                placeholder={SAMPLE_JSON}
+              />
+            </label>
           </div>
-        )}
-      </Card>
+          {result && (
+            <div
+              role="status"
+              className="mt-3 rounded-md border border-good bg-good-light p-3 text-sm text-good"
+            >
+              <p className="font-semibold">✓ {t("vacancies.import")}</p>
+              <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
+                {(
+                  [
+                    ["imported", "vacancies.imported"],
+                    ["counted", "vacancies.counted"],
+                    ["duplicates_excluded", "vacancies.duplicate"],
+                    ["irrelevant", "vacancies.irrelevant"],
+                    ["quotes_discarded", "vacancies.quotes_discarded"],
+                  ] as const
+                ).map(([key, label]) => (
+                  <div key={key} className="flex justify-between gap-2">
+                    <dt>{t(label)}</dt>
+                    <dd className="font-semibold tabular-nums">{String(result[key] ?? 0)}</dd>
+                  </div>
+                ))}
+              </dl>
+              {Array.isArray(result.skipped) && result.skipped.length > 0 && (
+                <p className="mt-2">
+                  {t("vacancies.skipped")}: {(result.skipped as string[]).join(", ")}
+                </p>
+              )}
+            </div>
+          )}
+        </Card>
+      )}
 
       <Async state={listing} onRetry={listing.reload}>
         {(data) => {
@@ -208,10 +216,10 @@ export default function VacanciesScreen({ reloadDashboard }: ScreenProps) {
               <dl className="grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
                 {(
                   [
-                    ["total", data.summary.total],
-                    ["counted", data.summary.counted],
-                    ["duplicates", data.summary.duplicates],
-                    ["irrelevant", data.summary.irrelevant],
+                    [t("vacancies.total", "Total"), data.summary.total],
+                    [t("vacancies.counted", "Counted"), data.summary.counted],
+                    [t("vacancies.duplicate", "Duplicates"), data.summary.duplicates],
+                    [t("vacancies.irrelevant", "Irrelevant"), data.summary.irrelevant],
                     [t("vacancies.unique_employers"), data.summary.unique_employers],
                   ] as const
                 ).map(([label, value]) => (
@@ -231,7 +239,7 @@ export default function VacanciesScreen({ reloadDashboard }: ScreenProps) {
                     aria-pressed={filter === f}
                     onClick={() => setFilter(f)}
                   >
-                    {f}
+                    {t(`vacancies.${f}`, f)}
                   </button>
                 ))}
               </div>

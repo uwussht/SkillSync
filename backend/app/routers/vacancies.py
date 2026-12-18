@@ -15,6 +15,7 @@ from ..services.quotes import verify_quote
 from ..services.scoring import unique_employers_per_skill
 from ..services.skills import match_skill
 from ..services.text import employer_key
+from ..services.vacancy_ai import analyze_stored
 from ..services.vacancy_ingest import ingest
 
 router = APIRouter(prefix="/api/vacancies", tags=["vacancies"])
@@ -41,6 +42,20 @@ def list_vacancies(
             "samples": sum(1 for v in rows if v.is_sample),
         },
     }
+
+
+@router.post("/analyze")
+def analyze_vacancies(region: str | None = None, only_missing: bool = False,
+                      lang: str = "ru", db: Session = Depends(get_db)) -> dict:
+    """Read the vacancies already in the project: skills, with the line they came from.
+
+    `region` narrows the reading to the region chosen in step 1. Nothing about the
+    syllabus changes here; a quote that is not word for word in its advert is
+    dropped before it is stored.
+    """
+    summary = analyze_stored(db, region=region, only_missing=only_missing)
+    rows = db.query(Vacancy).order_by(Vacancy.id).all()
+    return {"summary": summary, "items": [vacancy_dict(v, lang) for v in rows]}
 
 
 @router.post("/import")

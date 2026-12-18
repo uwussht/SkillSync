@@ -16,6 +16,11 @@ os.environ["DATABASE_URL"] = f"sqlite:///{_TMP}/test.db"
 os.environ["STORAGE_DIR"] = f"{_TMP}/storage"
 os.environ["DEMO_MODE"] = "true"
 os.environ["LLM_API_KEY"] = ""
+# The recorded answers in app/ai/cache replay only for the model that recorded
+# them, so whether a test saw the model's answer or the dictionary fallback
+# depended on the LLM_MODEL in someone's .env. Point the cache somewhere empty:
+# the suite then describes the offline path it was written for, on every machine.
+os.environ["AI_CACHE_DIR"] = f"{_TMP}/ai-cache"
 
 import pytest  # noqa: E402
 

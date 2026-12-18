@@ -29,6 +29,16 @@ import StabilityScreen from "./Stability";
 import SyllabusScreen from "./Syllabus";
 import VacanciesScreen from "./Vacancies";
 
+interface VacancyReading {
+  read: number;
+  skills_found: number;
+  quotes_verified: number;
+  quotes_dropped: number;
+  by_dictionary: number;
+  by_model: number;
+  region: string | null;
+}
+
 export const STEP_COUNT = 8;
 
 /* which steps lean on what: rules in code, verbatim quotes, or the model */
@@ -71,7 +81,36 @@ function writeScope(scope: Scope) {
 }
 
 /** Which steps the collected data says are finished. Computed, never stored. */
-export function doneSteps(d: Dashboard | undefined): boolean[] {
+/* Which steps the methodist has walked through. A tick is a claim about what the
+   person did, so it cannot be read off the seeded data alone: the demo database
+   arrives with vacancies and gaps already in it, and inferring from those put a
+   tick on steps nobody had opened. A step is ticked when its work is there AND
+   the methodist has moved on from it with "Next". */
+const VISITED_KEY = "skillsync.visited";
+
+export function readVisited(): number[] {
+  try {
+    const raw = window.localStorage.getItem(VISITED_KEY);
+    if (raw) return (JSON.parse(raw) as number[]).filter((n) => Number.isInteger(n));
+  } catch {
+    /* a blocked or corrupt localStorage just means nothing has been walked yet */
+  }
+  return [];
+}
+
+export function markVisited(step: number) {
+  const seen = new Set(readVisited());
+  seen.add(step);
+  try {
+    window.localStorage.setItem(VISITED_KEY, JSON.stringify([...seen]));
+  } catch {
+    /* nothing to do: the ticks simply will not persist */
+  }
+  window.dispatchEvent(new Event("skillsync-visited"));
+}
+
+/** Whether each step's own work exists, which is necessary for a tick but not enough. */
+export function stepHasWork(d: Dashboard | undefined): boolean[] {
   const vacancies = d?.vacancies.counted ?? 0;
   const gaps = d?.gaps.length ?? 0;
   const decided = (d?.changes.accepted ?? 0) + (d?.changes.rejected ?? 0);
@@ -89,12 +128,23 @@ export function doneSteps(d: Dashboard | undefined): boolean[] {
   ];
 }
 
+export function doneSteps(d: Dashboard | undefined, visited: number[] = []): boolean[] {
+  const walked = new Set(visited);
+  return stepHasWork(d).map((ready, i) => ready && walked.has(i + 1));
+}
+
 export default function WorkflowScreen(props: ScreenProps & { step: number }) {
   const { t } = useI18n();
   const { step, dashboard } = props;
   const meta = (key: string, fallback: string) => t(`workflow.${key}`, fallback);
 
-  const done = doneSteps(dashboard);
+  const [visited, setVisited] = useState<number[]>(readVisited);
+  useEffect(() => {
+    const sync = () => setVisited(readVisited());
+    window.addEventListener("skillsync-visited", sync);
+    return () => window.removeEventListener("skillsync-visited", sync);
+  }, []);
+  const done = doneSteps(dashboard, visited);
   const source = STEP_SOURCE[step];
 
   return (
@@ -332,6 +382,7 @@ function StepFooter({ step }: { step: number }) {
         <a
           className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-dark"
           href={`#/workflow-${step + 1}`}
+          onClick={() => markVisited(step)}
         >
           <span>{t("common.next", "Next")}</span>
           <span aria-hidden="true">→</span>
@@ -446,8 +497,34 @@ function Row({ label, value }: { label: string; value: string }) {
 /* ------------------------------ step 3 -------------------------------- */
 
 function StepCollect(props: ScreenProps) {
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
   const v = props.dashboard?.vacancies;
+  const region = props.dashboard?.syllabus?.region ?? "";
+  const specialty = props.dashboard?.syllabus?.specialty ?? "";
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<unknown>(null);
+  const [read, setRead] = useState<VacancyReading | null>(null);
+
+  /* The vacancies are already in the project; this reads them. The region is the
+     one chosen in step 1, so the reading covers the same scope the later steps
+     score - not every advert the database happens to hold. */
+  const analyse = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await api.post<{ summary: VacancyReading }>(
+        `/vacancies/analyze?lang=${lang}${region ? `&region=${encodeURIComponent(region)}` : ""}`,
+        {},
+      );
+      setRead(res.summary);
+      props.reloadDashboard();
+    } catch (e) {
+      setError(e);
+    } finally {
+      setBusy(false);
+    }
+  };
+
   return (
     <div className="flex flex-col gap-4">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
@@ -462,7 +539,53 @@ function StepCollect(props: ScreenProps) {
           "Only relevant, non-duplicate vacancies feed the counts and the scores.",
         )}
       </p>
-      <VacanciesScreen {...props} />
+
+      <Card title={t("workflow.read_vacancies", "Read the vacancies with AI")}>
+        {error != null && <ErrorBox error={error} onRetry={() => setError(null)} />}
+        <p className="text-sm text-ink-soft">
+          {t(
+            "workflow.read_vacancies_hint",
+            "The model names the skills in each advert and quotes the line it found them in. A quote that is not word for word in that advert is dropped.",
+          )}
+        </p>
+        <p className="mt-2 text-xs text-ink-soft">
+          {t("common.region", "Region")}: <strong className="text-ink">{region || "—"}</strong>
+          {" · "}
+          {t("common.specialty", "Specialty")}:{" "}
+          <strong className="text-ink">{specialty || "—"}</strong>{" "}
+          <span>{t("workflow.from_step1", "— as chosen in step 1")}</span>
+        </p>
+        <button type="button" className="btn btn-primary mt-3" onClick={analyse} disabled={busy}>
+          {busy ? t("common.loading", "Working…") : `✨ ${t("workflow.read_vacancies", "Read the vacancies with AI")}`}
+        </button>
+
+        {read && (
+          <dl role="status" className="mt-3 grid gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            {(
+              [
+                [t("workflow.read", "Read"), read.read],
+                [t("workflow.skills_found", "Skills found"), read.skills_found],
+                [t("ai.verified_quote", "Verified quotes"), read.quotes_verified],
+                [t("workflow.quotes_dropped", "Quotes dropped"), read.quotes_dropped],
+                [t("workflow.by_model", "Read by the model"), read.by_model],
+              ] as const
+            ).map(([label, value]) => (
+              <div key={label} className="rounded-lg border border-line bg-paper p-3">
+                <dt className="label">{label}</dt>
+                <dd className="text-xl font-semibold tabular-nums">{value}</dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        {read && read.by_dictionary > 0 && (
+          <p className="mt-2 text-xs text-warn">
+            ⓘ {t("workflow.by_dictionary", "Read with the skill dictionary, not the model")}:{" "}
+            {read.by_dictionary}
+          </p>
+        )}
+      </Card>
+
+      <VacanciesScreen {...props} showImport={false} />
     </div>
   );
 }

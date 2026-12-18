@@ -117,7 +117,11 @@
     "imported": "Imported",
     "counted": "Counted towards demand",
     "quotes_discarded": "Quotes discarded (no word-for-word match)",
-    "skipped": "Skipped"
+    "skipped": "Skipped",
+    "total": "Total",
+    "all": "All",
+    "excluded": "Excluded",
+    "flagged": "Flagged"
   },
   "tests": {
     "upload": "Upload employer test",
@@ -324,7 +328,14 @@
     "justification_hint": "Each change with the verified quotes behind it and who approved it.",
     "practice_tasks": "Practice tasks",
     "practice_hint": "New tasks, never a copy of the employer's test. Generated on the employer tests screen, where the company's permission is recorded.",
-    "course": "Course"
+    "course": "Course",
+    "read_vacancies": "Read the vacancies with AI",
+    "read_vacancies_hint": "The model names the skills in each advert and quotes the line it found them in. A quote that is not word for word in that advert is dropped.",
+    "from_step1": "— as chosen in step 1",
+    "skills_found": "Skills found",
+    "quotes_dropped": "Quotes dropped",
+    "by_model": "Read by the model",
+    "by_dictionary": "Read with the skill dictionary, not the model"
   },
   "ai": {
     "by_rules": "Calculated by rules",
