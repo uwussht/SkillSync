@@ -1,0 +1,30 @@
+{
+  "skills": [
+    {
+      "raw_text": "Разработка мнемосхем SCADA и настройка трендов",
+      "level": null,
+      "quote": "Разработка мнемосхем SCADA и настройка трендов."
+    },
+    {
+      "raw_text": "Интеграция контроллеров по промышленным сетям Profinet",
+      "level": null,
+      "quote": "Интеграция контроллеров по промышленным сетям Profinet."
+    },
+    {
+      "raw_text": "Технический английский для чтения документации вендора",
+      "level": null,
+      "quote": "Технический английский для чтения документации вендора."
+    }
+  ],
+  "tools": [
+    "SCADA",
+    "Profinet"
+  ],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": "Атырауской области",
+  "relevant": true,
+  "relevance_reason": "Вакансия относится к промышленной автоматизации и системам SCADA.",
+  "inclusivity_flags": []
+}

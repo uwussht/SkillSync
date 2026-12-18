@@ -1,0 +1,36 @@
+{
+  "skills": [
+    {
+      "raw_text": "Монтаж и диагностика промышленных сетей Profinet и Modbus",
+      "level": null,
+      "quote": "Монтаж и диагностика промышленных сетей Profinet и Modbus"
+    },
+    {
+      "raw_text": "Документирование топологии сети и адресации устройств",
+      "level": null,
+      "quote": "Документирование топологии сети и адресации устройств"
+    }
+  ],
+  "tools": [
+    "Profinet",
+    "Modbus"
+  ],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": "Атырау",
+  "relevant": true,
+  "relevance_reason": "Вакансия относится к промышленной автоматизации, так как требует работы с промышленными сетями Profinet и Modbus.",
+  "inclusivity_flags": [
+    {
+      "quote": "Семейное положение указывать обязательно",
+      "category": "other",
+      "explanation": "Требование указывать семейное положение может исключать кандидатов"
+    },
+    {
+      "quote": "Только граждане РК",
+      "category": "citizenship",
+      "explanation": "Требование гражданства Республики Казахстан ограничивает доступ"
+    }
+  ]
+}

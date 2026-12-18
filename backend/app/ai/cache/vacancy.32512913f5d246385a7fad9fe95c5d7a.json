@@ -1,0 +1,25 @@
+{
+  "skills": [
+    {
+      "raw_text": "Программирование ПЛК",
+      "level": null,
+      "quote": "Программирование ПЛК"
+    },
+    {
+      "raw_text": "настройка SCADA",
+      "level": null,
+      "quote": "настройка SCADA"
+    }
+  ],
+  "tools": [
+    "ПЛК",
+    "SCADA"
+  ],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": "Астана",
+  "relevant": true,
+  "relevance_reason": "Вакансия относится к промышленной автоматизации и управлению технологическими процессами.",
+  "inclusivity_flags": []
+}

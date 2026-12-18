@@ -1,0 +1,25 @@
+{
+  "skills": [
+    {
+      "raw_text": "Требуется опыт работы со Spring Boot",
+      "level": null,
+      "quote": "Требуется опыт работы со Spring Boot"
+    },
+    {
+      "raw_text": "Требуется опыт работы со Spring Boot и PostgreSQL",
+      "level": null,
+      "quote": "Требуется опыт работы со Spring Boot и PostgreSQL"
+    }
+  ],
+  "tools": [
+    "Spring Boot",
+    "PostgreSQL"
+  ],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": "Атырау",
+  "relevant": false,
+  "relevance_reason": "Вакансия относится к разработке программного обеспечения, а не к промышленной автоматизации, управлению процессами, измерительным приборам или электрическому обслуживанию.",
+  "inclusivity_flags": []
+}

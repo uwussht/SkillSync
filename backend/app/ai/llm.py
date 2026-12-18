@@ -14,6 +14,7 @@ from collections.abc import Iterator
 from contextlib import contextmanager
 import json
 import re
+import sys
 import secrets
 import time
 from pathlib import Path
@@ -148,10 +149,21 @@ class LLMClient:
                 # The provider says when it will answer; 0.6s guesses did not
                 # reach the 2-3s it asked for, so every retry was refused too.
                 last = exc
+                # A per-day cap is not a wait, it is a stop: the window reopens
+                # in minutes or hours, not in the seconds this loop can sit for.
+                # Waiting five times over only buried the provider's own
+                # explanation under six minutes of silence.
+                if exc.retry_after > MAX_RATE_LIMIT_WAIT_S:
+                    raise
                 waits += 1
                 if waits > RATE_LIMIT_WAITS:
                     break
-                time.sleep(min(exc.retry_after, MAX_RATE_LIMIT_WAIT_S))
+                pause = min(exc.retry_after, MAX_RATE_LIMIT_WAIT_S)
+                # Waiting silently is indistinguishable from hanging, and on a
+                # free tier most of a recording run is spent waiting.
+                print(f"[waiting {pause:.0f}s for the rate limit]",
+                      file=sys.stderr, flush=True)
+                time.sleep(pause)
                 continue
             except LLMError as exc:
                 # A wrong model name, a wrong key or a wrong endpoint answers the
@@ -272,7 +284,10 @@ class RateLimited(LLMError):
         self.retry_after = retry_after
 
 
-_TRY_AGAIN = re.compile(r"try again in ([0-9.]+)\s*(ms|s\b|seconds)?", re.I)
+_TRY_AGAIN = re.compile(
+    r"try again in (?:([0-9]+(?:\.[0-9]+)?)h)?"
+    r"(?:([0-9]+(?:\.[0-9]+)?)m(?!s))?"
+    r"(?:([0-9]+(?:\.[0-9]+)?)(ms|s)?)?", re.I)
 
 
 def _retry_after(resp) -> float:
@@ -294,10 +309,11 @@ def _retry_after(resp) -> float:
     except Exception:  # noqa: BLE001
         text = ""
     match = _TRY_AGAIN.search(text)
-    if match:
-        value = float(match.group(1))
-        if (match.group(2) or "").lower() == "ms":
-            value /= 1000.0
+    if match and any(match.groups()[:3]):
+        hours, minutes, rest, unit = match.groups()
+        value = float(hours or 0) * 3600 + float(minutes or 0) * 60
+        tail = float(rest or 0)
+        value += tail / 1000.0 if (unit or "").lower() == "ms" else tail
         # The window it is waiting for is a whole minute; a hair's margin on the
         # provider's own figure saves a second refusal.
         return max(0.5, value + 0.5)

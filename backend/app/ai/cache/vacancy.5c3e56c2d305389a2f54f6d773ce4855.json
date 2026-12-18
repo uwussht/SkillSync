@@ -1,0 +1,35 @@
+{
+  "skills": [
+    {
+      "raw_text": "работа в SCADA-системе",
+      "level": null,
+      "quote": "работой в SCADA-системе"
+    },
+    {
+      "raw_text": "Контроль параметров через мнемосхемы SCADA и реакция на тревоги",
+      "level": null,
+      "quote": "Контроль параметров через мнемосхемы SCADA и реакция на тревоги"
+    },
+    {
+      "raw_text": "Работа с панелью оператора HMI на местном щите",
+      "level": null,
+      "quote": "Работа с панелью оператора HMI на местном щите"
+    },
+    {
+      "raw_text": "Ведение сменной документации",
+      "level": null,
+      "quote": "Ведение сменной документации"
+    }
+  ],
+  "tools": [
+    "SCADA",
+    "HMI"
+  ],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": null,
+  "relevant": true,
+  "relevance_reason": "Вакансия относится к промышленной автоматизации, так как требует работы с SCADA‑системой и HMI‑панелями.",
+  "inclusivity_flags": []
+}

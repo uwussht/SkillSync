@@ -1,0 +1,35 @@
+{
+  "skills": [
+    {
+      "raw_text": "troubleshooting of PLC faults during unplanned shutdowns",
+      "level": null,
+      "quote": "troubleshooting of PLC faults during unplanned shutdowns"
+    },
+    {
+      "raw_text": "Experience with SCADA configuration and alarm rationalisation",
+      "level": null,
+      "quote": "Experience with SCADA configuration and alarm rationalisation is required."
+    },
+    {
+      "raw_text": "read electrical schematics and loop diagrams without supervision",
+      "level": null,
+      "quote": "Must read electrical schematics and loop diagrams without supervision."
+    },
+    {
+      "raw_text": "technical English for vendor documentation",
+      "level": null,
+      "quote": "Working knowledge of technical English for vendor documentation."
+    }
+  ],
+  "tools": [
+    "PLC",
+    "SCADA"
+  ],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": "Atyrau",
+  "relevant": true,
+  "relevance_reason": "The vacancy is for an Automation Engineer dealing with PLCs, SCADA and electrical schematics, which are core areas of industrial automation.",
+  "inclusivity_flags": []
+}

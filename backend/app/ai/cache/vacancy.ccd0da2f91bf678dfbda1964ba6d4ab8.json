@@ -1,0 +1,30 @@
+{
+  "skills": [
+    {
+      "raw_text": "Daily calibration of sensors and transmitters on process units.",
+      "level": null,
+      "quote": "Daily calibration of sensors and transmitters on process units."
+    },
+    {
+      "raw_text": "Support of variable frequency drives for pumps and fans.",
+      "level": null,
+      "quote": "Support of variable frequency drives for pumps and fans."
+    },
+    {
+      "raw_text": "Accurate technical reporting in the maintenance system.",
+      "level": null,
+      "quote": "Accurate technical reporting in the maintenance system."
+    }
+  ],
+  "tools": [
+    "variable frequency drives",
+    "maintenance system"
+  ],
+  "certificates": [],
+  "required_level": null,
+  "experience_years": null,
+  "region": "Atyrau",
+  "relevant": true,
+  "relevance_reason": "The vacancy concerns instrumentation maintenance and control of variable frequency drives, which are core aspects of industrial automation.",
+  "inclusivity_flags": []
+}
