@@ -14,6 +14,7 @@ import { confidence, employerCount, matchScore, readiness, stability, supporting
 import type { Decision, Store } from './store'
 import { Card, Field, Stat, Table, btn, ghost, input, type K, type Tr } from './kit'
 import MethodologistDashboard from './MethodologistDashboard'
+import demand from '../data/demand.json'
 
 type P = Tr & Store
 const accepted = (d: Record<string, Decision>) => Object.keys(d).filter((k) => d[k].state === 'accepted')
@@ -241,7 +242,7 @@ function ChangeHistory({ t, l, s }: P) {
   )
 }
 
-function EmployerInsights({ t, l, s }: P) {
+function EmployerVacancies({ t, l, s }: P) {
   const [search, setSearch] = useState('')
   const [employment, setEmployment] = useState('all')
   const [locationFilter, setLocationFilter] = useState('all')
@@ -304,10 +305,7 @@ function EmployerInsights({ t, l, s }: P) {
   return (
     <div className="space-y-5">
       <section>
-        <h1 className="text-2xl font-bold">{t('vacancies')}</h1>
-        <p className="mt-1 text-sm text-muted">
-          {t('vacancyPageIntro')}
-        </p>
+        <p className="text-sm text-muted">{t('vacancyPageIntro')}</p>
         <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-white p-3 shadow-sm sm:flex-row">
           <input
             value={search}
@@ -491,6 +489,126 @@ function EmployerInsights({ t, l, s }: P) {
           </aside>
         )}
       </div>
+    </div>
+  )
+}
+
+type DemandRow = { code: string; rank: number | null; base: number | null; best: number | null; worst: number | null }
+type Profession = { name: string; group: string; what: string; needs: string }
+const demandRegions = demand.regions as Record<string, DemandRow[]>
+const demandProfessions = demand.professions as Record<string, Profession>
+const demandLatin = demand.regionLatin as Record<string, string>
+
+/** The region whose forecast to open first: the one this session is set to, if
+ *  the data has it. The session may spell it in Latin, the data is Cyrillic. */
+function defaultRegion(sessionRegion?: string): string {
+  const names = Object.keys(demandRegions)
+  const word = (sessionRegion ?? '').trim().split(/\s+/)[0].toLowerCase()
+  const hit = word && names.find((r) => r.toLowerCase().includes(word) || (demandLatin[r] ?? '').includes(word))
+  return hit || names[0]
+}
+
+const count = (n: number | null) => (n === null ? '—' : n.toLocaleString('ru-RU'))
+
+function DemandForecast({ t, s }: P) {
+  const [region, setRegion] = useState(() => defaultRegion(s.session?.region))
+  const [query, setQuery] = useState('')
+  const [open, setOpen] = useState<string | null>(null)
+  const rows = demandRegions[region] ?? []
+  const q = query.trim().toLowerCase()
+  const shown = q
+    ? rows.filter((r) => r.code.toLowerCase().includes(q) || (demandProfessions[r.code]?.name ?? '').toLowerCase().includes(q))
+    : rows
+
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted">{t('forecastIntro')}</p>
+
+      <div className="flex flex-col gap-3 rounded-2xl border border-line bg-white p-3 shadow-sm sm:flex-row">
+        <label className="text-sm sm:w-72">
+          <span className="mb-1 block font-medium">{t('forecastRegion')}</span>
+          <select value={region} onChange={(e) => { setRegion(e.target.value); setOpen(null) }} className="w-full rounded-lg border border-line px-3 py-2 text-sm">
+            {Object.keys(demandRegions).map((r) => <option key={r} value={r}>{r}</option>)}
+          </select>
+        </label>
+        <label className="min-w-0 flex-1 text-sm">
+          <span className="mb-1 block font-medium">{t('forecastSearch')}</span>
+          <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t('forecastSearch')}
+            className="w-full rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-pine" />
+        </label>
+      </div>
+
+      <p className="text-sm text-muted tabular-nums">{t('showing')} {shown.length} {t('forecastShowing')}</p>
+
+      <ul className="space-y-2">
+        {shown.map((r) => {
+          const prof = demandProfessions[r.code]
+          const isOpen = open === r.code
+          return (
+            <li key={r.code} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+              <button type="button" aria-expanded={isOpen} onClick={() => setOpen(isOpen ? null : r.code)}
+                className="flex w-full flex-wrap items-start justify-between gap-4 p-4 text-left hover:bg-mist/50">
+                <div className="min-w-0">
+                  <p className="text-xs text-muted tabular-nums">{t('forecastRank')} {r.rank ?? '—'} · {t('nkzCode')} {r.code}</p>
+                  <h3 className="mt-1 font-semibold text-ink">{prof?.name ?? r.code}</h3>
+                  <p className="text-xs text-muted">{prof?.group}</p>
+                </div>
+                <div className="flex shrink-0 items-start gap-4 text-right tabular-nums">
+                  <div>
+                    <p className="text-[11px] text-muted">{t('demandBase')}</p>
+                    <p className="text-lg font-bold text-ink">{count(r.base)}</p>
+                    <p className="text-[11px] text-muted">{t('demandPeople')}</p>
+                  </div>
+                  <div className="hidden sm:block">
+                    <p className="text-[11px] text-muted">{t('demandWorst')} / {t('demandBest')}</p>
+                    <p className="mt-1 text-sm font-semibold text-muted">{count(r.worst)} – {count(r.best)}</p>
+                  </div>
+                  <span aria-hidden="true" className={`mt-1 text-xl text-muted transition-transform ${isOpen ? 'rotate-45' : ''}`}>+</span>
+                </div>
+              </button>
+              {isOpen && prof && (
+                <div className="border-t border-line px-4 py-4 text-sm">
+                  <div className="grid gap-4 sm:grid-cols-2">
+                    <div>
+                      <p className="text-xs font-semibold text-muted">{t('whatToDo')}</p>
+                      <p className="mt-1 text-ink">{prof.what}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs font-semibold text-muted">{t('whatToKnow')}</p>
+                      <p className="mt-1 text-ink">{prof.needs}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 border-t border-line pt-2 text-xs text-muted">
+                    {t('forecastSource')}: {demand.source} · {demand.years}
+                  </p>
+                </div>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      {shown.length === 0 && <p className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">{t('forecastNoMatch')}</p>}
+    </div>
+  )
+}
+
+function EmployerInsights(p: P) {
+  const { t } = p
+  const [source, setSource] = useState<'vacancies' | 'forecast'>('vacancies')
+  return (
+    <div className="space-y-5">
+      <section>
+        <h1 className="text-2xl font-bold">{t('vacancies')}</h1>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {([['vacancies', 'tabEmployerVacancies'], ['forecast', 'tabDemandForecast']] as const).map(([key, label]) => (
+            <button key={key} type="button" aria-pressed={source === key} onClick={() => setSource(key)}
+              className={source === key ? `${btn} underline` : ghost}>
+              {t(label)}
+            </button>
+          ))}
+        </div>
+      </section>
+      {source === 'vacancies' ? <EmployerVacancies {...p} /> : <DemandForecast {...p} />}
     </div>
   )
 }
