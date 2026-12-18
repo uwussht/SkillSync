@@ -5,7 +5,8 @@ Help a college methodist update a syllabus using real employer demand.
 **The AI only suggests. Nothing changes without the methodist's approval.**
 
 Flow: syllabus + vacancies + mentor reviews + employer tests → skill gaps with
-proof → suggested changes → methodist approves → updated syllabus as DOCX/PDF.
+proof → suggested changes → methodist approves → updated syllabus as DOCX, PDF
+or XLSX.
 
 Demo data: Atyrau, Kazakhstan · Industrial Automation. Region and specialty are
 rows in the database, not constants.
@@ -132,6 +133,34 @@ Accessibility: skip link, real buttons and labelled form controls, visible focus
 ring, `aria-pressed` / `aria-current` / `role="meter"` on scores, adjustable
 text size, and every coloured element also carries a text label — colour never
 carries meaning on its own.
+
+### Steps 5 and 6: the document on the left, the changes on the right
+
+Both steps are about one document, so both show it. What the parser read out of
+the uploaded DOCX/PDF is laid out in the columns the typical programme uses —
+section, topic, total, theory, practice, with the stated learning outcomes under
+each section — and every suggested change appears as a **row inside the section
+it belongs to**, marked `+ ~ −` with its status in words.
+
+| Step | Left | Right |
+| --- | --- | --- |
+| 5 Understand | the table, suggested rows marked | "Why?": verified quotes → skill → missing outcome → change |
+| 6 Decide | the same table | one card per suggestion: accept, edit, reject |
+
+The two sides are tied together: picking a row selects its card (and on step 5,
+its evidence), and the card being read highlights its row — so "what the AI
+proposes" and "where it lands in my programme" are never two separate screens.
+
+The footer carries a distinction the parser is careful about: the sum of the
+sections, and under it what the document declares about itself, flagged when the
+two disagree. One is never shown in place of the other.
+
+`frontend/src/components/SyllabusTable.tsx` is the table; both steps render it.
+`⭳ XLSX` on step 6 writes the same table to a spreadsheet
+(`GET /api/syllabi/{id}/export/xlsx?changes=open|all|none`,
+`backend/app/services/xlsx_export.py`) — same columns, same rows, same order,
+with each suggestion keeping its status column, so the file never passes a
+suggestion off as part of the programme.
 
 ## Stability score
 

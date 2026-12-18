@@ -208,7 +208,7 @@ function CourseRow({ course }: { course: CatalogCourse }) {
         </p>
       )}
       {course.missing.length > 0 && (
-        <p className="mt-1 text-xs text-warn-dark">
+        <p className="mt-1 text-xs text-warn">
           <span className="label">{t("plan.missing")}:</span>{" "}
           {course.missing
             .map((m) => (m.startsWith("level:") ? t("plan.level_mismatch") : m))

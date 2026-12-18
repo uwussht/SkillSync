@@ -14,6 +14,7 @@ import type { ReactNode } from "react";
 import {
   api,
   type Dashboard,
+  type Syllabus,
   type Evidence,
   type Forecast,
   type Gap,
@@ -23,6 +24,7 @@ import {
 } from "../api";
 import { useI18n } from "../i18n";
 import type { ScreenProps } from "../App";
+import SyllabusTable from "../components/SyllabusTable";
 import { Async, Badge, Card, Empty, ErrorBox, Loading, ScoreBar, useAsync } from "../ui";
 import GapsScreen from "./Gaps";
 import ReviewScreen from "./Review";
@@ -802,7 +804,13 @@ function StepAnalyse(props: ScreenProps) {
 
 /* ------------------------------ step 5 -------------------------------- */
 
-/** The evidence chain, inline: quotes → skill → missing outcome → change. */
+/** Understand: the programme on the left, the reason for each change on the right.
+ *
+ * The same table step 6 decides on, so the methodist reads the evidence against
+ * the document itself: a suggested row in the table selects its skill, and the
+ * chain beside it answers "why this row" - verified quotes, the skill, the
+ * outcome the programme is missing, and the change that follows.
+ */
 function StepEvidence({ syllabusId, dashboard }: ScreenProps) {
   const { t, lang } = useI18n();
   const region = dashboard?.syllabus?.region ?? "";
@@ -816,6 +824,17 @@ function StepEvidence({ syllabusId, dashboard }: ScreenProps) {
         ? api.get<{ items: Gap[] }>(`/syllabi/${syllabusId}/gaps?${params}`)
         : Promise.resolve({ items: [] }),
     [syllabusId, lang, region, occupationCode],
+  );
+  const syllabus = useAsync<Syllabus | null>(
+    () => (syllabusId ? api.get<Syllabus>(`/syllabi/${syllabusId}`) : Promise.resolve(null)),
+    [syllabusId],
+  );
+  const changes = useAsync<{ items: Proposal[] }>(
+    () =>
+      syllabusId
+        ? api.get<{ items: Proposal[] }>(`/syllabi/${syllabusId}/changes?lang=${lang}`)
+        : Promise.resolve({ items: [] }),
+    [syllabusId, lang],
   );
   const open = useMemo(
     () => (gaps.data?.items ?? []).filter((g) => g.status === "to_add"),
@@ -834,30 +853,61 @@ function StepEvidence({ syllabusId, dashboard }: ScreenProps) {
     [syllabusId, chosen, region, occupationCode, lang],
   );
 
+  const proposals = changes.data?.items ?? [];
+  /* The row for the skill being explained, so the table and the chain agree. */
+  const selectedProposal =
+    proposals.find((p) => p.gap_id === chosen)?.id ?? null;
+
   if (!syllabusId) return <Empty>{t("workflow.no_syllabus")}</Empty>;
   if (gaps.loading) return <Loading />;
   if (gaps.error) return <ErrorBox error={gaps.error} onRetry={gaps.reload} />;
   if (!open.length) return <Empty>{t("gaps.none", "No gaps to explain.")}</Empty>;
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-2" role="group" aria-label={t("workflow.pick_gap", "Pick a gap")}>
-        {open.map((g, i) => (
-          <button
-            key={g.id}
-            type="button"
-            onClick={() => setChosen(g.id)}
-            aria-pressed={chosen === g.id}
-            className={`btn ${chosen === g.id ? "btn-primary" : ""}`}
-          >
-            {i + 1}. {g.skill.name}
-          </button>
-        ))}
-      </div>
+    <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+      <Card title={t("table.title", "The programme, as the document lays it out")}>
+        <p className="mb-2 text-xs text-ink-soft">
+          {t("table.suggested_rows", "Suggested rows are marked; pick one to see why.")}
+        </p>
+        <Async state={syllabus} onRetry={syllabus.reload}>
+          {(s) =>
+            s ? (
+              <SyllabusTable
+                syllabus={s}
+                proposals={proposals}
+                hideRejected
+                selectedId={selectedProposal}
+                onSelect={(id) => {
+                  const gapId = proposals.find((p) => p.id === id)?.gap_id ?? null;
+                  if (gapId !== null) setChosen(gapId);
+                }}
+              />
+            ) : (
+              <Empty>{t("workflow.no_syllabus")}</Empty>
+            )
+          }
+        </Async>
+      </Card>
 
-      <Async state={evidence} onRetry={evidence.reload}>
-        {(e) => (e ? <EvidenceChain evidence={e} /> : <Loading />)}
-      </Async>
+      <div className="flex flex-col gap-4">
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("workflow.pick_gap", "Pick a gap")}>
+          {open.map((g, i) => (
+            <button
+              key={g.id}
+              type="button"
+              onClick={() => setChosen(g.id)}
+              aria-pressed={chosen === g.id}
+              className={`btn ${chosen === g.id ? "btn-primary" : ""}`}
+            >
+              {i + 1}. {g.skill.name}
+            </button>
+          ))}
+        </div>
+
+        <Async state={evidence} onRetry={evidence.reload}>
+          {(e) => (e ? <EvidenceChain evidence={e} /> : <Loading />)}
+        </Async>
+      </div>
     </div>
   );
 }

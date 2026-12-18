@@ -448,5 +448,18 @@
     "wording_model": "Wording by AI, facts from the evidence",
     "unchanged": "Unchanged",
     "use_wording": "Use this wording"
+  },
+  "table": {
+    "title": "The programme, as the document lays it out",
+    "caption": "The programme as the document lays it out, with the suggested additions",
+    "name": "Section / topic",
+    "total": "Total",
+    "totals": "Sum of the sections",
+    "declared": "Declared by the document",
+    "parsed": "Read from the uploaded document",
+    "parsed_from": "Read from",
+    "no_module": "Suggested outside any section",
+    "empty": "The programme has no sections",
+    "suggested_rows": "Suggested rows are marked — pick one to see why."
   }
 }

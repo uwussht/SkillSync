@@ -1,9 +1,15 @@
-/** Screen 5 - Review changes. The main demo screen.
+/** Step 6 - Decide. The main demo screen.
  *
- * Left: syllabus preview with pending additions shown in place.
- * Right: diff, evidence, live match score and test readiness.
+ * Left: the programme as the document lays it out - the spreadsheet-style table
+ * of what the parser read, with every suggested addition as a row inside the
+ * section it belongs to.
+ * Right: the suggestions themselves, one card each, to accept, edit or reject.
+ *
+ * The two sides are tied together: picking a row selects its card, and a card
+ * that is open highlights its row, so "what the AI proposes" and "where it
+ * lands in my programme" are never two separate screens.
  */
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
   api,
@@ -16,6 +22,7 @@ import {
 } from "../api";
 import type { ScreenProps } from "../App";
 import { useI18n } from "../i18n";
+import SyllabusTable from "../components/SyllabusTable";
 import { Async, Badge, Card, ErrorBox, ScoreBar, useAsync } from "../ui";
 import WhyPanel from "./Why";
 
@@ -263,12 +270,15 @@ function ProposalCard({
   index,
   proposal,
   askUrl,
+  onOpen,
   onDecision,
   onEdit,
 }: {
   index: number;
   proposal: Proposal;
   askUrl: string;
+  /** Tell the table which suggestion the methodist is looking at. */
+  onOpen?: () => void;
   onDecision: (status: "accepted" | "rejected" | "pending") => void;
   onEdit: (payload: Record<string, unknown>) => void;
 }) {
@@ -290,6 +300,8 @@ function ProposalCard({
 
   return (
     <article
+      onFocusCapture={onOpen}
+      onMouseEnter={onOpen}
       className={`card p-4 ${
         proposal.status === "accepted"
           ? "border-good"
@@ -344,8 +356,10 @@ function ProposalCard({
 
       <p className="mt-2 text-sm text-ink-soft">{proposal.rationale}</p>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <div className="flex flex-col gap-3 lg:col-span-3">
+      {/* One column: the card sits in the right-hand rail beside the table, so
+          splitting it again would leave two unreadable 200px columns. */}
+      <div className="mt-4 flex flex-col gap-4">
+        <div className="flex flex-col gap-3">
         <div>
           <h4 className="label mb-1">
             {t("changes.diff", "Changes")}
@@ -421,7 +435,7 @@ function ProposalCard({
         )}
         </div>
 
-        <aside className="rounded-lg border border-line bg-paper p-3.5 lg:col-span-2">
+        <aside className="rounded-lg border border-line bg-paper p-3.5">
           <div className="flex items-center justify-between gap-2">
             <h4 className="label">{t("ai.evidence", "Evidence")}</h4>
             {quoteCount > 0 ? (
@@ -582,69 +596,22 @@ function ProposalCard({
   );
 }
 
-function SyllabusPreview({
-  syllabus,
-  pending,
-}: {
-  syllabus: Syllabus;
-  pending: Proposal[];
-}) {
-  const { t } = useI18n();
-  const additions = new Map<number | null, Proposal[]>();
-  pending.forEach((p) => {
-    const list = additions.get(p.module_id) ?? [];
-    list.push(p);
-    additions.set(p.module_id, list);
-  });
-
-  return (
-    <div className="space-y-3">
-      {syllabus.modules.map((m) => (
-        <div key={m.id} className="rounded-md border border-line p-3">
-          <h3 className="text-sm font-semibold text-ink">
-            {m.code} {m.title} {m.locked && <span title={t("common.locked")}>🔒</span>}
-          </h3>
-          <p className="text-xs text-ink-soft">
-            {m.total_hours} {t("common.hours")} · {t("common.theory")} {m.theory_hours} ·{" "}
-            {t("common.practice")} {m.practice_hours}
-          </p>
-          <ul className="mt-2 space-y-1 text-sm">
-            {m.topics.map((topic) => (
-              <li key={topic.id} className="flex items-baseline justify-between gap-2">
-                <span>
-                  {topic.title} {topic.locked && <span title={t("common.locked")}>🔒</span>}
-                </span>
-                <span className="shrink-0 tabular-nums text-ink-faint">{topic.hours} ч</span>
-              </li>
-            ))}
-            {(additions.get(m.id) ?? [])
-              .filter((p) => p.status === "accepted" && p.applied_version_id === null)
-              .map((p) => (
-                <li
-                  key={`new-${p.id}`}
-                  className="flex items-baseline justify-between gap-2 rounded border border-good bg-good-light px-2 py-1 text-good"
-                >
-                  <span>
-                    <span className="mr-1 text-xs font-semibold uppercase">
-                      {t("common.added", "Added")}
-                    </span>
-                    {p.payload.topic_title}
-                  </span>
-                  <span className="shrink-0 tabular-nums">+{p.payload.hours} ч</span>
-                </li>
-              ))}
-          </ul>
-        </div>
-      ))}
-    </div>
-  );
-}
-
 export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProps) {
   const { t, lang } = useI18n();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
   const [approved, setApproved] = useState<string | null>(null);
+  /* Which suggestion the table row and the card agree on. */
+  const [selected, setSelected] = useState<number | null>(null);
+  const cards = useRef<Map<number, HTMLElement>>(new Map());
+
+  useEffect(() => {
+    if (selected === null) return;
+    const card = cards.current.get(selected);
+    if (!card) return;
+    const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    card.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" });
+  }, [selected]);
 
   const changes = useAsync<ChangesResponse>(
     () =>
@@ -785,6 +752,16 @@ export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProp
                     >
                       ⭳ PDF
                     </a>
+                    {/* The table on the left, as a file: same columns, same rows,
+                        suggestions kept separate by their status column. */}
+                    <a
+                      className="btn flex-1 justify-center"
+                      href={api.downloadUrl(
+                        `/syllabi/${syllabusId}/export/xlsx?lang=${lang}&changes=open`,
+                      )}
+                    >
+                      ⭳ XLSX
+                    </a>
                   </div>
                   <a
                     className="btn w-full justify-center"
@@ -798,7 +775,31 @@ export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProp
               </Card>
             </div>
 
-            <div className="flex flex-col gap-5">
+            <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
+              <Card title={t("table.title", "The programme, as the document lays it out")}>
+                <Async state={syllabus} onRetry={syllabus.reload}>
+                  {(s) =>
+                    s ? (
+                      <>
+                        <p className="mb-2 text-xs text-ink-soft">
+                          {s.source_filename
+                            ? `${t("table.parsed_from", "Read from")} ${s.source_filename}`
+                            : t("table.parsed", "Read from the uploaded document")}
+                        </p>
+                        <SyllabusTable
+                          syllabus={s}
+                          proposals={data.items}
+                          selectedId={selected}
+                          onSelect={setSelected}
+                        />
+                      </>
+                    ) : (
+                      <p>—</p>
+                    )
+                  }
+                </Async>
+              </Card>
+
               <div className="space-y-5">
                 <h2 className="text-sm font-semibold text-ink">
                   {t("nav.review", "Review changes")} ({data.items.length})
@@ -809,34 +810,35 @@ export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProp
                   </p>
                 )}
                 {data.items.map((p, i) => (
-                  <ProposalCard
+                  <div
                     key={p.id}
-                    index={i + 1}
-                    proposal={p}
-                    askUrl={`/syllabi/${syllabusId}/changes/${p.id}/ask?lang=${lang}`}
-                    onDecision={(status) =>
-                      act(() =>
-                        api.post(`/syllabi/${syllabusId}/changes/${p.id}/decision?lang=${lang}`, {
-                          status,
-                        }),
-                      )
-                    }
-                    onEdit={(payload) =>
-                      act(() =>
-                        api.patch(`/syllabi/${syllabusId}/changes/${p.id}?lang=${lang}`, payload),
-                      )
-                    }
-                  />
+                    ref={(node) => {
+                      if (node) cards.current.set(p.id, node);
+                      else cards.current.delete(p.id);
+                    }}
+                    className={selected === p.id ? "rounded-card ring-2 ring-brand" : ""}
+                  >
+                    <ProposalCard
+                      index={i + 1}
+                      proposal={p}
+                      askUrl={`/syllabi/${syllabusId}/changes/${p.id}/ask?lang=${lang}`}
+                      onOpen={() => setSelected(p.id)}
+                      onDecision={(status) =>
+                        act(() =>
+                          api.post(`/syllabi/${syllabusId}/changes/${p.id}/decision?lang=${lang}`, {
+                            status,
+                          }),
+                        )
+                      }
+                      onEdit={(payload) =>
+                        act(() =>
+                          api.patch(`/syllabi/${syllabusId}/changes/${p.id}?lang=${lang}`, payload),
+                        )
+                      }
+                    />
+                  </div>
                 ))}
               </div>
-
-              <Card title={t("nav.syllabus", "Syllabus preview")}>
-                <Async state={syllabus} onRetry={syllabus.reload}>
-                  {(s) =>
-                    s ? <SyllabusPreview syllabus={s} pending={data.items} /> : <p>—</p>
-                  }
-                </Async>
-              </Card>
             </div>
           </>
         )}
