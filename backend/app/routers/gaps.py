@@ -22,7 +22,8 @@ from ..services.explain import explain
 from ..services.gaps import analyze, build_evidence
 from ..services.levels import hours_balance
 from ..services.scoring import in_demand_skill_ids, match_score
-from ..services.vacancy_scope import scoped_vacancies
+from ..services.specialty_match import demand_belongs_to_specialty
+from ..services.vacancy_scope import scoped_vacancies, specialty_of
 from ..services.versions import apply_accepted
 
 router = APIRouter(prefix="/api/syllabi/{syllabus_id}", tags=["gaps & changes"])
@@ -44,10 +45,16 @@ def run_analysis(syllabus_id: int, lang: str = "ru",
     if not s.extraction_confirmed:
         raise HTTPException(
             409, "confirm the extracted syllabus before running the analysis")
-    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code,
+                                 specialty=specialty_of(s))
     result = analyze(db, s, language=lang, region=region,
                      occupation_code=occupation_code)
-    result["match_score"] = match_score(db, s, vacancies=vacancies).as_dict()
+    score = match_score(db, s, vacancies=vacancies).as_dict()
+    result["match_score"] = score
+    # Whether the vacancies behind that score are for this programme's trade at
+    # all. Without it a 0 % reads as a verdict on the programme.
+    result["specialty_coverage"] = demand_belongs_to_specialty(
+        db, s, score["missing_skills"] + score["covered_skills"])
     return result
 
 
@@ -57,7 +64,8 @@ def list_gaps(syllabus_id: int, lang: str = "ru",
               occupation_code: str | None = None,
               db: Session = Depends(get_db)) -> dict:
     s = _syllabus(syllabus_id, db)
-    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code,
+                                 specialty=specialty_of(s))
     demanded = in_demand_skill_ids(db, vacancies)
     gaps = db.query(SkillGap).filter(SkillGap.syllabus_id == s.id).all()
     items = [gap_dict(db, g, lang, vacancies) for g in gaps if g.skill_id in demanded]
@@ -85,7 +93,8 @@ def set_gap_status(syllabus_id: int, gap_id: int, body: GapStatusIn,
     g.status_reason = body.reason or g.status_reason
     g.status_overridden = True
     db.commit()
-    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code,
+                                 specialty=specialty_of(db.get(Syllabus, syllabus_id)))
     return gap_dict(db, g, lang, vacancies)
 
 
@@ -122,7 +131,8 @@ def set_gap_level(syllabus_id: int, gap_id: int, body: GapLevelIn,
         proposal.payload = payload
         proposal.level = body.level
     db.commit()
-    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code,
+                                 specialty=specialty_of(db.get(Syllabus, syllabus_id)))
     return gap_dict(db, g, lang, vacancies)
 
 
@@ -141,7 +151,8 @@ def why(syllabus_id: int, gap_id: int, lang: str = "ru",
     if g is None or g.syllabus_id != syllabus_id:
         raise HTTPException(404, "gap not found")
     s = _syllabus(syllabus_id, db)
-    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code)
+    vacancies = scoped_vacancies(db, region=region, occupation_code=occupation_code,
+                                 specialty=specialty_of(s))
     evidence = build_evidence(db, s, g.skill, vacancies=vacancies,
                               region=region, occupation_code=occupation_code)
     evidence["explanation"] = explain(
@@ -271,7 +282,12 @@ def approve(syllabus_id: int, body: ApproveIn, db: Session = Depends(get_db)) ->
 @router.get("/scores")
 def scores(syllabus_id: int, db: Session = Depends(get_db)) -> dict:
     s = _syllabus(syllabus_id, db)
+    current = match_score(db, s).as_dict()
     return {
-        "match_score": match_score(db, s).as_dict(),
+        "match_score": current,
         "projected_match_score": match_score(db, s, projected=True).as_dict(),
+        # Shown next to the score, because a 0 % against another trade's
+        # vacancies is not a statement about this programme.
+        "specialty_coverage": demand_belongs_to_specialty(
+            db, s, current["missing_skills"] + current["covered_skills"]),
     }

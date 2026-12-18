@@ -189,6 +189,10 @@ class Vacancy(Base):
     region: Mapped[str | None] = mapped_column(String(128), nullable=True)
     occupation_code: Mapped[str | None] = mapped_column(String(32), nullable=True, index=True)
     occupation_name: Mapped[str | None] = mapped_column(String(256), nullable=True)
+    # Which specialty this advert was collected for. Empty means "any": an
+    # imported advert belongs to no particular programme until someone says so,
+    # and must not vanish from a syllabus's analysis for want of a label.
+    specialty_code: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     date_posted: Mapped[dt.date | None] = mapped_column(Date, nullable=True)
     experience: Mapped[str | None] = mapped_column(String(128), nullable=True)
     required_level: Mapped[str | None] = mapped_column(String(16), nullable=True)

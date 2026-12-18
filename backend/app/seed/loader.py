@@ -58,6 +58,12 @@ SPECIALTIES = [
         "name_ru": "Техническое обслуживание электрооборудования",
         "name_kk": "Электр жабдықтарына техникалық қызмет көрсету",
     },
+    {
+        "code": "informatics",
+        "name_en": "Informatics",
+        "name_ru": "Информатика",
+        "name_kk": "Информатика",
+    },
 ]
 
 
@@ -131,7 +137,7 @@ def seed_syllabus(db: Session) -> Syllabus:
     return syl
 
 
-def seed_vacancies(db: Session) -> int:
+def seed_vacancies(db: Session, items: list[dict] | None = None) -> int:
     batch = ImportBatch(kind="vacancies", source="sample", filename="sample_vacancies.py",
                         note="sample data")
     db.add(batch)
@@ -139,7 +145,7 @@ def seed_vacancies(db: Session) -> int:
     created: list[Vacancy] = []
     from ..services.text import employer_key as _ek
 
-    for item in VACANCIES:
+    for item in (VACANCIES if items is None else items):
         raw_text = "\n".join(item["lines"])
         v = Vacancy(
             batch_id=batch.id,
@@ -148,6 +154,7 @@ def seed_vacancies(db: Session) -> int:
             employer=item["employer"],
             employer_key=_ek(item["employer"]),
             region=item.get("region"),
+            specialty_code=item.get("specialty_code") or None,
             date_posted=_date(item.get("days_ago")),
             experience=item.get("experience"),
             required_level=item.get("required_level"),
@@ -182,9 +189,39 @@ def seed_vacancies(db: Session) -> int:
             ))
         created.append(v)
     db.flush()
-    mark_duplicates(db, created)
+    # Duplicate detection runs over this specialty's own adverts together with
+    # whatever is already stored for it: a repost is a duplicate of the advert it
+    # repeats, never of another trade's.
+    for code in {v.specialty_code for v in created}:
+        peers = db.query(Vacancy).filter(Vacancy.specialty_code == code).all()
+        mark_duplicates(db, peers)
     db.flush()
     return len(created)
+
+
+def catch_up_vacancies(db: Session) -> dict:
+    """Bring a database seeded by an earlier version up to the current sample.
+
+    Two things can be missing: the specialty label on adverts stored before
+    vacancies carried one, and a specialty's adverts added since. Neither is
+    filled in by `seed_vacancies`, which only runs when there are no sample
+    adverts at all, so an existing demo database would have stayed on the old
+    set for good. Nothing is overwritten: only a missing label is written, and
+    only an advert whose id is not already stored is added.
+    """
+    stored = {v.external_id: v for v in
+              db.query(Vacancy).filter(Vacancy.is_sample.is_(True)).all()}
+    labelled = 0
+    for item in VACANCIES:
+        row = stored.get(item["external_id"])
+        if row is not None and not row.specialty_code and item.get("specialty_code"):
+            row.specialty_code = item["specialty_code"]
+            labelled += 1
+    missing = [i for i in VACANCIES if i["external_id"] not in stored]
+    added = seed_vacancies(db, missing) if missing else 0
+    if labelled or added:
+        db.flush()
+    return {"labelled": labelled, "added": added}
 
 
 def seed_mentor_reviews(db: Session) -> int:
@@ -262,6 +299,9 @@ def seed_all(db: Session) -> dict:
         report["restored"].append("vacancies")
     else:
         report["kept"].append("vacancies")
+        caught_up = catch_up_vacancies(db)
+        if caught_up["labelled"] or caught_up["added"]:
+            report["vacancies_caught_up"] = caught_up
 
     if db.query(MentorReview).filter(MentorReview.is_sample.is_(True)).count() == 0:
         report["mentor_reviews"] = seed_mentor_reviews(db)

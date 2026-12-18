@@ -205,6 +205,10 @@ class CanonicalSkill(Base):
     aliases: list[str] = Field(default_factory=list)
     category: str | None = None
     prerequisites: list[str] = Field(default_factory=list)
+    # Which specialty's dictionary this skill came from. One college teaches
+    # several specialties, and a skill is only evidence for the one it belongs
+    # to, so the key is kept rather than flattened away at load time.
+    specialty: str = ""
 
 
 # -------------------------------------------------------------------- vacancies

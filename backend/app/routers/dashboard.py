@@ -24,6 +24,7 @@ from ..services.scoring import (
     test_readiness,
 )
 from ..services.text import employer_key
+from ..services.vacancy_scope import filter_vacancies, specialty_of
 
 router = APIRouter(prefix="/api/dashboard", tags=["dashboard"])
 
@@ -39,8 +40,12 @@ def dashboard(syllabus_id: int | None = None, lang: str = "ru",
         syllabus = db.query(Syllabus).first()
     else:
         syllabus = db.query(Syllabus).filter(Syllabus.is_sample.is_(False)).order_by(Syllabus.id.desc()).first()
-    vacancies = db.query(Vacancy).all()
-    counted = counted_vacancies(db)
+    # The dashboard is about one programme, so it counts that programme's own
+    # adverts. A college teaching several specialties holds several sets, and a
+    # total across all of them would mean nothing on this screen.
+    specialty = specialty_of(syllabus)
+    vacancies = filter_vacancies(db, db.query(Vacancy).all(), specialty=specialty)
+    counted = filter_vacancies(db, counted_vacancies(db), specialty=specialty)
     tests = db.query(EmployerTest).all()
 
     gaps = []

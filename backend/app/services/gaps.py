@@ -33,7 +33,7 @@ from .scoring import (
     unique_employers_per_skill,
 )
 from .skills import skill_mentioned_in
-from .vacancy_scope import filter_vacancies, scoped_vacancies
+from .vacancy_scope import filter_vacancies, scoped_vacancies, specialty_of
 
 DEMO_DIR = Path(__file__).resolve().parent.parent / "seed" / "demo_ai"
 
@@ -220,7 +220,8 @@ def analyze(db: Session, syllabus: Syllabus, *, language: str = "ru",
     status, and proposals already accepted/rejected are left alone.
     """
     vacancies = scoped_vacancies(
-        db, region=region, occupation_code=occupation_code
+        db, region=region, occupation_code=occupation_code,
+        specialty=specialty_of(syllabus),
     )
     demand = in_demand_skill_ids(db, vacancies)
     taught = taught_skill_keys(db, syllabus)

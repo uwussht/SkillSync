@@ -17,6 +17,7 @@ def upgrade_schema() -> None:
         "vacancies": {
             "occupation_code": "VARCHAR(32)",
             "occupation_name": "VARCHAR(256)",
+            "specialty_code": "VARCHAR(64)",
         },
         "syllabi": {
             "declared_total_hours": "INTEGER DEFAULT 0",

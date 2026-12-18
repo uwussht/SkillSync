@@ -13,6 +13,7 @@ from ..models import LearningOutcome, Module, Region, Specialty, Syllabus, Topic
 from ..schemas import LockIn, SyllabusConfirm
 from ..serializers import syllabus_dict
 from ..services.extract import parse_syllabus_text, read_upload
+from ..services.specialty_match import choose_specialty, rank_specialties
 from ..services.versions import ensure_initial_version
 
 router = APIRouter(prefix="/api/syllabi", tags=["syllabus"])
@@ -91,9 +92,9 @@ async def upload(
     stored_path = stored / f"{stamp}_{(file.filename or 'syllabus')[:80]}"
     stored_path.write_bytes(data)
 
-    # An upload that names no region or specialty falls back to the configured
-    # defaults, so the syllabus is never left without the context the analysis
-    # needs. Anything the methodist picks wins, and so does the confirm step.
+    # An upload that names no region falls back to the configured default, so
+    # the syllabus is never left without the context the analysis needs.
+    # Anything the methodist picks wins, and so does the confirm step.
     if region_id is not None and db.get(Region, region_id) is None:
         raise HTTPException(400, "unknown region")
     if specialty_id is not None and db.get(Specialty, specialty_id) is None:
@@ -101,11 +102,27 @@ async def upload(
     if region_id is None:
         default_region = _by_name(db, Region, settings.default_region)
         region_id = default_region.id if default_region else None
-    if specialty_id is None:
-        default_specialty = _by_name(db, Specialty, settings.default_specialty)
-        specialty_id = default_specialty.id if default_specialty else None
 
     extracted = parse_syllabus_text(result.text)
+
+    # The specialty is read from the document rather than defaulted to whichever
+    # one the deployment was configured with: analysing an Informatics programme
+    # against automation vacancies scores it 0 %, which reads as "teaches nothing
+    # employers want" when it means "measured against the wrong trade". Where no
+    # specialty in the catalog resembles the document, that is said outright and
+    # the default stands, flagged — a guess is never dressed up as a reading.
+    specialty_match: dict | None = None
+    if specialty_id is None:
+        choice = choose_specialty(db, result.text)
+        specialty_match = choice.as_dict(language)
+        if choice.chosen is not None:
+            specialty_id = choice.chosen.specialty.id
+            extracted.warnings.append("specialty_guessed")
+        else:
+            default_specialty = _by_name(db, Specialty, settings.default_specialty)
+            specialty_id = default_specialty.id if default_specialty else None
+            extracted.warnings.append("no_similar_specialty")
+
     syl = Syllabus(
         title=extracted.title or (file.filename or "Учебная программа"),
         region_id=region_id, specialty_id=specialty_id,
@@ -152,6 +169,26 @@ async def upload(
         "warnings": warnings,
         "needs_confirmation": True,
         "note": note,
+        # How the specialty was arrived at, with the words it was read from, so
+        # the methodist can check the choice instead of taking it on trust.
+        "specialty_match": specialty_match,
+    }
+
+
+@router.get("/{syllabus_id}/specialty-suggestions")
+def specialty_suggestions(syllabus_id: int, lang: str = "ru",
+                          db: Session = Depends(get_db)) -> dict:
+    """Every specialty in the catalog, scored against this document.
+
+    The upload picks the best one; this is the same ranking, so the methodist
+    can see what came second and change the choice at the review step.
+    """
+    syl = get_syllabus(syllabus_id, db)
+    ranked = rank_specialties(db, syl.raw_text)
+    return {
+        "syllabus_id": syl.id,
+        "current_specialty_id": syl.specialty_id,
+        "candidates": [c.as_dict(lang) for c in ranked],
     }
 
 

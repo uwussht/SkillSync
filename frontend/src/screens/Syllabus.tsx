@@ -6,11 +6,29 @@ import type { ScreenProps } from "../App";
 import { useI18n } from "../i18n";
 import { Async, Badge, Card, ErrorBox, SampleTag, useAsync } from "../ui";
 
+interface SpecialtyCandidate {
+  specialty_id: number;
+  code: string;
+  name: string;
+  score: number;
+  name_hits: string[];
+  skill_hits: string[];
+}
+
+/** How the specialty was arrived at when the methodist named none. */
+interface SpecialtyMatch {
+  chosen: SpecialtyCandidate | null;
+  confident: boolean;
+  min_score: number;
+  alternatives: SpecialtyCandidate[];
+}
+
 interface UploadResponse {
   syllabus: Syllabus;
   warnings: string[];
   needs_confirmation: boolean;
   note: string;
+  specialty_match: SpecialtyMatch | null;
 }
 
 interface CatalogRow {
@@ -44,6 +62,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
   // What the parser could not read out of the upload. Shown above the review,
   // because an extraction that found nothing used to look like a normal one.
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [specialtyMatch, setSpecialtyMatch] = useState<SpecialtyMatch | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
 
@@ -76,6 +95,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
       const body: UploadResponse = await res.json();
       setDraft(body.syllabus);
       setWarnings(body.warnings ?? []);
+      setSpecialtyMatch(body.specialty_match ?? null);
     } catch (e) {
       setError(e);
     } finally {
@@ -91,6 +111,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
       await api.post(`/syllabi/${draft.id}/confirm`, {
         title: draft.title,
         language: lang,
+        specialty_id: draft.specialty?.id,
         modules: draft.modules.map((m) => ({
           code: m.code,
           title: m.title,
@@ -103,6 +124,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
       });
       setDraft(null);
       setWarnings([]);
+      setSpecialtyMatch(null);
       reloadDashboard();
     } catch (e) {
       setError(e);
@@ -185,6 +207,57 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
           action={<Badge tone="warn">⚠ {t("syllabus.needs_confirmation")}</Badge>}
         >
           <div className="space-y-3">
+            {specialtyMatch?.chosen != null && (
+              <div className="rounded-md border border-line p-3 text-sm" role="status">
+                <p>
+                  <span className="label">{t("syllabus.specialty_match")}:</span>{" "}
+                  <strong>{specialtyMatch.chosen.name}</strong>{" "}
+                  <span className="text-ink-soft">
+                    ({t("syllabus.specialty_score")} {specialtyMatch.chosen.score}/100)
+                  </span>
+                </p>
+                <p className="mt-1 text-xs text-ink-soft">
+                  {t("syllabus.specialty_why")}:{" "}
+                  {[...specialtyMatch.chosen.name_hits, ...specialtyMatch.chosen.skill_hits]
+                    .slice(0, 6)
+                    .join(", ")}
+                </p>
+                {specialtyMatch.alternatives.length > 0 && (
+                  <p className="mt-1 text-xs text-ink-soft">
+                    {t("syllabus.specialty_alternatives")}:{" "}
+                    {specialtyMatch.alternatives
+                      .map((a) => `${a.name} (${a.score})`)
+                      .join(" · ")}
+                  </p>
+                )}
+                <label className="mt-2 block text-sm">
+                  <span className="label">{t("common.specialty")}</span>
+                  <select
+                    className="input mt-1"
+                    value={draft.specialty?.id ?? ""}
+                    onChange={(e) =>
+                      setDraft((d) =>
+                        d
+                          ? {
+                              ...d,
+                              specialty:
+                                (specialties.data ?? []).find(
+                                  (sp) => String(sp.id) === e.target.value,
+                                ) ?? d.specialty,
+                            }
+                          : d,
+                      )
+                    }
+                  >
+                    {(specialties.data ?? []).map((sp) => (
+                      <option key={sp.id} value={sp.id}>
+                        {rowName(sp, lang)}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            )}
             {warnings.length > 0 && (
               <div
                 className="rounded-md border border-warn bg-warn-light p-3 text-sm"
@@ -377,6 +450,7 @@ export default function SyllabusScreen({ syllabusId, reloadDashboard }: ScreenPr
                 onClick={() => {
                   setDraft(null);
                   setWarnings([]);
+                  setSpecialtyMatch(null);
                 }}
               >
                 {t("common.cancel")}

@@ -2,6 +2,7 @@
   "note": "SAMPLE DATA. The one set of sample vacancies, read by both the database seed and the AI pipelines. `lines` plus `skills` are the labelled ground truth the seed stores; the AI side joins the lines into raw_text and extracts, so the labels double as a check on extraction. Dates are relative (`days_ago`) so the demo never goes stale; each side resolves them against one reference date. Contains deliberate duplicates and irrelevant postings - both are detected, not declared. Regions are written as the screens show them, one spelling for both sides.",
   "label": "sample data",
   "specialty": "Industrial Automation",
+  "specialty_code": "industrial_automation",
   "region": "Атырау",
   "vacancies": [
     {

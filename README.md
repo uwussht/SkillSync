@@ -85,6 +85,65 @@ screen. An extraction with no sections **cannot be confirmed**: confirming is
 what lets the analysis run, and an empty programme would otherwise be scored
 against employer demand at 0 % and exported in place of the methodist's own.
 
+## Which specialty a programme belongs to
+
+An upload that names no specialty no longer gets whichever one the deployment
+was configured with. The specialty is read from the document's own words, in
+code — `backend/app/services/specialty_match.py`:
+
+| Signal | Max | How |
+| --- | --- | --- |
+| Name | 40 | the specialty's name in kk/ru/en, by how many of its distinctive words the document uses |
+| Skills | 60 | the specialty's own dictionary, by how much of it the sections and topics mention (full marks at a quarter) |
+
+Below 25 points nothing is claimed: the response says `no_similar_specialty`,
+the configured default stands and is flagged, and the methodist picks the right
+one. A specialty the methodist names is never second-guessed. The choice comes
+back with the words it was read from, the runners-up and their scores, and
+`GET /api/syllabi/{id}/specialty-suggestions` ranks the whole catalog.
+
+Each specialty's vocabulary is a file of its own in `backend/app/ai/data/`:
+`skills.json` is the deployment's own, and every `skills.<name>.json` beside it
+is another specialty the college teaches. Adding one is data, not code.
+Informatics (`skills.informatics.json`, 23 skills) follows the sections of the
+ТУП itself.
+
+The dictionaries are **compared, never merged**. They overlap in wording while
+meaning different things — "инвертор" is a frequency inverter to an automation
+engineer and a logic gate to a programmer — so one merged alias index re-points
+existing wordings and changes what the demand counts mean. `get_registry()`
+stays the deployment's own specialty; `get_specialty_registries()` reads the
+others for matching only.
+
+Because of this, a match score of 0 % now carries its reason: when none of the
+in-demand skills come from the syllabus's own specialty, `specialty_coverage`
+reports `demand_is_other_specialty`, and the screen says the vacancies are for
+a different trade rather than letting the score read as a verdict on the
+programme.
+
+### One set of adverts per specialty
+
+Vacancies carry the specialty they were collected for, and the analysis reads
+only its own — a web developer's SQL is not evidence for an automation
+syllabus. An advert with **no** specialty counts for every programme, so
+nothing a methodist imported disappears for want of a label.
+
+| File | Specialty | Adverts |
+| --- | --- | --- |
+| `data/demo/vacancies.sample.json` | Автоматизация технологических процессов | 25 |
+| `data/demo/vacancies.informatics.json` | Информатика | 16 |
+
+The Informatics set is Atyrau employers asking for what the ТУП teaches: web
+development, SQL and databases, networks, information security, mobile apps,
+3D/VR, digitalisation. Four skills clear the "≥ 3 unique employers" bar
+(`sql`, `information_security`, `relational_databases`, `computer_networks`);
+the rest sit below it on purpose, so the threshold is visible. Two duplicates
+and two irrelevant postings are in there as well — detected, not declared.
+
+Note `atr-3003` (Backend-разработчик Java) is marked irrelevant in the
+automation set and would be relevant in this one. That is precisely why an
+advert carries a specialty.
+
 ## Untrusted input
 
 Text in uploaded files is data, never instructions: the rule-based parsers never
