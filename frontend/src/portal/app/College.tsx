@@ -9,7 +9,6 @@ import {
   type Level,
   type PracticalAssignment,
   type Specialty,
-  type Vacancy,
 } from './data'
 import { confidence, employerCount, matchScore, readiness, stability, supporting } from './logic'
 import type { Decision, Store } from './store'
@@ -176,95 +175,323 @@ function Curriculum({ t, l, s, patch }: P) {
   )
 }
 
-function EmployerInsights({ t, l, s, patch }: P) {
-  const [msg, setMsg] = useState('')
-  const add = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault()
-    const form = e.currentTarget
-    const f = new FormData(form)
-    const chosen = f.getAll('skill').map(String)
-    if (!chosen.length) return setMsg(t('pickSkill'))
-    const v: Vacancy = { id: `n${Date.now()}`, employer: String(f.get('employer')), title: String(f.get('title')), quote: String(f.get('quote')), date: new Date().toISOString().slice(0, 10), skills: chosen, status: 'relevant' }
-    const dup = s.vacancies.some((x) => x.employer === v.employer && x.title === v.title && x.quote === v.quote)
-    patch({ vacancies: [{ ...v, status: dup ? 'duplicate' : 'relevant' }, ...s.vacancies] })
-    setMsg('')
-    form.reset()
+function ChangeHistory({ t, l, s }: P) {
+  const [specialty, setSpecialty] = useState('all')
+  const [date, setDate] = useState('all')
+  const [openId, setOpenId] = useState<number | null>(null)
+
+  const specialtyNames = s.specialties.map((item) => l(item.name))
+  const allChanges = [
+    { id: 1, date: '2026-12-18', specialty: specialtyNames[0] ?? l(s.specialties[0].name), title: t('historyPllcTitle'), author: s.session?.person ?? 'Aigul Nurpeisova', status: t('statusApproved'), details: t('historyPllcDetails') },
+    { id: 2, date: '2026-12-16', specialty: specialtyNames[0] ?? l(s.specialties[0].name), title: t('historyScadaTitle'), author: s.session?.person ?? 'Aigul Nurpeisova', status: t('statusAccepted'), details: t('historyScadaDetails') },
+    { id: 3, date: '2026-12-12', specialty: specialtyNames[1] ?? specialtyNames[0] ?? l(s.specialties[0].name), title: t('historyHartTitle'), author: s.session?.person ?? 'Aigul Nurpeisova', status: t('statusPending'), details: t('historyHartDetails') },
+  ]
+
+  const filtered = allChanges.filter((change) => {
+    if (specialty !== 'all' && change.specialty !== specialty) return false
+    if (date !== 'all' && change.date !== date) return false
+    return true
+  })
+
+  return (
+    <div className="space-y-5">
+      <section>
+        <h1 className="text-2xl font-bold">{t('changeHistory')}</h1>
+        <div className="mt-4 grid gap-3 rounded-2xl border border-line bg-white p-4 shadow-sm sm:grid-cols-2">
+          <label className="text-sm">
+            <span className="mb-1.5 block font-medium">{t('filterBySpecialty')}</span>
+            <select value={specialty} onChange={(e) => setSpecialty(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2.5 text-sm">
+              <option value="all">{t('allProfessions')}</option>
+              {specialtyNames.map((name) => <option key={name} value={name}>{name}</option>)}
+            </select>
+          </label>
+          <label className="text-sm">
+            <span className="mb-1.5 block font-medium">{t('filterByDate')}</span>
+            <select value={date} onChange={(e) => setDate(e.target.value)} className="w-full rounded-lg border border-line px-3 py-2.5 text-sm">
+              <option value="all">{t('allDates')}</option>
+              {[...new Set(allChanges.map((change) => change.date))].map((value) => <option key={value} value={value}>{value}</option>)}
+            </select>
+          </label>
+        </div>
+      </section>
+
+      <section className="space-y-3">
+        {filtered.map((change) => {
+          const open = openId === change.id
+          return (
+            <article key={change.id} className="overflow-hidden rounded-2xl border border-line bg-white shadow-sm">
+              <button type="button" onClick={() => setOpenId(open ? null : change.id)} className="flex w-full items-start justify-between gap-4 p-5 text-left hover:bg-mist/50">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="rounded-full bg-sage/70 px-2.5 py-1 text-xs font-semibold text-pine">{change.specialty}</span>
+                    <span className="text-xs text-muted tabular-nums">{change.date}</span>
+                  </div>
+                  <h2 className="mt-2 font-semibold">{change.title}</h2>
+                  <p className="mt-1 text-xs text-muted">{change.author} · {change.status}</p>
+                </div>
+                <span className={`mt-1 text-xl text-muted transition-transform ${open ? 'rotate-45' : ''}`} aria-hidden="true">+</span>
+              </button>
+              {open && <div className="border-t border-line px-5 py-4 text-sm text-muted">{change.details}</div>}
+            </article>
+          )
+        })}
+        {filtered.length === 0 && <p className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">{t('empty')}</p>}
+      </section>
+    </div>
+  )
+}
+
+function EmployerInsights({ t, l, s }: P) {
+  const [search, setSearch] = useState('')
+  const [employment, setEmployment] = useState('all')
+  const [locationFilter, setLocationFilter] = useState('all')
+  const [experience, setExperience] = useState('all')
+  const [testOpen, setTestOpen] = useState(false)
+  const [testAnswers, setTestAnswers] = useState<Record<number, number>>({})
+  const [testSubmitted, setTestSubmitted] = useState(false)
+  const relevant = s.vacancies.filter((v) => v.status === 'relevant')
+  const [selectedId, setSelectedId] = useState('')
+  const selected = relevant.find((v) => v.id === selectedId)
+  const locations = [...new Set(relevant.map((v) => v.employer.includes('Atyrau') ? t('regionAtyrau') : t('regionKazakhstan')))]
+  const filtered = relevant.filter((v) => {
+    const text = `${v.employer} ${v.title} ${v.quote} ${v.skills.map((id) => l(skillOf(id).name)).join(' ')}`.toLowerCase()
+    if (search && !text.includes(search.toLowerCase())) return false
+    if (locationFilter !== 'all' && !(locationFilter === t('regionAtyrau') ? v.employer.toLowerCase().includes('atyrau') : true)) return false
+    if (employment !== 'all') {
+      const title = v.title.toLowerCase()
+      const type = title.includes('intern') ? 'internship' : title.includes('technician') || title.includes('specialist') ? 'full-time' : 'full-time'
+      if (employment === 'full-time' && (type.includes('intern') || type.includes('rotat'))) return false
+      if (employment === 'internship' && !type.includes('intern')) return false
+      if (employment === 'rotational' && !type.includes('specialist') && !type.includes('technician')) return false
+    }
+    if (experience !== 'all') {
+      const level = v.title.toLowerCase().includes('intern') ? '0-1 years' : v.title.toLowerCase().includes('senior') ? '3+ years' : '1-3 years'
+      if (experience === '0-1 years' && level !== '0-1 years') return false
+      if (experience === '1-3 years' && level !== '1-3 years') return false
+      if (experience === '3+ years' && level !== '3+ years') return false
+    }
+    return true
+  })
+  const testQuestions = [
+    {
+      question: t('testQuestion1'),
+      options: [t('testAnswer11'), t('testAnswer12'), t('testAnswer13'), t('testAnswer14')],
+      correct: 0,
+    },
+    {
+      question: t('testQuestion2'),
+      options: [t('testAnswer21'), t('testAnswer22'), t('testAnswer23'), t('testAnswer24')],
+      correct: 0,
+    },
+    {
+      question: t('testQuestion3'),
+      options: [t('testAnswer31'), t('testAnswer32'), t('testAnswer33'), t('testAnswer34')],
+      correct: 0,
+    },
+  ]
+  const vacancyTitle = (title: string) => {
+    const lower = title.toLowerCase()
+    if (lower.includes('instrument')) return t('jobInstrumentTechnician')
+    if (lower.includes('maintenance') || lower.includes('control room')) return t('jobMaintenanceTechnician')
+    return t('jobAutomationTechnician')
   }
-  const importFile = async (file?: File) => {
-    if (!file) return
-    try {
-      const text = await file.text()
-      let rows: Record<string, string>[]
-      if (file.name.endsWith('.json')) rows = JSON.parse(text)
-      else {
-        const [head, ...lines] = text.trim().split(/\r?\n/)
-        const keys = head.split(',')
-        rows = lines.map((line) => {
-          const cells = (line.match(/("([^"]|"")*"|[^,]*)(,|$)/g) ?? []).map((c) => c.replace(/,$/, '').replace(/^"|"$/g, '').replace(/""/g, '"'))
-          return Object.fromEntries(keys.map((k, i) => [k.trim(), cells[i] ?? '']))
-        })
-      }
-      const list: Vacancy[] = rows.filter((r) => r.employer && r.title).map((r, i) => ({
-        id: `i${Date.now()}${i}`, employer: r.employer, title: r.title, date: r.date || new Date().toISOString().slice(0, 10),
-        quote: r.quote || '', skills: String(r.skills || '').split(/\s+/).filter((k) => skills.some((x) => x.id === k)), status: 'relevant',
-      }))
-      patch({ vacancies: [...list, ...s.vacancies] })
-      setMsg(`${t('imported')}: ${list.length}`)
-    } catch { setMsg(t('badFile')) }
+  const experienceLabel = (title: string) => {
+    const lower = title.toLowerCase()
+    if (lower.includes('intern')) return t('experience0to1')
+    if (lower.includes('senior')) return t('experience3plus')
+    return t('experience1to3')
   }
   return (
-    <>
-      <Card title={t('skillsReqTab')}>
-        <Table head={[t('employer'), t('position'), t('technicalSkills'), t('softSkills'), t('toolsTech'), t('practicalTaskLabel')]}>
-          {s.employerRequirements.map((er) => (
-            <tr key={er.id}>
-              <td className="font-semibold">{er.company}<p className="text-xs text-muted">{er.date}</p></td>
-              <td>{er.position}<p className="text-xs text-muted">{er.level}</p></td>
-              <td>{er.technicalSkills.map((k) => (skills.find((x) => x.id === k) ? l(skillOf(k).name) : k)).join(', ')}</td>
-              <td>{er.softSkills.join(', ') || '—'}</td>
-              <td>{er.tools.join(', ') || '—'}</td>
-              <td className="text-xs">{er.practicalTask}</td>
-            </tr>
-          ))}
-        </Table>
-      </Card>
-
-      <Card title={t('paste')}>
-        <form onSubmit={add} className="space-y-3">
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Field label={t('employer')}><input name="employer" required className={input} /></Field>
-            <Field label={t('position')}><input name="title" required className={input} /></Field>
-          </div>
-          <Field label={t('text')}><textarea name="quote" required rows={3} className={input} /></Field>
-          <fieldset><legend className="text-sm font-medium">{t('skillsReq')}</legend>
-            <div className="flex flex-wrap gap-3 text-sm">{skills.map((k) => <label key={k.id} className="flex gap-1"><input type="checkbox" name="skill" value={k.id} />{l(k.name)}</label>)}</div>
-          </fieldset>
-          <button className={btn}>{t('add')}</button>
-        </form>
-        <div className="mt-4 border-t border-line pt-3 text-sm">
-          <Field label={t('importFile')}><input type="file" accept=".json,.csv" onChange={(e) => importFile(e.target.files?.[0])} /></Field>
-          <p className="mt-1 text-xs text-muted">{t('importHint')}</p>
-          {msg && <p role="status" className="mt-2 font-semibold">{msg}</p>}
+    <div className="space-y-5">
+      <section>
+        <h1 className="text-2xl font-bold">{t('vacancies')}</h1>
+        <p className="mt-1 text-sm text-muted">
+          {t('vacancyPageIntro')}
+        </p>
+        <div className="mt-4 flex flex-col gap-3 rounded-2xl border border-line bg-white p-3 shadow-sm sm:flex-row">
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder={t('vacancySearch')}
+            className="min-w-0 flex-1 rounded-lg border border-line px-3 py-2 text-sm outline-none focus:border-pine"
+          />
+          <select value={employment} onChange={(e) => setEmployment(e.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm">
+            <option value="all">{t('allEmploymentTypes')}</option>
+            <option value="full-time">{t('fullTime')}</option>
+            <option value="rotational">{t('rotational')}</option>
+            <option value="internship">{t('internship')}</option>
+          </select>
+          <select value={locationFilter} onChange={(e) => setLocationFilter(e.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm">
+            <option value="all">{t('allLocations')}</option>
+            {locations.map((loc) => <option key={loc} value={loc}>{loc}</option>)}
+          </select>
+          <select value={experience} onChange={(e) => setExperience(e.target.value)} className="rounded-lg border border-line px-3 py-2 text-sm">
+            <option value="all">{t('allExperienceLevels')}</option>
+            <option value="0-1 years">{t('experience0to1')}</option>
+            <option value="1-3 years">{t('experience1to3')}</option>
+            <option value="3+ years">{t('experience3plus')}</option>
+          </select>
         </div>
-      </Card>
+      </section>
 
-      <Card title={`${t('vacancies')} (${s.vacancies.length})`}>
-        <p className="mb-2 text-sm text-muted">⚑ {t('inclusive')}</p>
-        <Table head={[t('employer'), t('position'), t('date'), t('skillsReq'), t('status')]}>
-          {s.vacancies.map((v) => (
-            <tr key={v.id}>
-              <td>{v.employer}</td><td>{v.title}{v.quote && <p className="text-xs text-muted">«{v.quote}»</p>}</td><td className="whitespace-nowrap">{v.date}</td>
-              <td>{v.skills.map((k) => l(skillOf(k).name)).join(', ') || '—'}</td>
-              <td><strong>{t(v.status)}</strong>{v.note && <p className="text-xs text-muted">{l(v.note)}</p>}</td>
-            </tr>
-          ))}
-        </Table>
-      </Card>
+      <div className={`grid items-start gap-5 ${selected ? 'xl:grid-cols-[minmax(0,1fr)_420px]' : ''}`}>
+        <section>
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <p className="text-sm text-muted">{t('showing')} {filtered.length} {t('publishedRoles')}</p>
+          </div>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+            {filtered.map((v, index) => {
+              const active = (selected?.id ?? '') === v.id
+              const skillLabels = v.skills.map((id) => l(skillOf(id).name))
+              return (
+                <button
+                  key={v.id}
+                  type="button"
+                  onClick={() => setSelectedId(v.id)}
+                  className={`w-full rounded-2xl border p-5 text-left transition-colors ${active ? 'border-pine bg-white ring-1 ring-pine/10' : 'border-line bg-white hover:border-pine/60'}`}
+                >
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="text-xs font-medium text-muted">{v.employer} · {t('locationAtyrau')}</p>
+                      <h2 className="mt-1 text-base font-bold">{vacancyTitle(v.title)}</h2>
+                    </div>
+                    <span className="shrink-0 rounded-full border border-line bg-mist px-2.5 py-1 text-[11px] font-semibold">{index % 3 === 1 ? t('rotational') : t('fullTime')}</span>
+                  </div>
+                  {skillLabels.length > 0 && (
+                    <p className="mt-3 line-clamp-2 text-xs text-muted">
+                      {skillLabels.join('; ')}
+                    </p>
+                  )}
+                  <div className="mt-3 flex flex-wrap gap-1.5">
+                    {skillLabels.slice(0, 4).map((skill) => <span key={skill} className="rounded-full bg-sage/70 px-2 py-1 text-[11px] font-semibold text-pine">{skill}</span>)}
+                  </div>
+                  <p className="mt-3 text-right text-xs text-muted tabular-nums">{experienceLabel(v.title)}</p>
+                </button>
+              )
+            })}
+          </div>
+          {filtered.length === 0 && <p className="rounded-2xl border border-line bg-white p-8 text-center text-sm text-muted">{t('noMatchingSkills')}</p>}
+        </section>
 
-      <Card title={t('reviews')}>
-        <ul className="space-y-2 text-sm">{reviews.map((r) => <li key={r.mentor}><strong>{r.mentor}:</strong> «{r.text}»</li>)}</ul>
-      </Card>
-    </>
+        {selected && (
+          <aside className="sticky top-20 animate-[fadeIn_220ms_ease-out] rounded-2xl border border-line bg-white p-5 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wide text-pine">{selected.employer}</p>
+                <h2 className="mt-1 text-xl font-bold">{vacancyTitle(selected.title)}</h2>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <span className="rounded-full border border-line bg-mist px-2.5 py-1 text-[11px] font-semibold">{t('fullTime')}</span>
+                <button
+                  type="button"
+                  onClick={() => setSelectedId('')}
+                  aria-label={t('close')}
+                  className="flex size-8 items-center justify-center rounded-full border border-line bg-white text-xl leading-none text-muted transition-colors hover:border-pine hover:bg-mist hover:text-pine"
+                >
+                  ×
+                </button>
+              </div>
+              {testOpen && selected && (
+                <div className="fixed inset-0 z-[80] flex items-start justify-center bg-ink/25 px-4 pb-4 pt-20 backdrop-blur-[1px]" role="dialog" aria-modal="true" aria-labelledby="vacancy-test-title">
+                  <div className="flex max-h-[calc(100vh-96px)] w-full max-w-lg flex-col overflow-hidden rounded-2xl border border-pine/10 bg-white shadow-2xl">
+                    <header className="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
+                      <div className="min-w-0">
+                        <p className="truncate text-xs font-semibold uppercase tracking-wider text-pine">{selected.employer}</p>
+                        <h1 id="vacancy-test-title" className="mt-1 text-lg font-bold">{t('vacancyTest')}</h1>
+                        <p className="mt-0.5 truncate text-sm text-muted">{vacancyTitle(selected.title)}</p>
+                      </div>
+                      <button type="button" aria-label={t('closeTest')} onClick={() => setTestOpen(false)} className="flex size-8 shrink-0 items-center justify-center rounded-full border border-line text-lg text-muted hover:border-pine hover:text-pine">×</button>
+                    </header>
+
+                    {!testSubmitted ? (
+                      <>
+                        <div className="overflow-y-auto px-5 py-4">
+                          <div className="mb-4 flex items-center gap-3">
+                            <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-mist"><div className="h-full rounded-full bg-pine transition-all" style={{ width: `${(Object.keys(testAnswers).length / testQuestions.length) * 100}%` }} /></div>
+                            <span className="text-xs font-semibold text-muted tabular-nums">{Object.keys(testAnswers).length}/{testQuestions.length}</span>
+                          </div>
+                          <div className="space-y-3">
+                            {testQuestions.map((item, questionIndex) => (
+                              <fieldset key={item.question} className="rounded-xl border border-line p-4">
+                                <legend className="px-1 text-sm font-semibold">{questionIndex + 1}. {item.question}</legend>
+                                <div className="mt-2 grid gap-2">
+                                  {item.options.map((option, optionIndex) => (
+                                    <label key={option} className={`flex cursor-pointer items-center gap-2 rounded-lg border px-3 py-2 text-sm ${testAnswers[questionIndex] === optionIndex ? 'border-pine bg-sage/60 font-semibold' : 'border-line hover:border-pine/50'}`}>
+                                      <input type="radio" name={`question-${questionIndex}`} checked={testAnswers[questionIndex] === optionIndex} onChange={() => setTestAnswers((old) => ({ ...old, [questionIndex]: optionIndex }))} />
+                                      <span>{option}</span>
+                                    </label>
+                                  ))}
+                                </div>
+                              </fieldset>
+                            ))}
+                          </div>
+                        </div>
+                        <footer className="flex justify-end border-t border-line bg-white px-5 py-3">
+                          <button type="button" disabled={Object.keys(testAnswers).length !== testQuestions.length} onClick={() => setTestSubmitted(true)} className="rounded-lg bg-pine px-5 py-2.5 text-sm font-semibold text-white shadow-sm disabled:cursor-not-allowed disabled:opacity-40">{t('submitTest')}</button>
+                        </footer>
+                      </>
+                    ) : (
+                      <div className="px-6 py-8 text-center">
+                        <div className="mx-auto flex size-16 items-center justify-center rounded-full bg-sage text-2xl font-bold text-pine">{testQuestions.filter((item, index) => testAnswers[index] === item.correct).length}/{testQuestions.length}</div>
+                        <h2 className="mt-4 text-lg font-bold">{t('testCompleted')}</h2>
+                        <p className="mt-1 text-sm text-muted">{t('testSaved')}</p>
+                        <button type="button" onClick={() => setTestOpen(false)} className="mt-5 rounded-lg bg-pine px-5 py-2.5 text-sm font-semibold text-white">{t('close')}</button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              <div className="rounded-xl border border-line bg-mist/70 p-3">
+                <p className="text-[11px] text-muted">{t('location')}</p>
+                <p className="mt-1 text-sm font-semibold">{t('regionAtyrau')}</p>
+              </div>
+              <div className="rounded-xl border border-line bg-mist/70 p-3">
+                <p className="text-[11px] text-muted">{t('requiredExperience')}</p>
+                <p className="mt-1 text-sm font-semibold">{experienceLabel(selected.title)}</p>
+              </div>
+            </div>
+
+            <div className="mt-5">
+              <h3 className="text-sm font-semibold">{t('companyInformation')}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">
+                {selected.employer} {selected.title.toLowerCase().includes('instrument') ? t('vacancyCompanyInfoInstrument') : t('vacancyCompanyInfo1')}
+              </p>
+            </div>
+
+            <div className="mt-5">
+              <h3 className="text-sm font-semibold">{t('jobDescription')}</h3>
+              <p className="mt-2 text-sm leading-6 text-muted">
+                {selected.skills.length > 0
+                  ? selected.skills.map((id) => l(skillOf(id).name)).join('; ')
+                  : t('vacancyDescriptionFallback')}
+              </p>
+            </div>
+
+            <div className="mt-5 border-t border-line pt-4">
+              <h3 className="text-sm font-semibold">{t('linkedModules')}</h3>
+              <div className="mt-3 flex flex-wrap gap-2">
+                {selected.skills.map((id) => <button key={id} type="button" className="rounded-lg border border-line bg-white px-3 py-1.5 text-xs font-semibold hover:border-pine">{l(skillOf(id).name)}</button>)}
+              </div>
+              <button
+                type="button"
+                onClick={() => { setTestOpen(true); setTestSubmitted(false); setTestAnswers({}) }}
+                className="mt-4 rounded-lg bg-pine px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-pine-dark"
+              >
+                {t('takeTest')}
+              </button>
+            </div>
+
+            <div className="mt-4 flex gap-2">
+              <span className="rounded-lg bg-sage/70 px-3 py-2 text-xs font-semibold text-pine">{selected.skills.length} {t('viewRequiredSkills')}</span>
+              <span className="rounded-lg border border-line px-3 py-2 text-xs font-semibold">{Math.max(2, selected.skills.length)} {t('practicalTasksCount')}</span>
+            </div>
+          </aside>
+        )}
+      </div>
+    </div>
   )
 }
 
@@ -893,6 +1120,7 @@ export const collegePages = {
   specialties: Specialties,
   curriculum: Curriculum,
   insights: EmployerInsights,
+  changeHistory: ChangeHistory,
   gapAnalysis: GapAnalysis,
   recommendations: AIRecommendations,
   practicalTasks: PracticalTasks,

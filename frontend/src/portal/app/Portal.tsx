@@ -17,6 +17,7 @@ import {
   Sparkles,
   Target,
   UserCheck,
+  History,
   Wrench,
   X,
 } from 'lucide-react'
@@ -37,6 +38,7 @@ const navIcons: Record<string, ComponentType<{ className?: string }>> = {
   specialties: Layers,
   curriculum: BookOpen,
   insights: Briefcase,
+  changeHistory: History,
   gapAnalysis: Target,
   recommendations: Sparkles,
   practicalTasks: Wrench,
