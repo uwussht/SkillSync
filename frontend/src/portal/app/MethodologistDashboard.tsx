@@ -239,7 +239,7 @@ export default function MethodologistDashboard({ t, l, s, patch }: Props) {
                     aria-pressed={skillFilter === key}
                     onClick={() => setSkillFilter(key)}
                     className={`cursor-pointer whitespace-nowrap rounded-md px-2.5 py-1 transition-colors ${
-                      skillFilter === key ? 'bg-white font-semibold text-ink shadow-xs' : 'text-muted hover:text-ink'
+                      skillFilter === key ? 'bg-white font-semibold text-ink shadow-sm' : 'text-muted hover:text-ink'
                     }`}
                   >
                     {t(labelKey)}

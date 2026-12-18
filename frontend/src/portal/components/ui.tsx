@@ -30,7 +30,7 @@ export function Logo() {
           src="/assets/aistudio/________SkillSync___________________________1__802658aa.png"
           alt="SkillSync — Where Education Meets Industry"
           onError={() => setMissing(true)}
-          className="h-25 w-auto max-w-[460px] object-contain"
+          className="h-[6.25rem] w-auto max-w-[460px] object-contain"
         />
       ) : (
         <span className="inline-flex items-center gap-2 text-xl font-bold tracking-tight text-ink">
