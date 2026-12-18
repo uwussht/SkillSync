@@ -1598,5 +1598,85 @@
 "Restart the PLC every hour",
 "Перезапускать ПЛК каждый час",
 "ПЛК-ны сағат сайын қайта қосу"
+ ],
+ "tabEmployerVacancies": [
+"Employer vacancies",
+"Вакансии работодателей",
+"Жұмыс берушілер вакансиялары"
+ ],
+ "tabDemandForecast": [
+"Demand forecast",
+"Прогноз спроса",
+"Сұраныс болжамы"
+ ],
+ "forecastIntro": [
+"The national demand forecast for 2026-2035, by profession and region. It counts people, not postings: it carries no employer and no date, so it does not feed the stability score. Use it to see whether a skill has demand behind it beyond the vacancies you collected.",
+"Национальный прогноз спроса на 2026-2035 годы по профессиям и регионам. Он считает людей, а не объявления: в нём нет ни работодателя, ни даты, поэтому он не влияет на оценку устойчивости. Используйте его, чтобы увидеть, есть ли за навыком спрос помимо собранных вами вакансий.",
+"2026-2035 жылдарға арналған мамандықтар мен өңірлер бойынша ұлттық сұраныс болжамы. Ол хабарландыруларды емес, адамдарды санайды: онда жұмыс беруші де, күн де жоқ, сондықтан орнықтылық бағасына әсер етпейді. Жинаған вакансияларыңыздан тыс дағдыға сұраныс бар-жоғын көру үшін пайдаланыңыз."
+ ],
+ "forecastRegion": [
+"Region",
+"Регион",
+"Өңір"
+ ],
+ "forecastSearch": [
+"Search by profession or code",
+"Поиск по профессии или коду",
+"Мамандық немесе код бойынша іздеу"
+ ],
+ "forecastRank": [
+"Rank in the region",
+"Место в регионе",
+"Өңірдегі орны"
+ ],
+ "demandBase": [
+"Baseline",
+"Базовый",
+"Базалық"
+ ],
+ "demandBest": [
+"Optimistic",
+"Оптимистичный",
+"Оптимистік"
+ ],
+ "demandWorst": [
+"Pessimistic",
+"Пессимистичный",
+"Пессимистік"
+ ],
+ "demandPeople": [
+"people",
+"человек",
+"адам"
+ ],
+ "whatToDo": [
+"What the work involves",
+"Что делать",
+"Не істеу керек"
+ ],
+ "whatToKnow": [
+"What to know and be able to do",
+"Что знать и уметь",
+"Нені білу және істей алу керек"
+ ],
+ "forecastNoMatch": [
+"No profession matches this search.",
+"По этому запросу профессий не найдено.",
+"Бұл сұрау бойынша мамандық табылмады."
+ ],
+ "forecastShowing": [
+"professions in this region",
+"профессий в этом регионе",
+"осы өңірдегі мамандық"
+ ],
+ "forecastSource": [
+"Source",
+"Источник",
+"Дереккөз"
+ ],
+ "nkzCode": [
+"NKZ-2017 code",
+"Код НКЗ-2017",
+"ҰКЖ-2017 коды"
  ]
 }
