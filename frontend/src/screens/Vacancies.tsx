@@ -1,10 +1,10 @@
 /** Screen 3 - Vacancies and mentor reviews. */
-import { useRef, useState } from "react";
+import { useState } from "react";
 
 import { api, type Vacancy, type VacancyOccupation } from "../api";
 import type { ScreenProps } from "../App";
 import { useI18n } from "../i18n";
-import { Async, Badge, Card, ErrorBox, SampleTag, useAsync } from "../ui";
+import { Async, Badge, ErrorBox, SampleTag, useAsync } from "../ui";
 
 interface Listing {
   items: Vacancy[];
@@ -19,44 +19,21 @@ interface Listing {
   occupations: VacancyOccupation[];
 }
 
-const SAMPLE_JSON = `[
-  {
-    "id": "my-1",
-    "title": "Инженер АСУ ТП",
-    "company": "ТОО «Мой работодатель»",
-    "city": "Atyrau",
-    "date": "2026-12-01",
-    "skills": "диагностика ПЛК; SCADA",
-    "url": "https://example.kz/1",
-    "description": "Требуется диагностика ПЛК и настройка SCADA."
-  }
-]`;
-
-/** The listing of what the project holds, and - outside the workflow - the import
- *  form. Step 3 reads the vacancies already in the project, so it hides the form:
- *  there is nothing for the methodist to paste there. */
+/** The listing of vacancies and mentor reviews. */
 export default function VacanciesScreen({
   reloadDashboard,
-  showImport = true,
   occupationCode,
   onOccupationCodeChange,
   region,
   showOccupationFilter = true,
 }: ScreenProps & {
-  showImport?: boolean;
   occupationCode?: string;
   onOccupationCodeChange?: (code: string) => void;
   region?: string;
   showOccupationFilter?: boolean;
 }) {
   const { t, lang } = useI18n();
-  const [format, setFormat] = useState<"json" | "csv" | "text">("json");
-  const [content, setContent] = useState("");
-  const [replace, setReplace] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<unknown>(null);
-  const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [filter, setFilter] = useState<"all" | "counted" | "excluded" | "flagged">("all");
   const [localOccupationCode, setLocalOccupationCode] = useState("");
   const selectedOccupation = occupationCode ?? localOccupationCode;
@@ -71,48 +48,6 @@ export default function VacanciesScreen({
   const setOccupation = (code: string) => {
     if (onOccupationCodeChange) onOccupationCodeChange(code);
     else setLocalOccupationCode(code);
-  };
-
-  const doImport = async () => {
-    setBusy(true);
-    setError(null);
-    try {
-      const res = await api.post<Record<string, unknown>>("/vacancies/import", {
-        format,
-        content,
-        replace_samples: replace,
-      });
-      setResult(res);
-      listing.reload();
-      reloadDashboard();
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
-  };
-
-  const importFile = async () => {
-    const file = fileRef.current?.files?.[0];
-    if (!file) return;
-    setBusy(true);
-    setError(null);
-    try {
-      const form = new FormData();
-      form.append("file", file);
-      form.append("replace_samples", replace ? "true" : "false");
-      const res = await fetch("/api/vacancies/import/file", { method: "POST", body: form });
-      const body = await res.json();
-      if (!res.ok) throw new Error(body?.detail ?? `HTTP ${res.status}`);
-      setResult(body);
-      if (fileRef.current) fileRef.current.value = "";
-      listing.reload();
-      reloadDashboard();
-    } catch (e) {
-      setError(e);
-    } finally {
-      setBusy(false);
-    }
   };
 
   const setRelevance = (v: Vacancy, relevant: boolean) =>
@@ -130,101 +65,6 @@ export default function VacanciesScreen({
   return (
     <div className="space-y-4">
       {error != null && <ErrorBox error={error} onRetry={() => setError(null)} />}
-
-      {showImport && (
-        <Card title={t("vacancies.import")}>
-          <div className="grid gap-3 md:grid-cols-[14rem_minmax(0,1fr)]">
-            <div className="space-y-2">
-              <label className="block text-sm">
-                <span className="label">{t("vacancies.format")}</span>
-                <select
-                  className="input mt-1"
-                  value={format}
-                  onChange={(e) => setFormat(e.target.value as "json")}
-                >
-                  <option value="json">JSON</option>
-                  <option value="csv">CSV</option>
-                  <option value="text">{t("vacancies.text")}</option>
-                </select>
-              </label>
-              <label className="flex items-start gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  className="mt-1"
-                  checked={replace}
-                  onChange={(e) => setReplace(e.target.checked)}
-                />
-                <span>{t("vacancies.replace_samples")}</span>
-              </label>
-              <button type="button" className="btn btn-primary w-full" onClick={doImport} disabled={busy || !content.trim()}>
-                ⭱ {t("vacancies.import")}
-              </button>
-              <button type="button" className="btn w-full" onClick={() => setContent(SAMPLE_JSON)}>
-                {t("vacancies.paste_example")}
-              </button>
-              <div className="rounded-md border border-line p-2">
-                <label className="block text-sm">
-                  <span className="label">{t("vacancies.choose_file")}</span>
-                  <input
-                    ref={fileRef}
-                    type="file"
-                    accept=".json,.csv,.txt"
-                    className="mt-1 w-full text-xs"
-                  />
-                </label>
-                <button type="button" className="btn mt-2 w-full" onClick={importFile} disabled={busy}>
-                  ⭱ {t("vacancies.import_file")}
-                </button>
-              </div>
-              <p className="text-xs text-ink-soft">
-                ⓘ {t("vacancies.no_scraping")}
-              </p>
-              <p className="text-xs text-ink-soft">
-                {t("vacancies.occupation_import_hint", "Import occupation_code (NKZ) and occupation_name to enable occupation filtering.")}
-              </p>
-            </div>
-            <label className="block text-sm">
-              <span className="label">{t("vacancies.content")}</span>
-              <textarea
-                className="input mt-1 font-mono text-xs"
-                rows={12}
-                value={content}
-                onChange={(e) => setContent(e.target.value)}
-                placeholder={SAMPLE_JSON}
-              />
-            </label>
-          </div>
-          {result && (
-            <div
-              role="status"
-              className="mt-3 rounded-md border border-good bg-good-light p-3 text-sm text-good"
-            >
-              <p className="font-semibold">✓ {t("vacancies.import")}</p>
-              <dl className="mt-2 grid gap-x-4 gap-y-1 sm:grid-cols-2">
-                {(
-                  [
-                    ["imported", "vacancies.imported"],
-                    ["counted", "vacancies.counted"],
-                    ["duplicates_excluded", "vacancies.duplicate"],
-                    ["irrelevant", "vacancies.irrelevant"],
-                    ["quotes_discarded", "vacancies.quotes_discarded"],
-                  ] as const
-                ).map(([key, label]) => (
-                  <div key={key} className="flex justify-between gap-2">
-                    <dt>{t(label)}</dt>
-                    <dd className="font-semibold tabular-nums">{String(result[key] ?? 0)}</dd>
-                  </div>
-                ))}
-              </dl>
-              {Array.isArray(result.skipped) && result.skipped.length > 0 && (
-                <p className="mt-2">
-                  {t("vacancies.skipped")}: {(result.skipped as string[]).join(", ")}
-                </p>
-              )}
-            </div>
-          )}
-        </Card>
-      )}
 
       <Async state={listing} onRetry={listing.reload}>
         {(data) => {

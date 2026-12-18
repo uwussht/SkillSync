@@ -40,6 +40,7 @@ type ScreenId = (typeof SCREENS)[number]["id"];
  *  is a step of the syllabus flow, reached with the arrows inside it, so it is
  *  not a destination of its own -- though its URL still works. */
 const NAV: { id: ScreenId; labelKey: string; covers: ScreenId[] }[] = [
+  { id: "vacancies", labelKey: "nav.vacancies", covers: ["vacancies"] },
   { id: "workflow", labelKey: "nav.syllabus", covers: ["workflow", "syllabus", "gaps", "review", "stability", "dashboard", "teachers"] },
   { id: "versions", labelKey: "nav.versions", covers: ["versions"] },
 ];

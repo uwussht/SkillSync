@@ -147,6 +147,43 @@ def test_versions_compare_and_restore(client):
     assert "Диагностика ПЛК (практикум)" not in titles      # rolled back
 
 
+def test_confirmed_syllabus_edits_create_backend_versions(client):
+    syllabus_id = client.get("/api/dashboard").json()["syllabus"]["id"]
+    initial = client.get(f"/api/syllabi/{syllabus_id}").json()
+    first_versions = client.get(f"/api/syllabi/{syllabus_id}/versions").json()
+    assert len(first_versions) == 1
+
+    module = initial["modules"][0]
+    changed_title = f'{module["topics"][0]["title"]} (обновлено)'
+    module["topics"][0]["title"] = changed_title
+    confirmed = client.post(
+        f"/api/syllabi/{syllabus_id}/confirm",
+        json={
+            "title": initial["title"],
+            "language": initial["language"],
+            "modules": initial["modules"],
+        },
+    )
+    assert confirmed.status_code == 200, confirmed.text
+
+    versions = client.get(f"/api/syllabi/{syllabus_id}/versions").json()
+    assert len(versions) == 2
+    assert versions[0]["number"] == 2
+    assert any(changed_title in change["title"] for change in versions[0]["changes"])
+
+    unchanged = client.get(f"/api/syllabi/{syllabus_id}").json()
+    confirmed = client.post(
+        f"/api/syllabi/{syllabus_id}/confirm",
+        json={
+            "title": unchanged["title"],
+            "language": unchanged["language"],
+            "modules": unchanged["modules"],
+        },
+    )
+    assert confirmed.status_code == 200, confirmed.text
+    assert len(client.get(f"/api/syllabi/{syllabus_id}/versions").json()) == 2
+
+
 def test_exports_download(client):
     syllabus_id = _approve_plc_change(client)
     r = client.get(f"/api/syllabi/{syllabus_id}/export/docx")
