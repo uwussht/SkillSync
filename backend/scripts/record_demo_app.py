@@ -46,6 +46,12 @@ def main() -> int:
         print("DEMO_MODE is on, so no call would leave the machine and nothing "
               "would be recorded. Run with DEMO_MODE=false.")
         return 2
+    if not ai.llm_base_url.startswith(("http://", "https://")):
+        print(f"LLM_BASE_URL is {ai.llm_base_url!r}, which is a host and not a URL. "
+              "Every call would fail with \"Request URL is missing an 'http://' or "
+              "'https://' protocol\". Set the whole endpoint in .env, e.g. "
+              "LLM_BASE_URL=https://llm.alem.ai/v1")
+        return 2
     if not ai.llm_api_key:
         print("No LLM_API_KEY. Put one in .env (scripts/set-key.ps1 does it "
               "without the key reaching your history) and run this again.")

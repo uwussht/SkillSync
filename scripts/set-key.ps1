@@ -43,6 +43,13 @@ if (-not $BaseUrl) {
     if (-not $BaseUrl) { $BaseUrl = 'https://generativelanguage.googleapis.com/v1beta/openai' }
 }
 
+# A host on its own ("alem.ai") is not a URL. httpx refuses it with "Request URL
+# is missing an 'http://' or 'https://' protocol" at the moment of the call, long
+# after this script has written it, so catch it here where it can still be fixed.
+if ($BaseUrl -notmatch '^https?://') {
+    throw "LLM_BASE_URL must start with http:// or https:// - you gave '$BaseUrl'. Copy the whole endpoint, e.g. https://llm.alem.ai/v1. Nothing was written."
+}
+
 Write-Host ''
 Write-Host 'Paste the key. It will not be shown.' -ForegroundColor Cyan
 $secure = Read-Host 'LLM_API_KEY' -AsSecureString
