@@ -19,6 +19,50 @@ interface Listing {
   occupations: VacancyOccupation[];
 }
 
+interface EmbeddedEmployerTest {
+  id: string;
+  assetPath: string;
+  titleKey: string;
+  employerAliases: string[];
+}
+
+const EMBEDDED_EMPLOYER_TESTS: EmbeddedEmployerTest[] = [
+  {
+    id: "tengizchevroil-kipia",
+    assetPath: "/tests/tengizchevroil-kipia.pdf",
+    titleKey: "tests.tengiz_kipia_title",
+    employerAliases: ["тенгизшевройл", "tengizchevroil"],
+  },
+  {
+    id: "embamunaygas-asu-tp",
+    assetPath: "/tests/embamunaygas-asu-tp.pdf",
+    titleKey: "tests.embamunaygas_asu_tp_title",
+    employerAliases: ["эмбамунайгаз", "embamunaygas"],
+  },
+  {
+    id: "atyrau-refinery-automation",
+    assetPath: "/tests/atyrau-refinery-automation.pdf",
+    titleKey: "tests.atyrau_refinery_automation_title",
+    employerAliases: ["атыраускийнпз", "атыраускийнефтеперерабатывающий", "atyraurefinery"],
+  },
+];
+
+function normalizeEmployer(value: string): string {
+  return value
+    .toLocaleLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[^a-z0-9\u0400-\u04ff]/g, "");
+}
+
+function testsForEmployer(employer: string): EmbeddedEmployerTest[] {
+  const normalizedEmployer = normalizeEmployer(employer);
+  return EMBEDDED_EMPLOYER_TESTS.filter((test) =>
+    test.employerAliases.some((alias) =>
+      normalizedEmployer.includes(normalizeEmployer(alias)),
+    ),
+  );
+}
+
 /** Evidence-review view used inside the analysis workflow. */
 export function VacancyEvidenceScreen({
   reloadDashboard,
@@ -265,7 +309,9 @@ export default function VacanciesScreen(_: ScreenProps) {
   const [search, setSearch] = useState("");
   const [region, setRegion] = useState("");
   const [experience, setExperience] = useState("");
+  const [testAvailability, setTestAvailability] = useState<"all" | "with-tests" | "without-tests">("all");
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [activeTestId, setActiveTestId] = useState<string | null>(null);
 
   const listing = useAsync<Listing>(
     () => api.get<Listing>(`/vacancies?lang=${lang}`),
@@ -284,7 +330,7 @@ export default function VacanciesScreen(_: ScreenProps) {
             "Browse employer vacancies and open a role to see its details and required skills.",
           )}
         </p>
-        <div className="mt-4 grid gap-2 rounded-2xl border border-line bg-white p-3 shadow-sm md:grid-cols-[minmax(12rem,1fr)_minmax(10rem,0.65fr)_minmax(10rem,0.65fr)]">
+        <div className="mt-4 grid gap-2 rounded-2xl border border-line bg-white p-3 shadow-sm md:grid-cols-[minmax(12rem,1fr)_minmax(10rem,0.65fr)_minmax(10rem,0.65fr)_minmax(11rem,0.75fr)]">
           <input
             type="search"
             className="input min-w-0"
@@ -305,6 +351,9 @@ export default function VacanciesScreen(_: ScreenProps) {
               const filtered = data.items.filter((vacancy) => {
                 if (region && vacancy.region !== region) return false;
                 if (experience && vacancy.experience !== experience) return false;
+                const hasTests = testsForEmployer(vacancy.employer).length > 0;
+                if (testAvailability === "with-tests" && !hasTests) return false;
+                if (testAvailability === "without-tests" && hasTests) return false;
                 if (!query) return true;
                 const searchable = [
                   vacancy.title,
@@ -321,6 +370,8 @@ export default function VacanciesScreen(_: ScreenProps) {
               });
               const selected =
                 filtered.find((vacancy) => vacancy.id === selectedId) ?? filtered[0] ?? null;
+              const selectedTests = selected ? testsForEmployer(selected.employer) : [];
+              const activeTest = selectedTests.find((test) => test.id === activeTestId) ?? null;
 
               return (
                 <>
@@ -346,8 +397,29 @@ export default function VacanciesScreen(_: ScreenProps) {
                       <option key={value} value={value}>{value}</option>
                     ))}
                   </select>
+                  <select
+                    className="input min-w-0"
+                    value={testAvailability}
+                    onChange={(event) => {
+                      const value = event.target.value;
+                      if (value === "all" || value === "with-tests" || value === "without-tests") {
+                        setTestAvailability(value);
+                      }
+                    }}
+                    aria-label={t("vacancies.test_availability", "Employer tests")}
+                  >
+                    <option value="all">
+                      {t("vacancies.all_employers", "All companies")}
+                    </option>
+                    <option value="with-tests">
+                      {t("vacancies.employers_with_tests", "Companies with tests")}
+                    </option>
+                    <option value="without-tests">
+                      {t("vacancies.employers_without_tests", "Companies without tests")}
+                    </option>
+                  </select>
 
-                  <div className={`grid items-start gap-5 md:col-span-3 ${selected ? "xl:grid-cols-[minmax(0,1fr)_26rem]" : ""}`}>
+                  <div className={`grid items-start gap-5 md:col-span-4 ${selected ? "xl:grid-cols-[minmax(0,1fr)_26rem]" : ""}`}>
                     <section>
                       <p className="mb-3 text-sm text-ink-soft">
                         {t("vacancies.showing", "Showing")} {filtered.length}{" "}
@@ -359,12 +431,16 @@ export default function VacanciesScreen(_: ScreenProps) {
                             const skills = [...new Set(vacancy.skills.map(
                               (skill) => skill.skill?.name ?? skill.raw_name,
                             ).filter(Boolean))];
+                            const employerTests = testsForEmployer(vacancy.employer);
                             const active = selected?.id === vacancy.id;
                             return (
                               <li key={vacancy.id}>
                                 <button
                                   type="button"
-                                  onClick={() => setSelectedId(vacancy.id)}
+                                  onClick={() => {
+                                    setSelectedId(vacancy.id);
+                                    setActiveTestId(null);
+                                  }}
                                   aria-pressed={active}
                                   className={`w-full rounded-2xl border p-4 text-left transition-colors ${
                                     active
@@ -382,11 +458,29 @@ export default function VacanciesScreen(_: ScreenProps) {
                                       </h2>
                                     </div>
                                     {vacancy.experience && (
-                                      <span className="shrink-0 rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
-                                        {vacancy.experience}
-                                      </span>
+                                      <div className="flex shrink-0 flex-col items-end gap-1">
+                                        <span className="rounded-full border border-line bg-paper px-2.5 py-1 text-[11px] font-semibold text-ink-soft">
+                                          {vacancy.experience}
+                                        </span>
+                                        {employerTests.length > 0 && (
+                                          <span className="rounded-full bg-brand-light px-2.5 py-1 text-[11px] font-semibold text-brand-dark">
+                                            {t("vacancies.linked_tests", "Linked tests: {count}").replace(
+                                              "{count}",
+                                              String(employerTests.length),
+                                            )}
+                                          </span>
+                                        )}
+                                      </div>
                                     )}
                                   </div>
+                                  {!vacancy.experience && employerTests.length > 0 && (
+                                    <span className="mt-2 inline-flex rounded-full bg-brand-light px-2.5 py-1 text-[11px] font-semibold text-brand-dark">
+                                      {t("vacancies.linked_tests", "Linked tests: {count}").replace(
+                                        "{count}",
+                                        String(employerTests.length),
+                                      )}
+                                    </span>
+                                  )}
                                   {vacancy.raw_text && (
                                     <p className="mt-3 line-clamp-2 text-xs text-ink-soft">
                                       {vacancy.raw_text}
@@ -471,6 +565,48 @@ export default function VacanciesScreen(_: ScreenProps) {
                             </ul>
                           </section>
                         )}
+
+                        <section className="mt-5 border-t border-line pt-4">
+                          <h3 className="text-sm font-semibold text-ink">
+                            {t("tests.linked_tests", "Employer tests")}
+                          </h3>
+                          {selectedTests.length > 0 ? (
+                            <div className="mt-3 space-y-2">
+                              {selectedTests.map((test) => (
+                                <button
+                                  key={test.id}
+                                  type="button"
+                                  className={`w-full rounded-xl border px-3 py-2.5 text-left text-sm font-medium transition-colors ${
+                                    activeTestId === test.id
+                                      ? "border-brand bg-brand-light text-brand-dark"
+                                      : "border-line bg-white text-ink hover:border-brand/60"
+                                  }`}
+                                  aria-expanded={activeTestId === test.id}
+                                  onClick={() =>
+                                    setActiveTestId((current) =>
+                                      current === test.id ? null : test.id,
+                                    )
+                                  }
+                                >
+                                  {t(test.titleKey)}
+                                </button>
+                              ))}
+                              {activeTest && (
+                                <iframe
+                                  key={activeTest.id}
+                                  title={t(activeTest.titleKey)}
+                                  src={activeTest.assetPath}
+                                  loading="lazy"
+                                  className="mt-3 h-[34rem] w-full rounded-xl border border-line bg-paper"
+                                />
+                              )}
+                            </div>
+                          ) : (
+                            <p className="mt-2 text-sm text-ink-soft">
+                              {t("tests.no_linked_tests", "No tests are linked to this company.")}
+                            </p>
+                          )}
+                        </section>
 
                         {selected.source_url && (
                           <a

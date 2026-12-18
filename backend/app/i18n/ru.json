@@ -140,7 +140,12 @@
     "total": "Всего",
     "all": "Все",
     "excluded": "Исключены",
-    "flagged": "С пометкой"
+    "flagged": "С пометкой",
+    "test_availability": "Тесты работодателей",
+    "all_employers": "Все компании",
+    "employers_with_tests": "Компании с тестами",
+    "employers_without_tests": "Компании без тестов",
+    "linked_tests": "Связанные тесты: {count}"
   },
   "tests": {
     "upload": "Загрузить тест работодателя",
@@ -163,7 +168,12 @@
     "choose_file": "Файл теста (DOCX, PDF с текстом или TXT)",
     "upload_hint": "Загружайте только тесты, которые компания разрешила колледжу использовать.",
     "uploaded": "Тест загружен",
-    "tasks_found": "Найдено заданий"
+    "tasks_found": "Найдено заданий",
+    "linked_tests": "Тесты работодателя",
+    "no_linked_tests": "К этой компании не привязаны тесты.",
+    "tengiz_kipia_title": "Тенгизшевройл · КИПиА",
+    "embamunaygas_asu_tp_title": "Эмбамунайгаз · АСУ ТП",
+    "atyrau_refinery_automation_title": "Атырауский НПЗ · Автоматизация"
   },
   "teachers": {
     "recommend": "Подобрать преподавателей",

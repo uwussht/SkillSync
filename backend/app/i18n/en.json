@@ -140,7 +140,12 @@
     "total": "Total",
     "all": "All",
     "excluded": "Excluded",
-    "flagged": "Flagged"
+    "flagged": "Flagged",
+    "test_availability": "Employer tests",
+    "all_employers": "All companies",
+    "employers_with_tests": "Companies with tests",
+    "employers_without_tests": "Companies without tests",
+    "linked_tests": "Linked tests: {count}"
   },
   "tests": {
     "upload": "Upload employer test",
@@ -163,7 +168,12 @@
     "choose_file": "Test file (DOCX, text-based PDF or TXT)",
     "upload_hint": "Only upload tests the company has allowed the college to use.",
     "uploaded": "Test uploaded",
-    "tasks_found": "Tasks found"
+    "tasks_found": "Tasks found",
+    "linked_tests": "Employer tests",
+    "no_linked_tests": "No tests are linked to this company.",
+    "tengiz_kipia_title": "Tengizchevroil · KIPiA",
+    "embamunaygas_asu_tp_title": "Embamunaygas · ASU TP",
+    "atyrau_refinery_automation_title": "Atyrau Refinery · Automation"
   },
   "teachers": {
     "recommend": "Recommend teachers",
