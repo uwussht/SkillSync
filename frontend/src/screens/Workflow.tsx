@@ -86,73 +86,183 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
   const meta = (key: string, fallback: string) => t(`workflow.${key}`, fallback);
 
   const done = doneSteps(dashboard);
+  const source = STEP_SOURCE[step];
 
   return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <WorkflowStrip step={step} done={done} />
+    <div className="mx-auto w-full max-w-7xl">
+      <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
+        <WorkflowSidebar step={step} done={done} />
 
-      <div>
-        <p className="label text-brand">
-          {meta("step_of", "Step {n} of {total}")
-            .replace("{n}", String(step))
-            .replace("{total}", String(STEP_COUNT))}
-        </p>
-        <h2 className="mt-1 text-2xl font-bold text-ink">
-          {meta(`step${step}_title`, "")}
-        </h2>
-        <p className="mt-1 text-sm text-ink-soft">{meta(`step${step}_hint`, "")}</p>
+        <section className="flex min-w-0 flex-col gap-5">
+          <CourseStrip step={step} dashboard={dashboard} />
+
+          <div className="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p className="label text-brand">
+                {meta("step_of", "Step {n} of {total}")
+                  .replace("{n}", String(step))
+                  .replace("{total}", String(STEP_COUNT))}
+              </p>
+              <h2 className="mt-1 text-2xl font-bold text-ink">
+                {meta(`step${step}_title`, "")}
+              </h2>
+              <p className="mt-1 text-sm text-ink-soft">{meta(`step${step}_hint`, "")}</p>
+            </div>
+            {source === "rules" && (
+              <Badge tone="brand" icon="∑">{t("ai.by_rules", "Calculated by rules")}</Badge>
+            )}
+            {source === "quotes" && (
+              <Badge tone="good" icon="❝">{t("ai.from_quotes", "Built from verified quotes")}</Badge>
+            )}
+            {source === "ai" && (
+              <Badge tone="warn" icon="✨">{t("ai.assisted", "AI-assisted — you decide")}</Badge>
+            )}
+          </div>
+
+          {step === 1 && <StepScope {...props} />}
+          {step === 2 && <SyllabusScreen {...props} />}
+          {step === 3 && <StepCollect {...props} />}
+          {step === 4 && <StepAnalyse {...props} />}
+          {step === 5 && <StepEvidence {...props} />}
+          {step === 6 && <ReviewScreen {...props} />}
+          {step === 7 && <StepApprove {...props} />}
+          {step === 8 && <StepExport {...props} />}
+
+          <StepFooter step={step} />
+        </section>
       </div>
-
-      {step === 1 && <StepScope {...props} />}
-      {step === 2 && <SyllabusScreen {...props} />}
-      {step === 3 && <StepCollect {...props} />}
-      {step === 4 && <StepAnalyse {...props} />}
-      {step === 5 && <StepEvidence {...props} />}
-      {step === 6 && <ReviewScreen {...props} />}
-      {step === 7 && <StepApprove {...props} />}
-      {step === 8 && <StepExport {...props} />}
-
-      <StepFooter step={step} />
     </div>
   );
 }
 
-/* ----------------------------- the strip ------------------------------ */
+/* --------------------------- the step sidebar -------------------------- */
 
-function WorkflowStrip({ step, done }: { step: number; done: boolean[] }) {
+function IconCheck() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-3.5 w-3.5">
+      <path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" strokeWidth="2.4"
+        strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
+function IconLock() {
+  return (
+    <svg viewBox="0 0 20 20" aria-hidden="true" className="h-3.5 w-3.5">
+      <rect x="4.5" y="9" width="11" height="8" rx="1.8" fill="none" stroke="currentColor" strokeWidth="1.8" />
+      <path d="M7 9V6.8a3 3 0 016 0V9" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+/** The run, start to finish. It reports where you are; the arrows move you. */
+function WorkflowSidebar({ step, done }: { step: number; done: boolean[] }) {
   const { t } = useI18n();
   return (
-    <nav aria-label={t("workflow.title", "Workflow")}>
-      <ol className="flex flex-wrap gap-2">
-        {Array.from({ length: STEP_COUNT }, (_, i) => i + 1).map((n) => {
-          const isDone = done[n - 1];
-          const current = n === step;
-          return (
-            <li key={n}>
-              <a
-                href={`#/workflow-${n}`}
-                aria-current={current ? "step" : undefined}
-                className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-                  current
-                    ? "border-brand bg-brand text-white"
-                    : isDone
-                      ? "border-brand/30 bg-brand-light text-brand-dark"
-                      : "border-line bg-white text-ink-soft hover:border-brand"
-                }`}
-              >
-                <span aria-hidden="true">{isDone ? "✓" : "○"}</span>
-                <span className="sr-only">
-                  {isDone ? t("dashboard.done", "done") : t("dashboard.todo", "to do")}:
+    <nav aria-label={t("workflow.title", "Workflow")} className="lg:sticky lg:top-4 lg:self-start">
+      <div className="card p-3">
+        <p className="label px-2 pb-2 text-ink-soft">{t("workflow.title", "Curriculum update flow")}</p>
+        <ol className="flex flex-col gap-1">
+          {Array.from({ length: STEP_COUNT }, (_, i) => i + 1).map((n) => {
+            const isDone = done[n - 1];
+            const current = n === step;
+            return (
+              <li key={n}>
+                <span
+                  aria-current={current ? "step" : undefined}
+                  className={`flex items-start gap-2.5 rounded-lg px-2 py-2 text-sm ${
+                    current ? "bg-brand-light font-semibold text-brand-dark" : "text-ink-soft"
+                  }`}
+                >
+                  <span
+                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold tabular-nums ${
+                      current
+                        ? "border-brand bg-brand text-white"
+                        : isDone
+                          ? "border-good bg-good-light text-good"
+                          : "border-line bg-paper text-ink-soft"
+                    }`}
+                  >
+                    {current ? n : isDone ? <IconCheck /> : <IconLock />}
+                  </span>
+                  <span className="min-w-0">
+                    <span className="sr-only">
+                      {isDone ? t("dashboard.done", "done") : t("dashboard.todo", "to do")}:
+                    </span>
+                    <span className={`block ${current ? "" : "text-ink"}`}>
+                      {n}. {t(`workflow.step${n}_title`, "")}
+                    </span>
+                    <span className="block text-xs font-normal text-ink-soft">
+                      {t(`workflow.step${n}_hint`, "")}
+                    </span>
+                  </span>
                 </span>
-                {n}. {t(`workflow.step${n}_title`, "")}
-              </a>
-            </li>
-          );
-        })}
-      </ol>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
     </nav>
   );
 }
+
+/* --------------------------- the course strip -------------------------- */
+
+/** Which course this run is changing, and where its answers come from. Every
+ *  value is read from the API: nothing here is decoration. */
+function CourseStrip({ step, dashboard }: { step: number; dashboard: Dashboard | undefined }) {
+  const { t } = useI18n();
+  const ai = dashboard?.ai;
+  const syllabus = dashboard?.syllabus;
+  return (
+    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line bg-paper px-3 py-2 text-xs">
+      {syllabus && (
+        <span className="text-ink-soft">
+          {t("workflow.course", "Course")}:{" "}
+          <strong className="text-ink">{syllabus.title}</strong>
+          <span className="tabular-nums"> · v{syllabus.versions}</span>
+        </span>
+      )}
+      {ai && (
+        <>
+          <span aria-hidden="true" className="text-line">|</span>
+          <span className="text-ink-soft">
+            {t("ai.demo_mode", "Demo mode")}:{" "}
+            <strong className="text-ink">
+              {ai.demo_mode ? t("common.on", "on") : t("common.off", "off")}
+            </strong>
+          </span>
+          <span aria-hidden="true" className="text-line">|</span>
+          <span className="text-ink-soft">
+            {t("ai.provider", "Provider")}: <strong className="text-ink">{ai.provider}</strong>
+          </span>
+          <span aria-hidden="true" className="text-line">|</span>
+          <span className="text-ink-soft">
+            {t("ai.cached", "Recorded answers")}:{" "}
+            <strong className="text-ink tabular-nums">{ai.cached_tasks.length}</strong>
+          </span>
+          <Badge tone={ai.api_key_configured ? "good" : "neutral"}>
+            {ai.api_key_configured
+              ? t("ai.key_set", "Model available")
+              : t("ai.key_missing", "No model key — recorded answers only")}
+          </Badge>
+        </>
+      )}
+      <span className="ml-auto font-medium text-ink-soft tabular-nums">
+        {t("workflow.step_of", "Step {n} of {total}")
+          .replace("{n}", String(step))
+          .replace("{total}", String(STEP_COUNT))}
+      </span>
+    </div>
+  );
+}
+
+/* ---------------------------- provenance ------------------------------ */
+
+/** Where the answers on this step come from. `rules` means code alone; `ai`
+ *  means a model was involved and the step says so. Nothing here is a claim
+ *  about a single answer -- each card carries its own mark. */
+const STEP_SOURCE: Record<number, "rules" | "quotes" | "ai"> = { 4: "rules", 5: "quotes", 6: "ai" };
 
 function StepFooter({ step }: { step: number }) {
   const { t } = useI18n();
@@ -165,10 +275,15 @@ function StepFooter({ step }: { step: number }) {
       ) : (
         <span />
       )}
-      {step < STEP_COUNT && (
+      <span className="text-xs text-ink-soft tabular-nums">
+        {step} / {STEP_COUNT}
+      </span>
+      {step < STEP_COUNT ? (
         <a className="btn btn-primary" href={`#/workflow-${step + 1}`}>
           {t("common.next", "Next")} →
         </a>
+      ) : (
+        <span />
       )}
     </div>
   );

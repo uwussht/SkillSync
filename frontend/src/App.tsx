@@ -36,6 +36,15 @@ const SCREENS = [
 
 type ScreenId = (typeof SCREENS)[number]["id"];
 
+/** The bar carries the three places a methodist starts from. Everything else
+ *  is a step of the syllabus flow, reached with the arrows inside it, so it is
+ *  not a destination of its own -- though its URL still works. */
+const NAV: { id: ScreenId; labelKey: string; covers: ScreenId[] }[] = [
+  { id: "vacancies", labelKey: "nav.vacancies", covers: ["vacancies"] },
+  { id: "workflow", labelKey: "nav.syllabus", covers: ["workflow", "syllabus", "gaps", "review", "stability", "dashboard", "teachers"] },
+  { id: "versions", labelKey: "nav.versions", covers: ["versions"] },
+];
+
 const TEXT_SIZES = ["normal", "large", "xlarge"] as const;
 
 /** Route prefixes the uploaded design owns. */
@@ -191,8 +200,8 @@ export default function App() {
 
         <nav aria-label={t("nav.dashboard", "Sections")} className="mx-auto max-w-7xl px-2">
           <ul className="flex flex-wrap gap-1 pb-2">
-            {SCREENS.map((s) => {
-              const active = s.id === screen;
+            {NAV.map((s) => {
+              const active = screen !== null && s.covers.includes(screen);
               return (
                 <li key={s.id}>
                   <button

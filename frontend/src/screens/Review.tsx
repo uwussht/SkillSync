@@ -11,6 +11,7 @@ import {
   type MatchScore,
   type Proposal,
   type Syllabus,
+  type SystemStatus,
 } from "../api";
 import type { ScreenProps } from "../App";
 import { useI18n } from "../i18n";
@@ -100,6 +101,41 @@ function Warnings({ proposal }: { proposal: Proposal }) {
   );
 }
 
+/** What the model may and may not do to a proposal. It never decides and never
+ *  invents evidence; at most it rewords an explanation whose facts already come
+ *  from the quote chain. The panel says plainly which of those is available. */
+function AskPanel({ onClose }: { onClose: () => void }) {
+  const { t } = useI18n();
+  const status = useAsync<SystemStatus>(() => api.get<SystemStatus>("/status"), []);
+  const ai = status.data?.ai;
+  return (
+    <section className="mt-3 rounded-md border border-warn/40 bg-warn-light/40 p-3">
+      <div className="flex items-start justify-between gap-2">
+        <h4 className="text-sm font-semibold text-ink">✨ {t("ai.ask", "Ask AI")}</h4>
+        <button type="button" className="btn" onClick={onClose}>
+          {t("common.close", "Close")}
+        </button>
+      </div>
+      <p className="mt-2 text-sm text-ink-soft">
+        {t(
+          "ai.ask_scope",
+          "The model may reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
+        )}
+      </p>
+      {ai && !ai.api_key_configured && (
+        <p className="mt-2 text-sm font-medium text-ink">
+          {t("ai.ask_unavailable", "No model key is set, so wording comes from the recorded answers.")}
+        </p>
+      )}
+      {ai?.api_key_configured && (
+        <p className="mt-2 text-sm font-medium text-ink">
+          {t("ai.ask_ready", "A model is available for this step.")}
+        </p>
+      )}
+    </section>
+  );
+}
+
 function ProposalCard({
   proposal,
   onDecision,
@@ -112,6 +148,7 @@ function ProposalCard({
   const { t } = useI18n();
   const [showWhy, setShowWhy] = useState(false);
   const [editing, setEditing] = useState(false);
+  const [showAsk, setShowAsk] = useState(false);
   const [title, setTitle] = useState(proposal.payload.topic_title);
   const [theory, setTheory] = useState(proposal.payload.theory_hours);
   const [practice, setPractice] = useState(proposal.payload.practice_hours);
@@ -120,6 +157,9 @@ function ProposalCard({
   const tone =
     proposal.status === "accepted" ? "good" : proposal.status === "rejected" ? "bad" : "neutral";
   const applied = proposal.applied_version_id !== null;
+  const ev = proposal.evidence;
+  const quoteCount =
+    (ev?.quotes.length ?? 0) + (ev?.mentor_quotes.length ?? 0) + (ev?.test_quotes.length ?? 0);
 
   return (
     <article
@@ -152,6 +192,18 @@ function ProposalCard({
           <Badge tone="brand">
             {t(`changes.origin_${proposal.origin}`, proposal.origin)}
           </Badge>
+          {proposal.status === "pending" && !applied && (
+            <Badge tone="neutral">{t("ai.not_applied", "Suggestion — not applied")}</Badge>
+          )}
+          {quoteCount > 0 ? (
+            <Badge tone="good" icon="❝">
+              {t("ai.verified_quote", "Verified quote")} ({quoteCount})
+            </Badge>
+          ) : (
+            <Badge tone="warn" icon="!">
+              {t("ai.no_quote", "No verified quote")}
+            </Badge>
+          )}
         </div>
       </header>
 
@@ -319,6 +371,14 @@ function ProposalCard({
         <button
           type="button"
           className="btn"
+          aria-expanded={showAsk}
+          onClick={() => setShowAsk((v) => !v)}
+        >
+          ✨ {t("ai.ask", "Ask AI")}
+        </button>
+        <button
+          type="button"
+          className="btn"
           aria-expanded={showWhy}
           onClick={() => setShowWhy((v) => !v)}
         >
@@ -330,6 +390,8 @@ function ProposalCard({
           </button>
         )}
       </div>
+
+      {showAsk && <AskPanel onClose={() => setShowAsk(false)} />}
 
       {showWhy && <WhyPanel evidence={proposal.evidence} onClose={() => setShowWhy(false)} />}
     </article>
