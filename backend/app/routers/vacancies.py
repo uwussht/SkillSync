@@ -2,7 +2,11 @@
 """Vacancy import, relevance marking, mentor reviews."""
 from __future__ import annotations
 
+import csv
+import io
+
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
+from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
 from ..db import get_db
@@ -16,7 +20,9 @@ from ..services.scoring import unique_employers_per_skill
 from ..services.skills import match_skill
 from ..services.text import employer_key
 from ..services.vacancy_ai import analyze_stored
+from ..services.vacancy_ai import filter_occupation
 from ..services.vacancy_ingest import ingest
+from .forecast import occupation_name_for
 
 router = APIRouter(prefix="/api/vacancies", tags=["vacancies"])
 
@@ -25,14 +31,34 @@ router = APIRouter(prefix="/api/vacancies", tags=["vacancies"])
 def list_vacancies(
     lang: str = "ru",
     include_excluded: bool = True,
+    occupation_code: str | None = None,
+    region: str | None = None,
     db: Session = Depends(get_db),
 ) -> dict:
-    rows = db.query(Vacancy).order_by(Vacancy.id).all()
+    all_rows = db.query(Vacancy).order_by(Vacancy.id).all()
+    occupations = {
+        (
+            v.occupation_code or "",
+            v.occupation_name or occupation_name_for(v.occupation_code or "") or v.occupation_code or "",
+        )
+        for v in all_rows
+        if v.occupation_code or v.occupation_name
+    }
+    query = db.query(Vacancy)
+    if occupation_code:
+        query = filter_occupation(query, occupation_code)
+    if region:
+        query = query.filter(Vacancy.region == region)
+    rows = query.order_by(Vacancy.id).all()
     counted = [v for v in rows if v.counts_towards_demand]
     employers = {employer_key(v.employer) for v in counted}
     items = rows if include_excluded else counted
     return {
         "items": [vacancy_dict(v, lang) for v in items],
+        "occupations": [
+            {"code": code or f"name:{name}", "name": name}
+            for code, name in sorted(occupations, key=lambda item: item[1].casefold())
+        ],
         "summary": {
             "total": len(rows),
             "counted": len(counted),
@@ -45,7 +71,8 @@ def list_vacancies(
 
 
 @router.post("/analyze")
-def analyze_vacancies(region: str | None = None, only_missing: bool = False,
+def analyze_vacancies(region: str | None = None, occupation_code: str | None = None,
+                      only_missing: bool = False,
                       lang: str = "ru", db: Session = Depends(get_db)) -> dict:
     """Read the vacancies already in the project: skills, with the line they came from.
 
@@ -53,9 +80,53 @@ def analyze_vacancies(region: str | None = None, only_missing: bool = False,
     syllabus changes here; a quote that is not word for word in its advert is
     dropped before it is stored.
     """
-    summary = analyze_stored(db, region=region, only_missing=only_missing)
-    rows = db.query(Vacancy).order_by(Vacancy.id).all()
+    summary = analyze_stored(db, region=region, occupation_code=occupation_code,
+                             only_missing=only_missing)
+    query = db.query(Vacancy)
+    if occupation_code:
+        query = filter_occupation(query, occupation_code)
+    rows = query.order_by(Vacancy.id).all()
     return {"summary": summary, "items": [vacancy_dict(v, lang) for v in rows]}
+
+
+@router.get("/export.csv")
+def export_vacancies(occupation_code: str | None = None,
+                     region: str | None = None,
+                     db: Session = Depends(get_db)) -> StreamingResponse:
+    """Export vacancies and verified evidence, optionally scoped to one occupation."""
+    query = db.query(Vacancy).order_by(Vacancy.id)
+    if occupation_code:
+        query = filter_occupation(query, occupation_code)
+    if region:
+        query = query.filter(Vacancy.region == region)
+
+    output = io.StringIO(newline="")
+    output.write("\ufeff")
+    writer = csv.writer(output)
+    writer.writerow([
+        "external_id", "occupation_code", "occupation", "title", "employer", "region",
+        "date_posted", "required_level", "relevant", "excluded_from_counts",
+        "skills", "verified_quotes", "source_url", "description",
+    ])
+    for vacancy in query.all():
+        writer.writerow([
+            vacancy.external_id or "", vacancy.occupation_code or "", vacancy.occupation_name or "",
+            vacancy.title, vacancy.employer, vacancy.region or "",
+            vacancy.date_posted.isoformat() if vacancy.date_posted else "",
+            vacancy.required_level or "", vacancy.relevant,
+            not vacancy.counts_towards_demand,
+            "; ".join(skill.raw_name for skill in vacancy.skills),
+            "\n".join(
+                skill.quote for skill in vacancy.skills
+                if skill.quote and skill.quote_verified
+            ),
+            vacancy.source_url or "", vacancy.raw_text,
+        ])
+    return StreamingResponse(
+        iter([output.getvalue()]),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": "attachment; filename=vacancies-evidence.csv"},
+    )
 
 
 @router.post("/import")

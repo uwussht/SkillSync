@@ -18,6 +18,8 @@ FIELD_ALIASES = {
     "title": ["title", "position", "должность", "вакансия", "лауазым", "name"],
     "employer": ["employer", "company", "работодатель", "компания", "жұмыс беруші"],
     "region": ["region", "city", "регион", "город", "өңір", "қала"],
+    "occupation_code": ["occupation_code", "profession_code", "nkz_code", "код профессии", "код занятия"],
+    "occupation_name": ["occupation", "profession", "occupation_name", "profession_name", "профессия", "занятие", "наименование профессии"],
     "date_posted": ["date_posted", "date", "published", "дата", "дата публикации", "жарияланған"],
     "experience": ["experience", "опыт", "тәжірибе"],
     "required_level": ["level", "required_level", "уровень", "деңгей"],
@@ -66,6 +68,13 @@ def normalize_row(row: dict) -> dict:
     """One imported record -> the shape the vacancy importer expects."""
     skills = _as_list(_pick(row, "skills"))
     description = _pick(row, "description") or ""
+    occupation_code = _pick(row, "occupation_code")
+    occupation_name = _pick(row, "occupation_name")
+    if not occupation_code and occupation_name and re.fullmatch(r"(?:nkz_)?\d{4}-\d", str(occupation_name).strip(), re.IGNORECASE):
+        occupation_code = occupation_name
+        occupation_name = None
+    if occupation_code:
+        occupation_code = re.sub(r"^nkz_", "", str(occupation_code).strip(), flags=re.IGNORECASE)
     if not description:
         parts = [f'{k}: {v}' for k, v in row.items() if v not in (None, "")]
         description = "\n".join(parts)
@@ -74,6 +83,8 @@ def normalize_row(row: dict) -> dict:
         "title": str(_pick(row, "title") or "").strip(),
         "employer": str(_pick(row, "employer") or "").strip(),
         "region": (str(_pick(row, "region")).strip() if _pick(row, "region") else None),
+        "occupation_code": str(occupation_code).strip() if occupation_code else None,
+        "occupation_name": str(occupation_name).strip() if occupation_name else None,
         "date_posted": parse_date(_pick(row, "date_posted")),
         "experience": (str(_pick(row, "experience")).strip() if _pick(row, "experience") else None),
         "required_level": (str(_pick(row, "required_level")).strip()

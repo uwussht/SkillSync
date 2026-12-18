@@ -303,6 +303,8 @@ export interface Vacancy {
   title: string;
   employer: string;
   region: string | null;
+  occupation_code: string | null;
+  occupation_name: string | null;
   date_posted: string | null;
   experience: string | null;
   required_level: string | null;
@@ -319,6 +321,25 @@ export interface Vacancy {
   is_sample: boolean;
   raw_text: string;
   skills: { skill: Skill | null; raw_name: string; level: string | null; quote: string | null; quote_verified: boolean; quote_language: string | null }[];
+}
+
+export interface VacancyOccupation {
+  code: string;
+  name: string;
+}
+
+export interface Forecast {
+  code: string;
+  profession: string;
+  group: string | null;
+  years: string;
+  demand: { base: number | null; optimistic: number | null; pessimistic: number | null };
+  top100_rank: number | null;
+  region: string | null;
+  regional_demand: { base: number | null; optimistic: number | null; pessimistic: number | null } | null;
+  description: string | null;
+  requirements: string | null;
+  source: string;
 }
 
 export interface Teacher {

@@ -108,6 +108,8 @@ def ingest(
             employer=row.get("employer") or "(работодатель не указан)",
             employer_key=employer_key(row.get("employer")),
             region=row.get("region"),
+            occupation_code=row.get("occupation_code"),
+            occupation_name=row.get("occupation_name"),
             date_posted=row.get("date_posted"),
             experience=row.get("experience"),
             tools=row.get("tools", []),

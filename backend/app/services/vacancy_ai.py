@@ -24,11 +24,20 @@ from app.services._bridge import as_vacancy
 from app.services.skills import match_skill
 
 
+def filter_occupation(query, selector: str):
+    """Filter by an NKZ code or an explicit name-only occupation selector."""
+    if selector.startswith("name:"):
+        return query.filter(Vacancy.occupation_name == selector[5:].strip())
+    code = selector.removeprefix("nkz_").strip()
+    return query.filter(Vacancy.occupation_code == code)
+
+
 def _level(value) -> str | None:
     return getattr(value, "value", None) or (value if isinstance(value, str) else None)
 
 
 def analyze_stored(db: Session, *, region: str | None = None,
+                   occupation_code: str | None = None,
                    only_missing: bool = False) -> dict:
     """Run the AI extraction over the vacancies in the database.
 
@@ -41,6 +50,8 @@ def analyze_stored(db: Session, *, region: str | None = None,
     query = db.query(Vacancy)
     if region:
         query = query.filter(Vacancy.region == region)
+    if occupation_code:
+        query = filter_occupation(query, occupation_code)
     rows = query.all()
 
     read = skills_found = quotes_verified = quotes_dropped = by_dictionary = 0
@@ -98,4 +109,5 @@ def analyze_stored(db: Session, *, region: str | None = None,
         "by_dictionary": by_dictionary,
         "by_model": read - by_dictionary,
         "region": region,
+        "occupation_code": occupation_code,
     }

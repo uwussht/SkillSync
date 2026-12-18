@@ -1,0 +1,6 @@
+{
+  "name": "SkillSync",
+  "description": "Bridging the gap between education and industry with evidence-based curriculum modernization.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

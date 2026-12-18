@@ -12,12 +12,13 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from .config import settings
-from .db import Base, SessionLocal, engine
+from .db import Base, SessionLocal, engine, upgrade_schema
 from .routers import (
     catalog,
     dashboard,
     employer_tests,
     exports,
+    forecast,
     gaps,
     stability,
     syllabus,
@@ -49,7 +50,7 @@ if settings.cors_origin_list:
     )
 
 for module in (catalog, syllabus, vacancies, gaps, teachers,
-               employer_tests, exports, dashboard, versions, stability):
+               employer_tests, exports, forecast, dashboard, versions, stability):
     app.include_router(module.router)
 app.include_router(vacancies.mentors)
 app.include_router(stability.requests_router)
@@ -58,6 +59,7 @@ app.include_router(stability.requests_router)
 @app.on_event("startup")
 def on_startup() -> None:
     Base.metadata.create_all(engine)
+    upgrade_schema()
     if not settings.seed_on_startup:
         log.info("SEED_ON_STARTUP=false - no sample data")
         return
