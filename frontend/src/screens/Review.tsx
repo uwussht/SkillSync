@@ -103,44 +103,128 @@ function Warnings({ proposal }: { proposal: Proposal }) {
 
 /** What the model may and may not do to a proposal. It never decides and never
  *  invents evidence; at most it rewords an explanation whose facts already come
- *  from the quote chain. The panel says plainly which of those is available. */
-function AskPanel({ onClose }: { onClose: () => void }) {
+ *  from the quote chain. The chat opens below the proposal and says plainly
+ *  what is available, so nothing here can be mistaken for a decision. */
+function AskChat({ onClose, onEditText }: { onClose: () => void; onEditText: () => void }) {
   const { t } = useI18n();
   const status = useAsync<SystemStatus>(() => api.get<SystemStatus>("/status"), []);
   const ai = status.data?.ai;
+  const [draft, setDraft] = useState("");
+  const [thread, setThread] = useState<{ from: "ai" | "you"; text: string }[]>([]);
+
+  const ask = (text: string) => {
+    const question = text.trim();
+    if (!question) return;
+    setDraft("");
+    setThread((prev) => [
+      ...prev,
+      { from: "you", text: question },
+      {
+        from: "ai",
+        text: t(
+          "ai.chat_offline",
+          "The model is not wired to this screen yet, so no new wording is produced. You can change the text yourself with “Edit text”.",
+        ),
+      },
+    ]);
+  };
+
   return (
-    <section className="mt-3 rounded-md border border-warn/40 bg-warn-light/40 p-3">
-      <div className="flex items-start justify-between gap-2">
+    <section className="mt-4 rounded-xl border border-line bg-paper">
+      <header className="flex items-center justify-between gap-2 border-b border-line px-4 py-3">
         <h4 className="text-sm font-semibold text-ink">✨ {t("ai.ask", "Ask AI")}</h4>
-        <button type="button" className="btn" onClick={onClose}>
+        <button type="button" className="btn !px-3 !py-1.5" onClick={onClose}>
           {t("common.close", "Close")}
         </button>
+      </header>
+
+      <div className="space-y-3 p-4">
+        <div className="rounded-lg border border-line bg-white p-3 text-sm text-ink-soft">
+          {t(
+            "ai.chat_intro",
+            "I can reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
+          )}
+          {ai && (
+            <p className="mt-2 text-xs font-medium text-ink">
+              {ai.api_key_configured
+                ? t("ai.ask_ready", "A model is available for this step.")
+                : t("ai.ask_unavailable", "No model key is set, so wording comes from the recorded answers.")}
+            </p>
+          )}
+        </div>
+
+        {thread.map((m, i) => (
+          <div
+            key={i}
+            className={`max-w-[85%] rounded-lg border p-3 text-sm ${
+              m.from === "you"
+                ? "ml-auto border-brand/30 bg-brand-light text-ink"
+                : "border-line bg-white text-ink-soft"
+            }`}
+          >
+            <p className="label mb-1">
+              {m.from === "you" ? t("ai.you", "You") : t("ai.ask", "Ask AI")}
+            </p>
+            {m.text}
+          </div>
+        ))}
+
+        <div className="flex flex-wrap gap-2">
+          {(["prompt_simpler", "prompt_shorter", "prompt_evidence"] as const).map((k) => (
+            <button
+              key={k}
+              type="button"
+              className="btn !px-3 !py-1.5 !text-xs"
+              onClick={() => ask(t(`ai.${k}`, k))}
+            >
+              {t(`ai.${k}`, k)}
+            </button>
+          ))}
+        </div>
+
+        <form
+          className="flex flex-wrap gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            ask(draft);
+          }}
+        >
+          <label className="sr-only" htmlFor="ask-ai-input">
+            {t("ai.chat_placeholder", "Say what to reword")}
+          </label>
+          <input
+            id="ask-ai-input"
+            className="input flex-1"
+            value={draft}
+            placeholder={t("ai.chat_placeholder", "Say what to reword…")}
+            onChange={(e) => setDraft(e.target.value)}
+          />
+          <button type="submit" className="btn btn-primary" disabled={!draft.trim()}>
+            {t("ai.send", "Send")}
+          </button>
+          <button type="button" className="btn" onClick={onEditText}>
+            ✎ {t("ai.edit_myself", "Edit text")}
+          </button>
+        </form>
+
+        <p className="text-xs text-ink-soft">
+          {t(
+            "ai.ask_scope",
+            "The model may reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
+          )}
+        </p>
       </div>
-      <p className="mt-2 text-sm text-ink-soft">
-        {t(
-          "ai.ask_scope",
-          "The model may reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
-        )}
-      </p>
-      {ai && !ai.api_key_configured && (
-        <p className="mt-2 text-sm font-medium text-ink">
-          {t("ai.ask_unavailable", "No model key is set, so wording comes from the recorded answers.")}
-        </p>
-      )}
-      {ai?.api_key_configured && (
-        <p className="mt-2 text-sm font-medium text-ink">
-          {t("ai.ask_ready", "A model is available for this step.")}
-        </p>
-      )}
     </section>
   );
 }
 
 function ProposalCard({
+  index,
   proposal,
   onDecision,
   onEdit,
 }: {
+  index: number;
   proposal: Proposal;
   onDecision: (status: "accepted" | "rejected" | "pending") => void;
   onEdit: (payload: Record<string, unknown>) => void;
@@ -172,116 +256,155 @@ function ProposalCard({
       }`}
     >
       <header className="flex flex-wrap items-start justify-between gap-2">
-        <div>
-          <h3 className="text-sm font-semibold text-ink">{proposal.title}</h3>
+        <div className="min-w-0">
+          <h3 className="text-sm font-semibold text-ink">
+            <span className="tabular-nums">{index}.</span> {proposal.title}
+          </h3>
           <p className="mt-0.5 text-xs text-ink-soft">
             {proposal.payload.module_code ?? "—"} · {proposal.level} ·{" "}
             {proposal.payload.hours} {t("common.hours", "h")} (
             {t("common.theory", "theory")} {proposal.payload.theory_hours},{" "}
             {t("common.practice", "practice")} {proposal.payload.practice_hours})
           </p>
+          <div className="mt-2 flex flex-wrap items-center gap-1">
+            {applied && (
+              <Badge tone="brand" icon="✓">
+                {t("changes.applied", "Applied")} v{proposal.applied_version_id}
+              </Badge>
+            )}
+            {proposal.edited && <Badge tone="warn" icon="✎">{t("changes.edited", "Edited")}</Badge>}
+            <Badge tone="brand">
+              {t(`changes.origin_${proposal.origin}`, proposal.origin)}
+            </Badge>
+            {proposal.status === "pending" && !applied && (
+              <Badge tone="neutral">{t("ai.not_applied", "Suggestion — not applied")}</Badge>
+            )}
+            {quoteCount > 0 ? (
+              <Badge tone="good" icon="❝">
+                {t("ai.verified_quote", "Verified quote")} ({quoteCount})
+              </Badge>
+            ) : (
+              <Badge tone="warn" icon="!">
+                {t("ai.no_quote", "No verified quote")}
+              </Badge>
+            )}
+          </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1">
+        {proposal.status === "pending" ? (
+          <span className="shrink-0 text-xs font-medium text-ink-faint">
+            {t("ai.no_decision", "No decision yet")}
+          </span>
+        ) : (
           <Badge tone={tone}>{t(`changes.${proposal.status}`, proposal.status)}</Badge>
-          {applied && (
-            <Badge tone="brand" icon="✓">
-              {t("changes.applied", "Applied")} v{proposal.applied_version_id}
-            </Badge>
-          )}
-          {proposal.edited && <Badge tone="warn" icon="✎">{t("changes.edited", "Edited")}</Badge>}
-          <Badge tone="brand">
-            {t(`changes.origin_${proposal.origin}`, proposal.origin)}
-          </Badge>
-          {proposal.status === "pending" && !applied && (
-            <Badge tone="neutral">{t("ai.not_applied", "Suggestion — not applied")}</Badge>
-          )}
-          {quoteCount > 0 ? (
-            <Badge tone="good" icon="❝">
-              {t("ai.verified_quote", "Verified quote")} ({quoteCount})
-            </Badge>
-          ) : (
-            <Badge tone="warn" icon="!">
-              {t("ai.no_quote", "No verified quote")}
-            </Badge>
-          )}
-        </div>
+        )}
       </header>
 
       <p className="mt-2 text-sm text-ink-soft">{proposal.rationale}</p>
 
-      <div className="mt-3">
-        <h4 className="label mb-1">
-          {t("changes.diff", "Changes")}
-          {applied && ` · ${t("changes.applied", "Applied")}`}
-        </h4>
-        <DiffRows rows={proposal.diff} />
-      </div>
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-5">
+        <div className="flex flex-col gap-3 lg:col-span-3">
+        <div>
+          <h4 className="label mb-1">
+            {t("changes.diff", "Changes")}
+            {applied && ` · ${t("changes.applied", "Applied")}`}
+          </h4>
+          <DiffRows rows={proposal.diff} />
+        </div>
 
-      <Warnings proposal={proposal} />
+        <Warnings proposal={proposal} />
 
-      {proposal.payload.lesson_plan?.length > 0 && (
-        <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-medium text-brand-dark">
-            {t("plan.lesson_plan", "Lesson plan")} · {t("inclusivity.adaptations", "Adaptations")}
-          </summary>
-          <p className="mt-2">
-            <span className="label">{t("plan.outcome", "Learning outcome")}</span>
-            <br />
-            {proposal.payload.learning_outcome}
-          </p>
-          <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
-            {proposal.payload.lesson_plan.map((step, i) => (
-              <li key={i}>{step}</li>
-            ))}
-          </ol>
-          <p className="mt-2">
-            <span className="label">{t("plan.assessment", "Assessment task")}</span>
-            <br />
-            {proposal.payload.assessment_task}
-          </p>
-          {proposal.payload.rubric?.length > 0 && (
-            <table className="mt-2 w-full border-collapse text-xs">
-              <caption className="sr-only">{t("plan.rubric", "Grading rubric")}</caption>
-              <thead>
-                <tr>
-                  <th scope="col" className="border border-line bg-paper p-1 text-left">
-                    {t("plan.criterion", "Criterion")}
-                  </th>
-                  {Object.keys(proposal.payload.rubric[0].levels).map((k) => (
-                    <th key={k} scope="col" className="border border-line bg-paper p-1 text-left">
-                      {k}
+        {proposal.payload.lesson_plan?.length > 0 && (
+          <details className="mt-3 text-sm">
+            <summary className="cursor-pointer font-medium text-brand-dark">
+              {t("plan.lesson_plan", "Lesson plan")} · {t("inclusivity.adaptations", "Adaptations")}
+            </summary>
+            <p className="mt-2">
+              <span className="label">{t("plan.outcome", "Learning outcome")}</span>
+              <br />
+              {proposal.payload.learning_outcome}
+            </p>
+            <ol className="mt-2 list-decimal space-y-1 pl-5 text-ink-soft">
+              {proposal.payload.lesson_plan.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+            <p className="mt-2">
+              <span className="label">{t("plan.assessment", "Assessment task")}</span>
+              <br />
+              {proposal.payload.assessment_task}
+            </p>
+            {proposal.payload.rubric?.length > 0 && (
+              <table className="mt-2 w-full border-collapse text-xs">
+                <caption className="sr-only">{t("plan.rubric", "Grading rubric")}</caption>
+                <thead>
+                  <tr>
+                    <th scope="col" className="border border-line bg-paper p-1 text-left">
+                      {t("plan.criterion", "Criterion")}
                     </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {proposal.payload.rubric.map((r) => (
-                  <tr key={r.criterion}>
-                    <th scope="row" className="border border-line p-1 text-left font-normal">
-                      {r.criterion}
-                    </th>
-                    {Object.values(r.levels).map((v, i) => (
-                      <td key={i} className="border border-line p-1">
-                        {v}
-                      </td>
+                    {Object.keys(proposal.payload.rubric[0].levels).map((k) => (
+                      <th key={k} scope="col" className="border border-line bg-paper p-1 text-left">
+                        {k}
+                      </th>
                     ))}
                   </tr>
+                </thead>
+                <tbody>
+                  {proposal.payload.rubric.map((r) => (
+                    <tr key={r.criterion}>
+                      <th scope="row" className="border border-line p-1 text-left font-normal">
+                        {r.criterion}
+                      </th>
+                      {Object.values(r.levels).map((v, i) => (
+                        <td key={i} className="border border-line p-1">
+                          {v}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
+            <ul className="mt-2 space-y-1">
+              {proposal.payload.adaptations?.map((a) => (
+                <li key={a.need} className="rounded border border-line bg-paper p-2 text-xs">
+                  <strong>{t(`inclusivity.${a.need}`, a.need)}:</strong> {a.adaptation}
+                  {a.same_outcome && (
+                    <span className="ml-1 text-good">✓ {t("inclusivity.same_outcome")}</span>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
+        </div>
+
+        <aside className="rounded-lg border border-line bg-paper p-3.5 lg:col-span-2">
+          <div className="flex items-center justify-between gap-2">
+            <h4 className="label">{t("ai.evidence", "Evidence")}</h4>
+            {quoteCount > 0 ? (
+              <Badge tone="good">{t("ai.verified_quote", "Verified quote")}</Badge>
+            ) : (
+              <Badge tone="warn">{t("ai.no_quote", "No verified quote")}</Badge>
+            )}
+          </div>
+          {quoteCount > 0 ? (
+            <ul className="mt-2 space-y-2">
+              {[...(ev?.quotes ?? []), ...(ev?.mentor_quotes ?? []), ...(ev?.test_quotes ?? [])]
+                .slice(0, 3)
+                .map((q, i) => (
+                  <li key={i} className="rounded-lg border border-line bg-white p-2 text-xs">
+                    <p className="italic text-ink-soft">“{q.quote}”</p>
+                    <p className="mt-1 font-medium text-ink">
+                      — {q.employer ?? q.company ?? q.mentor ?? t("common.source", "Source")}
+                    </p>
+                  </li>
                 ))}
-              </tbody>
-            </table>
+            </ul>
+          ) : (
+            <p className="mt-2 text-xs text-ink-soft">{t("ai.no_quote", "No verified quote")}</p>
           )}
-          <ul className="mt-2 space-y-1">
-            {proposal.payload.adaptations?.map((a) => (
-              <li key={a.need} className="rounded border border-line bg-paper p-2 text-xs">
-                <strong>{t(`inclusivity.${a.need}`, a.need)}:</strong> {a.adaptation}
-                {a.same_outcome && (
-                  <span className="ml-1 text-good">✓ {t("inclusivity.same_outcome")}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        </details>
-      )}
+        </aside>
+      </div>
 
       {editing && (
         <form
@@ -343,10 +466,11 @@ function ProposalCard({
         </form>
       )}
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-line pt-4">
+        <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="btn btn-good"
+          className="btn hover:border-brand hover:bg-brand hover:text-white"
           onClick={() => onDecision("accepted")}
           disabled={applied || proposal.status === "accepted"}
         >
@@ -362,15 +486,22 @@ function ProposalCard({
         </button>
         <button
           type="button"
-          className="btn btn-bad"
+          className="btn"
           onClick={() => onDecision("rejected")}
           disabled={applied || proposal.status === "rejected"}
         >
           ✕ {t("common.reject", "Reject")}
         </button>
+        {proposal.status !== "pending" && !applied && (
+          <button type="button" className="btn" onClick={() => onDecision("pending")}>
+            ↺
+          </button>
+        )}
+        </div>
+        <div className="flex flex-wrap gap-2">
         <button
           type="button"
-          className="btn"
+          className="btn border-brand/30 bg-brand-light text-brand-dark hover:bg-brand-light/70"
           aria-expanded={showAsk}
           onClick={() => setShowAsk((v) => !v)}
         >
@@ -384,14 +515,18 @@ function ProposalCard({
         >
           ? {t("common.why", "Why?")}
         </button>
-        {proposal.status !== "pending" && !applied && (
-          <button type="button" className="btn" onClick={() => onDecision("pending")}>
-            ↺
-          </button>
-        )}
+        </div>
       </div>
 
-      {showAsk && <AskPanel onClose={() => setShowAsk(false)} />}
+      {showAsk && (
+        <AskChat
+          onClose={() => setShowAsk(false)}
+          onEditText={() => {
+            setEditing(true);
+            setShowAsk(false);
+          }}
+        />
+      )}
 
       {showWhy && <WhyPanel evidence={proposal.evidence} onClose={() => setShowWhy(false)} />}
     </article>
@@ -614,16 +749,8 @@ export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProp
               </Card>
             </div>
 
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.3fr)]">
-              <Card title={t("nav.syllabus", "Syllabus preview")}>
-                <Async state={syllabus} onRetry={syllabus.reload}>
-                  {(s) =>
-                    s ? <SyllabusPreview syllabus={s} pending={data.items} /> : <p>—</p>
-                  }
-                </Async>
-              </Card>
-
-              <div className="space-y-3">
+            <div className="flex flex-col gap-5">
+              <div className="space-y-5">
                 <h2 className="text-sm font-semibold text-ink">
                   {t("nav.review", "Review changes")} ({data.items.length})
                 </h2>
@@ -632,9 +759,10 @@ export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProp
                     {t("common.empty")} — {t("nav.gaps")}: ↻
                   </p>
                 )}
-                {data.items.map((p) => (
+                {data.items.map((p, i) => (
                   <ProposalCard
                     key={p.id}
+                    index={i + 1}
                     proposal={p}
                     onDecision={(status) =>
                       act(() =>
@@ -651,6 +779,14 @@ export default function ReviewScreen({ syllabusId, reloadDashboard }: ScreenProp
                   />
                 ))}
               </div>
+
+              <Card title={t("nav.syllabus", "Syllabus preview")}>
+                <Async state={syllabus} onRetry={syllabus.reload}>
+                  {(s) =>
+                    s ? <SyllabusPreview syllabus={s} pending={data.items} /> : <p>—</p>
+                  }
+                </Async>
+              </Card>
             </div>
           </>
         )}

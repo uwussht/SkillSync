@@ -45,11 +45,11 @@ input[type="search"]:focus-visible { outline: none; }
 
 @layer components {
   /* Shapes from the design archive: soft cards, pill buttons. */
-  .card { @apply rounded-2xl border border-line bg-white shadow-sm; }
+  .card { @apply rounded-xl border border-line bg-white shadow-sm; }
   .btn {
-    @apply inline-flex cursor-pointer items-center gap-2 rounded-full border
-           border-line bg-white px-4 py-2 text-sm font-semibold text-ink
-           transition hover:border-brand hover:bg-paper
+    @apply inline-flex cursor-pointer items-center gap-2 rounded-lg border
+           border-line bg-white px-5 py-2.5 text-sm font-medium text-ink
+           transition hover:bg-paper
            disabled:cursor-not-allowed disabled:opacity-40;
   }
   .btn-primary {

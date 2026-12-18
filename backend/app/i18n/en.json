@@ -15,7 +15,8 @@
     "teachers": "Teachers",
     "versions": "Version history",
     "stability": "Stability",
-    "workflow": "Workflow"
+    "workflow": "Workflow",
+    "teachers_role": "College methodist"
   },
   "common": {
     "accept": "Accept",
@@ -341,6 +342,17 @@
     "ask_scope": "The model may reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
     "ask_unavailable": "No model key is set, so wording comes from the recorded answers.",
     "ask_ready": "A model is available for this step.",
-    "from_quotes": "Built from verified quotes"
+    "from_quotes": "Built from verified quotes",
+    "no_decision": "No decision yet",
+    "evidence": "Evidence",
+    "chat_intro": "I can reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
+    "chat_placeholder": "Say what to reword…",
+    "send": "Send",
+    "chat_offline": "The model is not wired to this screen yet, so no new wording is produced. You can change the text yourself with \"Edit text\".",
+    "edit_myself": "Edit text",
+    "prompt_simpler": "Simpler",
+    "prompt_shorter": "Shorter",
+    "prompt_evidence": "Explain the evidence",
+    "you": "You"
   }
 }

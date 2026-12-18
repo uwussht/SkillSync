@@ -9,6 +9,7 @@
  *  strip tells the truth after a reload.
  */
 import { useEffect, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
 import {
   api,
@@ -28,6 +29,13 @@ import SyllabusScreen from "./Syllabus";
 import VacanciesScreen from "./Vacancies";
 
 export const STEP_COUNT = 8;
+
+/* which steps lean on what: rules in code, verbatim quotes, or the model */
+const STEP_SOURCE: Record<number, "rules" | "quotes" | "ai"> = {
+  4: "rules",
+  5: "quotes",
+  6: "ai",
+};
 
 interface CatalogRow {
   id: number;
@@ -89,33 +97,28 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
   const source = STEP_SOURCE[step];
 
   return (
-    <div className="mx-auto w-full max-w-7xl">
-      <div className="grid gap-5 lg:grid-cols-[17rem_minmax(0,1fr)]">
-        <WorkflowSidebar step={step} done={done} />
+    <div className="-mx-4 flex flex-col lg:-my-6 lg:min-h-[78vh] lg:flex-row">
+      <WorkflowSidebar step={step} done={done} />
 
-        <section className="flex min-w-0 flex-col gap-5">
-          <CourseStrip step={step} dashboard={dashboard} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <CourseStrip step={step} dashboard={dashboard} />
 
+        <main className="mx-auto flex w-full max-w-4xl flex-1 flex-col gap-8 p-6 lg:p-10">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
-              <p className="label text-brand">
-                {meta("step_of", "Step {n} of {total}")
-                  .replace("{n}", String(step))
-                  .replace("{total}", String(STEP_COUNT))}
-              </p>
-              <h2 className="mt-1 text-2xl font-bold text-ink">
+              <h1 className="text-2xl font-bold text-ink">
                 {meta(`step${step}_title`, "")}
-              </h2>
+              </h1>
               <p className="mt-1 text-sm text-ink-soft">{meta(`step${step}_hint`, "")}</p>
             </div>
             {source === "rules" && (
-              <Badge tone="brand" icon="∑">{t("ai.by_rules", "Calculated by rules")}</Badge>
+              <Pill tone="brand">∑ {t("ai.by_rules", "Calculated by rules")}</Pill>
             )}
             {source === "quotes" && (
-              <Badge tone="good" icon="❝">{t("ai.from_quotes", "Built from verified quotes")}</Badge>
+              <Pill tone="good">❝ {t("ai.from_quotes", "Built from verified quotes")}</Pill>
             )}
             {source === "ai" && (
-              <Badge tone="warn" icon="✨">{t("ai.assisted", "AI-assisted — you decide")}</Badge>
+              <Pill tone="warn">✨ {t("ai.assisted", "AI-assisted — you decide")}</Pill>
             )}
           </div>
 
@@ -127,11 +130,36 @@ export default function WorkflowScreen(props: ScreenProps & { step: number }) {
           {step === 6 && <ReviewScreen {...props} />}
           {step === 7 && <StepApprove {...props} />}
           {step === 8 && <StepExport {...props} />}
+        </main>
 
-          <StepFooter step={step} />
-        </section>
+        <StepFooter step={step} />
       </div>
     </div>
+  );
+}
+
+/* ------------------------------- pieces -------------------------------- */
+
+/** The rounded label the design uses throughout. */
+function Pill({
+  tone = "neutral",
+  children,
+}: {
+  tone?: "neutral" | "brand" | "good" | "warn";
+  children: ReactNode;
+}) {
+  const tones = {
+    neutral: "border-line bg-paper text-ink-soft",
+    brand: "border-brand/30 bg-brand-light text-brand-dark",
+    good: "border-good/30 bg-good-light text-good",
+    warn: "border-warn/30 bg-warn-light text-warn",
+  };
+  return (
+    <span
+      className={`inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-3 py-1 text-xs font-semibold ${tones[tone]}`}
+    >
+      {children}
+    </span>
   );
 }
 
@@ -159,50 +187,68 @@ function IconLock() {
 function WorkflowSidebar({ step, done }: { step: number; done: boolean[] }) {
   const { t } = useI18n();
   return (
-    <nav aria-label={t("workflow.title", "Workflow")} className="lg:sticky lg:top-4 lg:self-start">
-      <div className="card p-3">
-        <p className="label px-2 pb-2 text-ink-soft">{t("workflow.title", "Curriculum update flow")}</p>
-        <ol className="flex flex-col gap-1">
-          {Array.from({ length: STEP_COUNT }, (_, i) => i + 1).map((n) => {
-            const isDone = done[n - 1];
-            const current = n === step;
-            return (
-              <li key={n}>
-                <span
-                  aria-current={current ? "step" : undefined}
-                  className={`flex items-start gap-2.5 rounded-lg px-2 py-2 text-sm ${
-                    current ? "bg-brand-light font-semibold text-brand-dark" : "text-ink-soft"
-                  }`}
-                >
+    <aside className="shrink-0 border-b border-line bg-white lg:sticky lg:top-0 lg:w-80 lg:self-start lg:border-b-0 lg:border-r">
+      <div className="flex flex-col gap-6 p-6">
+        <p className="text-sm font-bold leading-none text-ink">
+          {t("workflow.title", "Curriculum update flow")}
+        </p>
+
+        <nav aria-label={t("workflow.title", "Workflow")}>
+          <ol className="flex flex-col gap-2">
+            {Array.from({ length: STEP_COUNT }, (_, i) => i + 1).map((n) => {
+              const isDone = done[n - 1];
+              const current = n === step;
+              return (
+                <li key={n}>
                   <span
-                    className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border text-[11px] font-bold tabular-nums ${
-                      current
-                        ? "border-brand bg-brand text-white"
-                        : isDone
-                          ? "border-good bg-good-light text-good"
-                          : "border-line bg-paper text-ink-soft"
+                    aria-current={current ? "step" : undefined}
+                    className={`flex w-full items-center gap-3 rounded-xl border px-3 py-2.5 ${
+                      current ? "border-brand/30 bg-brand-light" : "border-transparent"
                     }`}
                   >
-                    {current ? n : isDone ? <IconCheck /> : <IconLock />}
+                    <span
+                      className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold tabular-nums ${
+                        current
+                          ? "bg-brand text-white"
+                          : isDone
+                            ? "bg-good-light text-good"
+                            : "border border-line bg-paper text-ink-faint"
+                      }`}
+                    >
+                      {current ? n : isDone ? <IconCheck /> : <IconLock />}
+                    </span>
+                    <span className="min-w-0">
+                      <span className="sr-only">
+                        {isDone ? t("dashboard.done", "done") : t("dashboard.todo", "to do")}:
+                      </span>
+                      <span
+                        className={`block truncate text-sm leading-tight ${
+                          current ? "font-semibold text-brand-dark" : "font-medium text-ink"
+                        }`}
+                      >
+                        {n}. {t(`workflow.step${n}_title`, "")}
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-ink-soft">
+                        {t(`workflow.step${n}_hint`, "")}
+                      </span>
+                    </span>
                   </span>
-                  <span className="min-w-0">
-                    <span className="sr-only">
-                      {isDone ? t("dashboard.done", "done") : t("dashboard.todo", "to do")}:
-                    </span>
-                    <span className={`block ${current ? "" : "text-ink"}`}>
-                      {n}. {t(`workflow.step${n}_title`, "")}
-                    </span>
-                    <span className="block text-xs font-normal text-ink-soft">
-                      {t(`workflow.step${n}_hint`, "")}
-                    </span>
-                  </span>
-                </span>
-              </li>
-            );
-          })}
-        </ol>
+                </li>
+              );
+            })}
+          </ol>
+        </nav>
       </div>
-    </nav>
+
+      <div className="flex items-center gap-3 border-t border-line p-5">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-brand/30 bg-brand-light text-xs font-semibold text-brand-dark">
+          M
+        </span>
+        <p className="min-w-0 truncate text-sm font-medium text-ink">
+          {t("nav.teachers_role", "College methodist")}
+        </p>
+      </div>
+    </aside>
   );
 }
 
@@ -215,77 +261,84 @@ function CourseStrip({ step, dashboard }: { step: number; dashboard: Dashboard |
   const ai = dashboard?.ai;
   const syllabus = dashboard?.syllabus;
   return (
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-md border border-line bg-paper px-3 py-2 text-xs">
-      {syllabus && (
-        <span className="text-ink-soft">
-          {t("workflow.course", "Course")}:{" "}
-          <strong className="text-ink">{syllabus.title}</strong>
-          <span className="tabular-nums"> · v{syllabus.versions}</span>
+    <header className="sticky top-0 z-20 flex min-h-16 flex-wrap items-center justify-between gap-3 border-b border-line bg-white px-6 py-2.5 lg:px-10">
+      <p className="min-w-0 truncate text-sm">
+        <span className="font-medium text-ink-soft">{t("workflow.course", "Course")}: </span>
+        <span className="font-semibold text-ink">
+          {syllabus ? syllabus.title : "—"}
+          {syllabus && <span className="tabular-nums"> · v{syllabus.versions}</span>}
         </span>
-      )}
-      {ai && (
-        <>
-          <span aria-hidden="true" className="text-line">|</span>
-          <span className="text-ink-soft">
-            {t("ai.demo_mode", "Demo mode")}:{" "}
-            <strong className="text-ink">
-              {ai.demo_mode ? t("common.on", "on") : t("common.off", "off")}
-            </strong>
+      </p>
+
+      <div className="flex shrink-0 flex-wrap items-center gap-2">
+        {ai && (
+          <span className="inline-flex items-center gap-2 rounded-full border border-line bg-paper px-3 py-1 text-xs text-ink-soft">
+            <span
+              aria-hidden="true"
+              className={`h-2 w-2 rounded-full ${ai.demo_mode ? "bg-good" : "bg-ink-faint"}`}
+            />
+            <span className="font-medium">
+              {t("ai.demo_mode", "Demo mode")}:{" "}
+              <strong className="text-ink">
+                {ai.demo_mode ? t("common.on", "on") : t("common.off", "off")}
+              </strong>
+            </span>
+            <span aria-hidden="true" className="text-line">|</span>
+            <span>
+              {t("ai.provider", "Provider")}: {ai.provider}
+            </span>
+            <span aria-hidden="true" className="text-line">|</span>
+            <span className="tabular-nums">
+              {t("ai.cached", "Recorded answers")}: {ai.cached_tasks.length}
+            </span>
+            <span className="ml-1 rounded border border-line bg-white px-2 py-0.5 text-[11px] font-semibold text-ink">
+              {ai.api_key_configured
+                ? t("ai.key_set", "Model available")
+                : t("ai.key_missing", "No model key — recorded answers only")}
+            </span>
           </span>
-          <span aria-hidden="true" className="text-line">|</span>
-          <span className="text-ink-soft">
-            {t("ai.provider", "Provider")}: <strong className="text-ink">{ai.provider}</strong>
-          </span>
-          <span aria-hidden="true" className="text-line">|</span>
-          <span className="text-ink-soft">
-            {t("ai.cached", "Recorded answers")}:{" "}
-            <strong className="text-ink tabular-nums">{ai.cached_tasks.length}</strong>
-          </span>
-          <Badge tone={ai.api_key_configured ? "good" : "neutral"}>
-            {ai.api_key_configured
-              ? t("ai.key_set", "Model available")
-              : t("ai.key_missing", "No model key — recorded answers only")}
-          </Badge>
-        </>
-      )}
-      <span className="ml-auto font-medium text-ink-soft tabular-nums">
-        {t("workflow.step_of", "Step {n} of {total}")
-          .replace("{n}", String(step))
-          .replace("{total}", String(STEP_COUNT))}
-      </span>
-    </div>
+        )}
+        <Pill tone="brand">
+          {t("workflow.step_of", "Step {n} of {total}")
+            .replace("{n}", String(step))
+            .replace("{total}", String(STEP_COUNT))}{" "}
+          · {t(`workflow.step${step}_title`, "")}
+        </Pill>
+      </div>
+    </header>
   );
 }
-
-/* ---------------------------- provenance ------------------------------ */
-
-/** Where the answers on this step come from. `rules` means code alone; `ai`
- *  means a model was involved and the step says so. Nothing here is a claim
- *  about a single answer -- each card carries its own mark. */
-const STEP_SOURCE: Record<number, "rules" | "quotes" | "ai"> = { 4: "rules", 5: "quotes", 6: "ai" };
 
 function StepFooter({ step }: { step: number }) {
   const { t } = useI18n();
   return (
-    <div className="sticky bottom-0 z-10 flex items-center justify-between border-t border-line bg-white/95 px-1 py-3 backdrop-blur">
+    <footer className="sticky bottom-0 z-20 flex items-center justify-between gap-4 border-t border-line bg-white px-6 py-4 lg:px-10">
       {step > 1 ? (
-        <a className="btn" href={`#/workflow-${step - 1}`}>
-          ← {t("common.back", "Back")}
+        <a
+          className="inline-flex items-center gap-2 rounded-lg border border-line bg-white px-5 py-2.5 text-sm font-medium text-ink transition hover:bg-paper"
+          href={`#/workflow-${step - 1}`}
+        >
+          <span aria-hidden="true">←</span>
+          <span>{t("common.back", "Back")}</span>
         </a>
       ) : (
         <span />
       )}
-      <span className="text-xs text-ink-soft tabular-nums">
+      <span className="text-xs font-medium text-ink-soft tabular-nums">
         {step} / {STEP_COUNT}
       </span>
       {step < STEP_COUNT ? (
-        <a className="btn btn-primary" href={`#/workflow-${step + 1}`}>
-          {t("common.next", "Next")} →
+        <a
+          className="inline-flex items-center gap-2 rounded-lg bg-brand px-5 py-2.5 text-sm font-medium text-white transition hover:bg-brand-dark"
+          href={`#/workflow-${step + 1}`}
+        >
+          <span>{t("common.next", "Next")}</span>
+          <span aria-hidden="true">→</span>
         </a>
       ) : (
         <span />
       )}
-    </div>
+    </footer>
   );
 }
 
@@ -792,12 +845,14 @@ function ExportRow({
         <p className="text-sm font-semibold text-ink">{title}</p>
         <p className="mt-0.5 text-xs text-ink-soft">{detail}</p>
       </div>
-      <div className="flex gap-2">
+      <div className="flex shrink-0 gap-2">
         <a className="btn btn-primary" href={docx}>
-          DOCX
+          <span aria-hidden="true">⬇</span>
+          <span>DOCX</span>
         </a>
         <a className="btn" href={pdf}>
-          PDF
+          <span aria-hidden="true">⬇</span>
+          <span>PDF</span>
         </a>
       </div>
     </div>
