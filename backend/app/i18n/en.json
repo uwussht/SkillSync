@@ -322,7 +322,8 @@
     "justification": "Justification document",
     "justification_hint": "Each change with the verified quotes behind it and who approved it.",
     "practice_tasks": "Practice tasks",
-    "practice_hint": "New tasks, never a copy of the employer's test. Generated on the employer tests screen, where the company's permission is recorded."
+    "practice_hint": "New tasks, never a copy of the employer's test. Generated on the employer tests screen, where the company's permission is recorded.",
+    "course": "Course"
   },
   "ai": {
     "by_rules": "Calculated by rules",
@@ -339,6 +340,7 @@
     "ask": "Ask AI",
     "ask_scope": "The model may reword this explanation. The facts, the quotes and every score stay as they are, and the decision stays yours.",
     "ask_unavailable": "No model key is set, so wording comes from the recorded answers.",
-    "ask_ready": "A model is available for this step."
+    "ask_ready": "A model is available for this step.",
+    "from_quotes": "Built from verified quotes"
   }
 }
