@@ -42,6 +42,7 @@ def main() -> int:
     from app.ai.llm import set_client
 
     from app.ai.config import CACHE_DIR
+    from app.ai.llm import read_cache
 
     settings = get_settings()
     if not settings.llm_api_key:
@@ -75,14 +76,21 @@ def main() -> int:
         """
         print(f"  {label:<34} ", end="", flush=True)
 
-    def wrote(seen_before: set[str]) -> bool:
-        """Did this item actually leave an answer in the cache?
+    def wrote(seen_before: set[str], key: str | None = None) -> bool:
+        """Is this item's answer in the cache now?
 
         A pipeline can finish without an error and record nothing - a syllabus that
         parses structurally never calls the model at all. Counting "no error" as
         "recorded" let this script report success while the cache stayed empty and
         `cli demo --check` still failed, with nothing to explain the contradiction.
+
+        A new file is not the only way to be covered, though. Two sample adverts
+        are word-for-word duplicates of two others, so they share a cache key:
+        the answer is already on disk and nothing new appears. Where the caller
+        knows the key, those count as recorded instead of looking like failures.
         """
+        if key is not None and read_cache(key) is not None:
+            return True
         return bool(on_disk() - seen_before)
 
     if args.only in (None, "vacancies"):
@@ -100,12 +108,13 @@ def main() -> int:
             if result.meta.error:
                 failed += 1
                 print(f"FAILED: {result.meta.error}")
-            elif not wrote(seen):
+            elif not wrote(seen, result.meta.cache_key):
                 failed += 1
                 print("NOT SAVED: the call left no answer in the cache")
             else:
                 recorded += 1
-                print(f"ok  {vacancy.employer}")
+                note = "" if on_disk() - seen else "  (same text as an earlier advert)"
+                print(f"ok  {vacancy.employer}{note}")
 
     if args.only in (None, "syllabus"):
         from app.ai.documents import read_path

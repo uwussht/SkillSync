@@ -203,11 +203,17 @@ class TestWhenTheProviderSaysWhy:
         assert "gemini-2.5-flash" in message
         assert len(calls) == 1, f"a 404 was asked {len(calls)} times"
 
-    def test_a_429_is_still_retried(self):
-        """Rate limiting is transient; that one is worth asking again."""
-        from app.ai.llm import LLMError
+    def test_a_429_is_waited_out_on_its_own_budget(self):
+        """Rate limiting is transient, and gets more tries than a flaky connection.
 
-        server, calls = self._serve(429, {"error": {"message": "quota exceeded"}})
+        The two retries in LLM_MAX_RETRIES are for a dropped connection. A free
+        tier's per-minute budget refills on a clock, so it is worth coming back
+        more often than that - and the provider says when.
+        """
+        from app.ai.llm import RATE_LIMIT_WAITS, LLMError
+
+        server, calls = self._serve(429, {"error": {
+            "message": "quota exceeded. Please try again in 10ms."}})
         try:
             client = self._client(server.server_port)
             with pytest.raises(LLMError):
@@ -215,4 +221,43 @@ class TestWhenTheProviderSaysWhy:
         finally:
             server.shutdown()
 
-        assert len(calls) == 3, f"a 429 was asked {len(calls)} times"
+        assert len(calls) == RATE_LIMIT_WAITS + 1, (
+            f"a 429 was asked {len(calls)} times")
+
+    def test_a_429_waits_as_long_as_the_provider_asked(self):
+        """A free tier's budget refills on a clock, so a 429 is a wait, not an error.
+
+        Groq answers "Please try again in 1.9725s" and the retries were guesses -
+        0.6s, then 1.2s - so every one arrived before the window had refilled and
+        was refused again. A rate-limited free tier looked like a broken key.
+        """
+        import time
+
+        from app.ai.llm import LLMClient
+
+        server, calls = self._serve(429, {"error": {"message":
+            "Rate limit reached for model `openai/gpt-oss-120b` on tokens per "
+            "minute (TPM): Limit 8000, Used 6191. Please try again in 1.9725s."}})
+        try:
+            client = self._client(server.server_port)
+            client.settings.llm_max_retries = 0   # the rate-limit budget is its own
+            started = time.monotonic()
+            with pytest.raises(Exception):
+                client._post([{"role": "user", "content": "hi"}])
+            waited = time.monotonic() - started
+        finally:
+            server.shutdown()
+
+        assert len(calls) > 1, "a rate limit must be waited out, not given up on"
+        # Each wait honours the provider's figure rather than guessing under it.
+        assert waited >= 1.9 * (len(calls) - 1), (
+            f"{len(calls)} calls in {waited:.1f}s - it did not wait as asked")
+
+    def test_the_wait_is_read_from_the_header_when_there_is_one(self):
+        from app.ai.llm import _retry_after
+
+        class Resp:
+            headers = {"retry-after": "3"}
+            text = ""
+
+        assert _retry_after(Resp()) == 3.0

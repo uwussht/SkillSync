@@ -129,13 +129,30 @@ class LLMClient:
         }
         headers = {"Authorization": f"Bearer {s.llm_api_key}"}
         last: Exception | None = None
-        for attempt in range(s.llm_max_retries + 1):
+        # A free tier's per-minute budget refills on a clock, so a rate limit is
+        # not an error to spend a retry on - it is a wait. It gets its own,
+        # larger allowance, separate from the two retries meant for a flaky
+        # connection.
+        attempt = waits = 0
+        while True:
             try:
                 with httpx.Client(timeout=s.llm_timeout_s) as client:
                     resp = client.post(url, json=body, headers=headers)
+                    if resp.status_code == 429:
+                        raise RateLimited(_http_message(resp, s.llm_model, url),
+                                          retry_after=_retry_after(resp))
                     if resp.status_code >= 400:
                         raise LLMError(_http_message(resp, s.llm_model, url))
                     return resp.json()["choices"][0]["message"]["content"]
+            except RateLimited as exc:
+                # The provider says when it will answer; 0.6s guesses did not
+                # reach the 2-3s it asked for, so every retry was refused too.
+                last = exc
+                waits += 1
+                if waits > RATE_LIMIT_WAITS:
+                    break
+                time.sleep(min(exc.retry_after, MAX_RATE_LIMIT_WAIT_S))
+                continue
             except LLMError as exc:
                 # A wrong model name, a wrong key or a wrong endpoint answers the
                 # same way however many times it is asked. Retrying one hid the
@@ -143,10 +160,12 @@ class LLMClient:
                 if not _worth_retrying(exc):
                     raise
                 last = exc
-                time.sleep(0.6 * (attempt + 1))
             except Exception as exc:  # noqa: BLE001 - retried, then surfaced
                 last = exc
-                time.sleep(0.6 * (attempt + 1))
+            attempt += 1
+            if attempt > s.llm_max_retries:
+                break
+            time.sleep(0.6 * attempt)
         raise LLMError(f"LLM request failed: {last}")
 
     # ------------------------------------------------------------------- public
@@ -238,6 +257,52 @@ class LLMClient:
 
 
 RETRYABLE_STATUS = {408, 409, 425, 429, 500, 502, 503, 504}
+
+
+RATE_LIMIT_WAITS = 5          # how many times to wait out a per-minute budget
+MAX_RATE_LIMIT_WAIT_S = 70.0  # a per-minute window, never longer
+DEFAULT_RATE_LIMIT_WAIT_S = 5.0
+
+
+class RateLimited(LLMError):
+    """The provider is willing, but not yet. Carries when it said to come back."""
+
+    def __init__(self, message: str, *, retry_after: float):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+_TRY_AGAIN = re.compile(r"try again in ([0-9.]+)\s*(ms|s\b|seconds)?", re.I)
+
+
+def _retry_after(resp) -> float:
+    """When the provider said it would answer, in seconds.
+
+    Groq puts it in a Retry-After header and repeats it in the message
+    ("Please try again in 1.9725s"). Guessing instead - 0.6s, then 1.2s - meant
+    every retry arrived before the window had refilled and was refused again,
+    so a free tier looked like a broken key.
+    """
+    header = resp.headers.get("retry-after") or resp.headers.get("Retry-After")
+    if header:
+        try:
+            return max(0.5, float(header))
+        except ValueError:
+            pass
+    try:
+        text = resp.text or ""
+    except Exception:  # noqa: BLE001
+        text = ""
+    match = _TRY_AGAIN.search(text)
+    if match:
+        value = float(match.group(1))
+        if (match.group(2) or "").lower() == "ms":
+            value /= 1000.0
+        # The window it is waiting for is a whole minute; a hair's margin on the
+        # provider's own figure saves a second refusal.
+        return max(0.5, value + 0.5)
+    return DEFAULT_RATE_LIMIT_WAIT_S
+
 
 
 def _http_message(resp, model: str, url: str) -> str:
