@@ -240,7 +240,16 @@ Without a key **and** without recordings, extraction falls back to the skill
 dictionary and every result carries an `llm_unavailable` warning — weaker, but
 never invented, and never presented as the AI's work.
 
-### What the demo does without a key
+### The recorded answers are tied to the model name
+
+Every cache key includes `LLM_MODEL`, so a recorded answer replays only while
+that variable names the model that recorded it. On the demo machine the API key
+can be removed and `DEMO_MODE` left on, but `LLM_MODEL` must stay exactly as it
+was during recording - change it and the cache silently misses, every pipeline
+falls back to its dictionary result, and nothing says so until the demo itself.
+`python -m app.ai.cli demo --check` prints the model the cache belongs to.
+
+## What the demo does without a key
 
 Checked with `DEMO_MODE=1`, no key, and `LLM_BASE_URL` pointed at a dead port:
 every CLI command, every API endpoint, and all four exports work, and the server

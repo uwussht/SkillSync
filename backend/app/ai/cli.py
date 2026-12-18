@@ -489,6 +489,12 @@ def cmd_demo(args) -> int:
     print(f"  recorded     : {status.recorded} of {len(status.required)} needed "
           f"({files} files, {size / 1024:.0f} KB)")
     print(f"  offline ready: {'yes' if status.ready else 'no'}\n")
+    # The model name is part of every cache key, so a recorded answer replays
+    # only while LLM_MODEL names the model that recorded it. Changing it on the
+    # demo machine silently empties the cache - the one failure that would not
+    # show up until the demo itself.
+    print(f"  These answers replay only while LLM_MODEL is {status.model!r}.")
+    print("  The key may be removed; the model name may not.\n")
 
     optional_missing = [t for t in status.missing if t.optional]
     if optional_missing:
